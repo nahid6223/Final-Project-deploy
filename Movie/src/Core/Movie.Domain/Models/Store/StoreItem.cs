@@ -1,0 +1,24 @@
+﻿using Movie.Domain.Enums;
+using Movie.Domain.Models.Common;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Domain.Models.Store
+{
+    public class StoreItem : BaseEntity
+    {
+        public string Name { get; set; }
+        public string? Description { get; set; }
+        public string? IconUrl { get; set; }
+        public int Price { get; set; }
+        public StoreItemType Type { get; set; }
+        public bool IsActive { get; set; } = true;
+
+        public bool IsLimited { get; set; } = false;
+        public DateTime? AvailableFrom { get; set; }
+        public DateTime? AvailableUntil { get; set; }
+    }
+}

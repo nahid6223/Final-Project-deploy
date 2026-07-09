@@ -1,0 +1,32 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Movie.Domain.Models.Common;
+using Movie.Domain.Models.Social;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Domain.Models.Identity
+{
+
+    public class AppUser :IdentityUser
+    {
+        public string? ProfilePictureUrl { get; set; }
+        public string? Bio { get; set; }
+        public int Points { get; set; } = 0;
+        public int Tokens { get; set; } = 0;
+        public int CurrentStreak { get; set; } = 0;
+        public int LongestStreak { get; set; } = 0;
+        public DateTime? LastWatchDate { get; set; }
+        public bool HasStreakFreeze { get; set; } = false;
+
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public bool IsDeleted { get; set; } = false;
+
+        public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+    }
+
+}

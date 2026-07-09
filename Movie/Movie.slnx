@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/presentation/">
+    <Project Path="presentation/Movie.API/Movie.API.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Movie.Application/Movie.Application.csproj" />
+    <Project Path="src/Core/Movie.Domain/Movie.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrustructure/">
+    <Project Path="src/Infrustructure/Movie.Infrustructure/Movie.Infrustructure.csproj" />
+    <Project Path="src/Infrustructure/Movie.Persistence/Movie.Persistence.csproj" />
+  </Folder>
+</Solution>

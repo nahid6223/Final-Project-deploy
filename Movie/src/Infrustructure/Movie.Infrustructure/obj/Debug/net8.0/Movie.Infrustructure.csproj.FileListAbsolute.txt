@@ -1,0 +1,17 @@
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.csproj.AssemblyReference.cache
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.AssemblyInfoInputs.cache
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.AssemblyInfo.cs
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.csproj.CoreCompileInputs.cache
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Infrustructure.deps.json
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Infrustructure.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Infrustructure.pdb
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Application.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Domain.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Application.pdb
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\bin\Debug\net8.0\Movie.Domain.pdb
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.In.BFA59D6A.Up2Date
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\refint\Movie.Infrustructure.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.pdb
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\ref\Movie.Infrustructure.dll
