@@ -1,0 +1,18 @@
+﻿using Movie.Application.Dtos.Series;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application.Services.Internal.Interfaces
+{
+    public interface ISeriesService
+    {
+        Task<List<GetSeriesDto>> GetAllAsync();
+        Task<GetSeriesDto?> GetByIdAsync(Guid id);
+        Task<GetSeriesDto> CreateAsync(CreateSeriesDto dto);
+        Task UpdateAsync(Guid id, UpdateSeriesDto dto);
+        Task DeleteAsync(Guid id);
+    }
+}

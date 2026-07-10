@@ -1,7 +1,12 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Movie.Domain.Models.Content;
+using Movie.Domain.Models.Duel;
 using Movie.Domain.Models.Identity;
+using Movie.Domain.Models.Social;
+using Movie.Domain.Models.Store;
+using Movie.Domain.Models.Voting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,16 +15,47 @@ using System.Threading.Tasks;
 
 namespace Movie.Persistence.Contexts
 {
-    public class AppDbContext : IdentityDbContext
+    public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+        {
+        }
 
+        // Content
         public DbSet<Film> Films { get; set; }
         public DbSet<Series> Series { get; set; }
+        public DbSet<Season> Seasons { get; set; }
+        public DbSet<Episode> Episodes { get; set; }
+        public DbSet<Category> Categories { get; set; }
+        public DbSet<Country> Countries { get; set; }
+        public DbSet<FilmCategory> FilmCategories { get; set; }
+        public DbSet<SeriesCategory> SeriesCategories { get; set; }
+        public DbSet<WatchHistory> WatchHistories { get; set; }
+
+        // Social
+        public DbSet<Group> Groups { get; set; }
+        public DbSet<GroupMember> GroupMembers { get; set; }
+        public DbSet<GroupPost> GroupPosts { get; set; }
+        public DbSet<GroupComment> GroupComments { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+
+        // Duel
+        public DbSet<Tournament> Tournaments { get; set; }
+        public DbSet<Duel> Duels { get; set; }
+        public DbSet<DuelVote> DuelVotes { get; set; }
+
+        // Voting
+        public DbSet<WeeklyMovieVote> WeeklyMovieVotes { get; set; }
+        public DbSet<WeeklyMovieResult> WeeklyMovieResults { get; set; }
+
+        // Store
+        public DbSet<StoreItem> StoreItems { get; set; }
+        public DbSet<UserInventory> UserInventories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
             builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         }
     }

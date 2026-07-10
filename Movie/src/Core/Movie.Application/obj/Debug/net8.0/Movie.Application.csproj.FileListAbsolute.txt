@@ -13,3 +13,4 @@ C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Application\obj\Debug\net8.0\Mo
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Application\obj\Debug\net8.0\refint\Movie.Application.dll
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Application\obj\Debug\net8.0\Movie.Application.pdb
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Application\obj\Debug\net8.0\ref\Movie.Application.dll
+C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Application\obj\Debug\net8.0\Movie.Application.sourcelink.json

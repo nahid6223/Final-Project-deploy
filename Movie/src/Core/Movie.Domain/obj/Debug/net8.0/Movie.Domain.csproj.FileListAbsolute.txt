@@ -10,3 +10,4 @@ C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.D
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\refint\Movie.Domain.dll
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.pdb
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\ref\Movie.Domain.dll
+C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.sourcelink.json

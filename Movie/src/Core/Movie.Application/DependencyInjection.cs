@@ -1,0 +1,31 @@
+﻿using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using Movie.Application.Services.Internal.Implementations;
+using Movie.Application.Services.Internal.Interfaces;
+using Movie.Application.Validators;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application
+{
+    public static class DependencyInjection
+    {
+        public static IServiceCollection AddApplication(this IServiceCollection services)
+        {
+            services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
+
+            services.AddScoped<IFilmService, FilmService>();
+            services.AddScoped<ICategoryService, CategoryService>();
+            services.AddScoped<ICountryService, CountryService>();
+            services.AddScoped<ISeriesService, SeriesService>();
+            services.AddScoped<ISeasonService, SeasonService>();
+            services.AddScoped<IEpisodeService, EpisodeService>();
+            services.AddScoped<IAuthService, AuthService>();
+
+            return services;
+        }
+    }
+}

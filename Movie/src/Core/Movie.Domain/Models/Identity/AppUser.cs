@@ -11,10 +11,11 @@ using System.Threading.Tasks;
 namespace Movie.Domain.Models.Identity
 {
 
-    public class AppUser :IdentityUser
+    public class AppUser : IdentityUser<Guid>
     {
         public string? ProfilePictureUrl { get; set; }
         public string? Bio { get; set; }
+
         public int Points { get; set; } = 0;
         public int Tokens { get; set; } = 0;
         public int CurrentStreak { get; set; } = 0;

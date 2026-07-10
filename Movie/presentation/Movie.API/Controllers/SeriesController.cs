@@ -1,0 +1,55 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Movie.Application.Dtos.Series;
+using Movie.Application.Services.Internal.Interfaces;
+
+namespace Movie.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class SeriesController : ControllerBase
+    {
+        private readonly ISeriesService _seriesService;
+
+        public SeriesController(ISeriesService seriesService)
+        {
+            _seriesService = seriesService;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var series = await _seriesService.GetAllAsync();
+            return Ok(series);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var series = await _seriesService.GetByIdAsync(id);
+            if (series == null) return NotFound();
+            return Ok(series);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateSeriesDto dto)
+        {
+            var created = await _seriesService.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(Guid id, [FromBody] UpdateSeriesDto dto)
+        {
+            await _seriesService.UpdateAsync(id, dto);
+            return NoContent();
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            await _seriesService.DeleteAsync(id);
+            return NoContent();
+        }
+    }
+}

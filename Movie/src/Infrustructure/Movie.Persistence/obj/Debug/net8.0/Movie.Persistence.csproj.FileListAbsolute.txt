@@ -15,3 +15,4 @@ C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Persistence\obj\Debug
 C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Persistence\obj\Debug\net8.0\Movie.Persistence.pdb
 C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Persistence\obj\Debug\net8.0\Movie.Persistence.genruntimeconfig.cache
 C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Persistence\obj\Debug\net8.0\ref\Movie.Persistence.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Persistence\obj\Debug\net8.0\Movie.Persistence.sourcelink.json

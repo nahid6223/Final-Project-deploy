@@ -26,7 +26,6 @@ C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\static
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.development.json
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.build.endpoints.json
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\swae.build.ex.cache
-C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.csproj.Up2Date
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\refint\Movie.API.dll
@@ -158,3 +157,4 @@ C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Micros
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Microsoft.Extensions.Identity.Core.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Microsoft.Extensions.Identity.Stores.dll
+C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.sourcelink.json

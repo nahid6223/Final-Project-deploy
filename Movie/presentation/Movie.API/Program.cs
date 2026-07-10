@@ -1,34 +1,23 @@
-
-using Microsoft.EntityFrameworkCore;
-using Movie.Application.Services.Internal.Implementations;
-using Movie.Application.Services.Internal.Interfaces;
-using Movie.Domain.Interfaces.Repositories;
-using Movie.Persistence.Contexts;
-using Movie.Persistence.Implementations;
+using Movie.Application;
+using Movie.Infrustructure;
+using Movie.Persistence;
 
 namespace Movie.API
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-
             builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
-            builder.Services.AddDbContext<AppDbContext>(options =>
-            {
-                options.UseSqlServer(builder.Configuration.GetConnectionString("Default"));
-            });
-
-            builder.Services.AddScoped<IFilmRepository, FilmRepository>();
-            builder.Services.AddScoped<IFilmService, FilmService>();
-
+            builder.Services.AddApplication();
+            builder.Services.AddPersistence(builder.Configuration);
+            builder.Services.AddInfrastructure(builder.Configuration);
 
             var app = builder.Build();
 
@@ -41,10 +30,21 @@ namespace Movie.API
 
             app.UseHttpsRedirection();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
-
             app.MapControllers();
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var roleManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole<Guid>>>();
+                string[] roles = { "Admin", "Moderator", "User" };
+                foreach (var role in roles)
+                {
+                    if (!await roleManager.RoleExistsAsync(role))
+                        await roleManager.CreateAsync(new Microsoft.AspNetCore.Identity.IdentityRole<Guid>(role));
+                }
+            }
 
             app.Run();
         }

@@ -15,3 +15,4 @@ C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\De
 C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\refint\Movie.Infrustructure.dll
 C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.pdb
 C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\ref\Movie.Infrustructure.dll
+C:\Users\user\Desktop\Movie\Movie\src\Infrustructure\Movie.Infrustructure\obj\Debug\net8.0\Movie.Infrustructure.sourcelink.json
