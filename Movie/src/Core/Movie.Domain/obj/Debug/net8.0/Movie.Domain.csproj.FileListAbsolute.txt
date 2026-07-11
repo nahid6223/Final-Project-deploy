@@ -1,13 +1,13 @@
+C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\bin\Debug\net8.0\Movie.Domain.deps.json
+C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\bin\Debug\net8.0\Movie.Domain.dll
+C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\bin\Debug\net8.0\Movie.Domain.pdb
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.csproj.AssemblyReference.cache
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.GeneratedMSBuildEditorConfig.editorconfig
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.AssemblyInfoInputs.cache
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.AssemblyInfo.cs
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.csproj.CoreCompileInputs.cache
-C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\bin\Debug\net8.0\Movie.Domain.deps.json
-C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\bin\Debug\net8.0\Movie.Domain.dll
-C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\bin\Debug\net8.0\Movie.Domain.pdb
+C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.sourcelink.json
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.dll
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\refint\Movie.Domain.dll
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.pdb
 C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\ref\Movie.Domain.dll
-C:\Users\user\Desktop\Movie\Movie\src\Core\Movie.Domain\obj\Debug\net8.0\Movie.Domain.sourcelink.json

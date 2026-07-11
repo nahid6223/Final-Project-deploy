@@ -23,7 +23,8 @@ namespace Movie.Persistence
                 options.UseSqlServer(configuration.GetConnectionString("Default"));
             });
 
-            services.AddIdentityDbContext<AppUser, IdentityRole<Guid>>(options =>
+
+            services.AddIdentity<AppUser, IdentityRole<Guid>>(options =>
             {
                 options.Password.RequireDigit = true;
                 options.Password.RequiredLength = 6;
@@ -40,6 +41,7 @@ namespace Movie.Persistence
             services.AddScoped<ISeriesRepository, SeriesRepository>();
             services.AddScoped<ISeasonRepository, SeasonRepository>();
             services.AddScoped<IEpisodeRepository, EpisodeRepository>();
+            services.AddScoped<IWatchHistoryRepository, WatchHistoryRepository>();
 
             return services;
         }

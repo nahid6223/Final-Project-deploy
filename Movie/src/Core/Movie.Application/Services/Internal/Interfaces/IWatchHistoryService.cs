@@ -1,0 +1,16 @@
+﻿using Movie.Application.Dtos.WatchHistory;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application.Services.Internal.Interfaces
+{
+    public interface IWatchHistoryService
+    {
+        Task<List<GetWatchHistoryDto>> GetUserHistoryAsync(Guid userId);
+        Task<GetWatchHistoryDto> CreateOrUpdateAsync(CreateWatchHistoryDto dto);
+        Task<int> GetTotalWatchedMinutesAsync(Guid userId);
+    }
+}

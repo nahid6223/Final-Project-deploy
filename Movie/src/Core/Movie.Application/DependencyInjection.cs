@@ -24,6 +24,7 @@ namespace Movie.Application
             services.AddScoped<ISeasonService, SeasonService>();
             services.AddScoped<IEpisodeService, EpisodeService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IWatchHistoryService, WatchHistoryService>();
 
             return services;
         }

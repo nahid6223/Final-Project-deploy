@@ -1,0 +1,40 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Movie.Application.Dtos.WatchHistory;
+using Movie.Application.Services.Internal.Interfaces;
+
+namespace Movie.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WatchHistoriesController : ControllerBase
+    {
+        private readonly IWatchHistoryService _watchHistoryService;
+
+        public WatchHistoriesController(IWatchHistoryService watchHistoryService)
+        {
+            _watchHistoryService = watchHistoryService;
+        }
+
+        [HttpGet("user/{userId}")]
+        public async Task<IActionResult> GetUserHistory(Guid userId)
+        {
+            var history = await _watchHistoryService.GetUserHistoryAsync(userId);
+            return Ok(history);
+        }
+
+        [HttpGet("user/{userId}/total-minutes")]
+        public async Task<IActionResult> GetTotalWatchedMinutes(Guid userId)
+        {
+            var totalMinutes = await _watchHistoryService.GetTotalWatchedMinutesAsync(userId);
+            return Ok(new { totalMinutes });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateOrUpdate([FromBody] CreateWatchHistoryDto dto)
+        {
+            var result = await _watchHistoryService.CreateOrUpdateAsync(dto);
+            return Ok(result);
+        }
+    }
+}

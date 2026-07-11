@@ -1,0 +1,109 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Dtos.WatchHistory;
+using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Interfaces.Repositories;
+using Movie.Domain.Models.Content;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application.Services.Internal.Implementations
+{
+    public class WatchHistoryService : IWatchHistoryService
+    {
+        private readonly IWatchHistoryRepository _watchHistoryRepository;
+
+        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository)
+        {
+            _watchHistoryRepository = watchHistoryRepository;
+        }
+
+        public async Task<List<GetWatchHistoryDto>> GetUserHistoryAsync(Guid userId)
+        {
+            var histories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId,
+                include: q => q.Include(w => w.Film).Include(w => w.Episode));
+
+            return histories.Select(MapToDto).ToList();
+        }
+
+        public async Task<GetWatchHistoryDto> CreateOrUpdateAsync(CreateWatchHistoryDto dto)
+        {
+            // Qayda 1: FilmId/EpisodeId-dən yalnız biri dolu olmalıdır
+            if (dto.FilmId == null && dto.EpisodeId == null)
+                throw new InvalidOperationException("FilmId və ya EpisodeId-dən biri mütləq göndərilməlidir.");
+
+            if (dto.FilmId != null && dto.EpisodeId != null)
+                throw new InvalidOperationException("FilmId və EpisodeId eyni anda göndərilə bilməz.");
+
+            // Qayda 2: Mövcud qeyd varsa, yenilə (yeni sətir yaratma)
+            WatchHistory? existing;
+
+            if (dto.FilmId != null)
+            {
+                existing = await _watchHistoryRepository.GetAsync(
+                    w => w.UserId == dto.UserId && w.FilmId == dto.FilmId,
+                    enableTracking: true);
+            }
+            else
+            {
+                existing = await _watchHistoryRepository.GetAsync(
+                    w => w.UserId == dto.UserId && w.EpisodeId == dto.EpisodeId,
+                    enableTracking: true);
+            }
+
+            if (existing != null)
+            {
+                existing.ProgressMinutes = dto.ProgressMinutes;
+                existing.IsCompleted = dto.IsCompleted;
+                existing.WatchedAt = DateTime.UtcNow;
+
+                _watchHistoryRepository.Update(existing);
+                await _watchHistoryRepository.SaveChangesAsync();
+
+                return MapToDto(existing);
+            }
+
+            var watchHistory = new WatchHistory
+            {
+                UserId = dto.UserId,
+                FilmId = dto.FilmId,
+                EpisodeId = dto.EpisodeId,
+                ProgressMinutes = dto.ProgressMinutes,
+                IsCompleted = dto.IsCompleted,
+                WatchedAt = DateTime.UtcNow
+            };
+
+            await _watchHistoryRepository.AddAsync(watchHistory);
+            await _watchHistoryRepository.SaveChangesAsync();
+
+            return MapToDto(watchHistory);
+        }
+
+        public async Task<int> GetTotalWatchedMinutesAsync(Guid userId)
+        {
+            var completedHistories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.IsCompleted,
+                include: q => q.Include(w => w.Film).Include(w => w.Episode));
+
+            return completedHistories.Sum(w => w.Film?.DurationMinutes ?? w.Episode?.DurationMinutes ?? 0);
+        }
+
+        private static GetWatchHistoryDto MapToDto(WatchHistory watchHistory)
+        {
+            return new GetWatchHistoryDto(
+                watchHistory.Id,
+                watchHistory.UserId,
+                watchHistory.FilmId,
+                watchHistory.Film?.Title,
+                watchHistory.EpisodeId,
+                watchHistory.Episode?.Title,
+                watchHistory.WatchedAt,
+                watchHistory.ProgressMinutes,
+                watchHistory.IsCompleted
+            );
+        }
+    }
+}
