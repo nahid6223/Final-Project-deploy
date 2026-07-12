@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using Movie.API.Middlewares;
 using Movie.Application;
 using Movie.Infrustructure;
 using Movie.Persistence;
@@ -30,19 +32,22 @@ namespace Movie.API
 
             app.UseHttpsRedirection();
 
+            app.UseMiddleware<GlobalExceptionMiddleware>();
+
             app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
 
+
             using (var scope = app.Services.CreateScope())
             {
-                var roleManager = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole<Guid>>>();
+                var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
                 string[] roles = { "Admin", "Moderator", "User" };
                 foreach (var role in roles)
                 {
                     if (!await roleManager.RoleExistsAsync(role))
-                        await roleManager.CreateAsync(new Microsoft.AspNetCore.Identity.IdentityRole<Guid>(role));
+                        await roleManager.CreateAsync(new IdentityRole<Guid>(role));
                 }
             }
 

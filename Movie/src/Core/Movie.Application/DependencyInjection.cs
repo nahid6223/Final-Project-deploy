@@ -25,6 +25,11 @@ namespace Movie.Application
             services.AddScoped<IEpisodeService, EpisodeService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IWatchHistoryService, WatchHistoryService>();
+            services.AddScoped<ITournamentService, TournamentService>();
+            services.AddScoped<IDuelService, DuelService>();
+            services.AddScoped<IStoreItemService, StoreItemService>();
+            services.AddScoped<IUserInventoryService, UserInventoryService>();
+            services.AddScoped<IWeeklyMovieVoteService, WeeklyMovieVoteService>();
 
             return services;
         }

@@ -155,10 +155,11 @@ C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\static
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.development.json
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.build.endpoints.json
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\swae.build.ex.cache
-C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.csproj.Up2Date
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\refint\Movie.API.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.pdb
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.genruntimeconfig.cache
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\ref\Movie.API.dll
+C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

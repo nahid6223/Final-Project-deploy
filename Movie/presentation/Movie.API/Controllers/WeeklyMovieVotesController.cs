@@ -1,0 +1,41 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Movie.Application.Dtos.WeeklyMovieVote;
+using Movie.Application.Services.Internal.Interfaces;
+
+namespace Movie.API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WeeklyMovieVotesController : ControllerBase
+    {
+        private readonly IWeeklyMovieVoteService _weeklyMovieVoteService;
+
+        public WeeklyMovieVotesController(IWeeklyMovieVoteService weeklyMovieVoteService)
+        {
+            _weeklyMovieVoteService = weeklyMovieVoteService;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Vote([FromBody] CreateWeeklyMovieVoteDto dto)
+        {
+            var result = await _weeklyMovieVoteService.VoteAsync(dto);
+            return Ok(result);
+        }
+
+        [HttpGet("results")]
+        public async Task<IActionResult> GetPastResults()
+        {
+            var results = await _weeklyMovieVoteService.GetPastResultsAsync();
+            return Ok(results);
+        }
+
+        [HttpGet("results/current")]
+        public async Task<IActionResult> GetCurrentWeekWinner()
+        {
+            var result = await _weeklyMovieVoteService.GetCurrentWeekWinnerAsync();
+            if (result == null) return NotFound();
+            return Ok(result);
+        }
+    }
+}

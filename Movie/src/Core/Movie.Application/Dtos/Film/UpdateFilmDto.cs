@@ -7,14 +7,14 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.Film
 {
     public record UpdateFilmDto(
-        string Title,
+        string? Title,
         string? Description,
-        DateTime ReleaseDate,
-        int DurationMinutes,
+        DateTime? ReleaseDate,
+        int? DurationMinutes,
         double? ImdbRating,
         string? PosterUrl,
         string? TrailerUrl,
-        Guid CountryId,
-        IEnumerable<Guid> CategoryIds
+        Guid? CountryId,
+        IEnumerable<Guid>? CategoryIds
     );
 }

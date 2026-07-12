@@ -42,6 +42,13 @@ namespace Movie.Persistence
             services.AddScoped<ISeasonRepository, SeasonRepository>();
             services.AddScoped<IEpisodeRepository, EpisodeRepository>();
             services.AddScoped<IWatchHistoryRepository, WatchHistoryRepository>();
+            services.AddScoped<ITournamentRepository, TournamentRepository>();
+            services.AddScoped<IDuelRepository, DuelRepository>();
+            services.AddScoped<IDuelVoteRepository, DuelVoteRepository>();
+            services.AddScoped<IStoreItemRepository, StoreItemRepository>();
+            services.AddScoped<IUserInventoryRepository, UserInventoryRepository>();
+            services.AddScoped<IWeeklyMovieVoteRepository, WeeklyMovieVoteRepository>();
+            services.AddScoped<IWeeklyMovieResultRepository, WeeklyMovieResultRepository>();
 
             return services;
         }

@@ -54,6 +54,8 @@ namespace Movie.Application.Services.Internal.Implementations
                     enableTracking: true);
             }
 
+            Guid watchHistoryId;
+
             if (existing != null)
             {
                 existing.ProgressMinutes = dto.ProgressMinutes;
@@ -63,23 +65,32 @@ namespace Movie.Application.Services.Internal.Implementations
                 _watchHistoryRepository.Update(existing);
                 await _watchHistoryRepository.SaveChangesAsync();
 
-                return MapToDto(existing);
+                watchHistoryId = existing.Id;
+            }
+            else
+            {
+                var watchHistory = new WatchHistory
+                {
+                    UserId = dto.UserId,
+                    FilmId = dto.FilmId,
+                    EpisodeId = dto.EpisodeId,
+                    ProgressMinutes = dto.ProgressMinutes,
+                    IsCompleted = dto.IsCompleted,
+                    WatchedAt = DateTime.UtcNow
+                };
+
+                await _watchHistoryRepository.AddAsync(watchHistory);
+                await _watchHistoryRepository.SaveChangesAsync();
+
+                watchHistoryId = watchHistory.Id;
             }
 
-            var watchHistory = new WatchHistory
-            {
-                UserId = dto.UserId,
-                FilmId = dto.FilmId,
-                EpisodeId = dto.EpisodeId,
-                ProgressMinutes = dto.ProgressMinutes,
-                IsCompleted = dto.IsCompleted,
-                WatchedAt = DateTime.UtcNow
-            };
+            // Film/Episode ilə birlikdə yenidən yükləyirik ki, MapToDto düzgün Title göstərsin
+            var result = await _watchHistoryRepository.GetByIdAsync(
+                watchHistoryId,
+                include: q => q.Include(w => w.Film).Include(w => w.Episode));
 
-            await _watchHistoryRepository.AddAsync(watchHistory);
-            await _watchHistoryRepository.SaveChangesAsync();
-
-            return MapToDto(watchHistory);
+            return MapToDto(result!);
         }
 
         public async Task<int> GetTotalWatchedMinutesAsync(Guid userId)
