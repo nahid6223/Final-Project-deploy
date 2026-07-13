@@ -36,5 +36,12 @@ namespace Movie.API.Controllers
             var result = await _watchHistoryService.CreateOrUpdateAsync(dto);
             return Ok(result);
         }
+
+        [HttpGet("user/{userId}/genre-stats")]
+        public async Task<IActionResult> GetGenreStats(Guid userId)
+        {
+            var stats = await _watchHistoryService.GetGenreStatsAsync(userId);
+            return Ok(stats);
+        }
     }
 }

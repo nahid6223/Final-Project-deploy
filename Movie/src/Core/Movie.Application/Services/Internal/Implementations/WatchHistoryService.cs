@@ -102,6 +102,43 @@ namespace Movie.Application.Services.Internal.Implementations
             return completedHistories.Sum(w => w.Film?.DurationMinutes ?? w.Episode?.DurationMinutes ?? 0);
         }
 
+        public async Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId)
+        {
+            var completedHistories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.IsCompleted,
+                include: q => q
+                    .Include(w => w.Film)
+                        .ThenInclude(f => f!.FilmCategories)
+                            .ThenInclude(fc => fc.Category)
+                    .Include(w => w.Episode)
+                        .ThenInclude(e => e!.Season)
+                            .ThenInclude(s => s.Series)
+                                .ThenInclude(s => s.SeriesCategories)
+                                    .ThenInclude(sc => sc.Category));
+
+            var categoryNames = new List<string>();
+
+            foreach (var history in completedHistories)
+            {
+                if (history.Film != null)
+                {
+                    categoryNames.AddRange(
+                        history.Film.FilmCategories.Select(fc => fc.Category.Name));
+                }
+                else if (history.Episode?.Season?.Series != null)
+                {
+                    categoryNames.AddRange(
+                        history.Episode.Season.Series.SeriesCategories.Select(sc => sc.Category.Name));
+                }
+            }
+
+            return categoryNames
+                .GroupBy(name => name)
+                .Select(g => new GenreStatDto(g.Key, g.Count()))
+                .OrderByDescending(dto => dto.Count)
+                .ToList();
+        }
+
         private static GetWatchHistoryDto MapToDto(WatchHistory watchHistory)
         {
             return new GetWatchHistoryDto(

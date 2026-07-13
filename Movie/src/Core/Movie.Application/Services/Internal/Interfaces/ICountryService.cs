@@ -14,5 +14,7 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task<GetCountryDto> CreateAsync(CreateCountryDto dto);
         Task UpdateAsync(Guid id, UpdateCountryDto dto);
         Task DeleteAsync(Guid id);
+        Task<List<GetCountryWithUnlockStatusDto>> GetAllWithUnlockStatusAsync(Guid userId);
+        Task<MapStatsDto> GetMapStatsAsync(Guid userId);
     }
 }

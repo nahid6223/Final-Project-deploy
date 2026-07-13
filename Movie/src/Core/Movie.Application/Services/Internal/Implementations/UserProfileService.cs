@@ -1,0 +1,63 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Movie.Application.Dtos.User;
+using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Models.Identity;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application.Services.Internal.Implementations
+{
+    public class UserProfileService : IUserProfileService
+    {
+        private readonly UserManager<AppUser> _userManager;
+
+        public UserProfileService(UserManager<AppUser> userManager)
+        {
+            _userManager = userManager;
+        }
+
+        public async Task<GetProfileDto> GetProfileAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
+
+            return MapToDto(user);
+        }
+
+        public async Task UpdateProfileAsync(Guid userId, UpdateProfileDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
+
+            if (dto.ProfilePictureUrl != null) user.ProfilePictureUrl = dto.ProfilePictureUrl;
+            if (dto.Bio != null) user.Bio = dto.Bio;
+
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException(errors);
+            }
+        }
+
+        private static GetProfileDto MapToDto(AppUser user)
+        {
+            return new GetProfileDto(
+                user.Id,
+                user.UserName ?? string.Empty,
+                user.Email ?? string.Empty,
+                user.ProfilePictureUrl,
+                user.Bio,
+                user.Points,
+                user.Tokens,
+                user.CurrentStreak,
+                user.LongestStreak
+            );
+        }
+    }
+}

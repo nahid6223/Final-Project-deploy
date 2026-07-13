@@ -30,6 +30,7 @@ namespace Movie.Application
             services.AddScoped<IStoreItemService, StoreItemService>();
             services.AddScoped<IUserInventoryService, UserInventoryService>();
             services.AddScoped<IWeeklyMovieVoteService, WeeklyMovieVoteService>();
+            services.AddScoped<IUserProfileService, UserProfileService>();
 
             return services;
         }

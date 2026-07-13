@@ -51,5 +51,19 @@ namespace Movie.API.Controllers
             await _countryService.DeleteAsync(id);
             return NoContent();
         }
+
+        [HttpGet("with-unlock-status/{userId}")]
+        public async Task<IActionResult> GetAllWithUnlockStatus(Guid userId)
+        {
+            var countries = await _countryService.GetAllWithUnlockStatusAsync(userId);
+            return Ok(countries);
+        }
+
+        [HttpGet("map-stats/{userId}")]
+        public async Task<IActionResult> GetMapStats(Guid userId)
+        {
+            var stats = await _countryService.GetMapStatsAsync(userId);
+            return Ok(stats);
+        }
     }
 }

@@ -190,6 +190,38 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.CountriesController",
+    "Method": "GetMapStats",
+    "RelativePath": "api/Countries/map-stats/{userId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.CountriesController",
+    "Method": "GetAllWithUnlockStatus",
+    "RelativePath": "api/Countries/with-unlock-status/{userId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.DuelsController",
     "Method": "Create",
     "RelativePath": "api/Duels",
@@ -734,6 +766,32 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "GetMyProfile",
+    "RelativePath": "api/Users/me",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "UpdateMyProfile",
+    "RelativePath": "api/Users/me",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.User.UpdateProfileDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.WatchHistoriesController",
     "Method": "CreateOrUpdate",
     "RelativePath": "api/WatchHistories",
@@ -753,6 +811,22 @@
     "ContainingType": "Movie.API.Controllers.WatchHistoriesController",
     "Method": "GetUserHistory",
     "RelativePath": "api/WatchHistories/user/{userId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.WatchHistoriesController",
+    "Method": "GetGenreStats",
+    "RelativePath": "api/WatchHistories/user/{userId}/genre-stats",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
