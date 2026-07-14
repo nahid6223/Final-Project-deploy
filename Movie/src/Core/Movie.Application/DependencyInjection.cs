@@ -31,6 +31,13 @@ namespace Movie.Application
             services.AddScoped<IUserInventoryService, UserInventoryService>();
             services.AddScoped<IWeeklyMovieVoteService, WeeklyMovieVoteService>();
             services.AddScoped<IUserProfileService, UserProfileService>();
+            services.AddScoped<ISearchService, SearchService>();
+            services.AddScoped<IGroupService, GroupService>();
+            services.AddScoped<IGroupMemberService, GroupMemberService>();
+            services.AddScoped<IGroupPostService, GroupPostService>();
+            services.AddScoped<IGroupCommentService, GroupCommentService>();
+            services.AddScoped<IReactionService, ReactionService>();
+            services.AddScoped<INotificationService, NotificationService>();
 
             return services;
         }

@@ -49,6 +49,13 @@ namespace Movie.Persistence
             services.AddScoped<IUserInventoryRepository, UserInventoryRepository>();
             services.AddScoped<IWeeklyMovieVoteRepository, WeeklyMovieVoteRepository>();
             services.AddScoped<IWeeklyMovieResultRepository, WeeklyMovieResultRepository>();
+            services.AddScoped<IGroupRepository, GroupRepository>();
+            services.AddScoped<IGroupMemberRepository, GroupMemberRepository>();
+            services.AddScoped<IGroupPostRepository, GroupPostRepository>();
+            services.AddScoped<IGroupCommentRepository, GroupCommentRepository>();
+            services.AddScoped<IPostReactionRepository, PostReactionRepository>();
+            services.AddScoped<ICommentReactionRepository, CommentReactionRepository>();
+            services.AddScoped<INotificationRepository, NotificationRepository>();
 
             return services;
         }

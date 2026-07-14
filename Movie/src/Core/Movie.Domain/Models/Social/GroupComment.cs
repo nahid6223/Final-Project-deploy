@@ -17,5 +17,7 @@ namespace Movie.Domain.Models.Social
 
         public Guid UserId { get; set; }
         public AppUser User { get; set; }
+
+        public ICollection<CommentReaction> Reactions { get; set; } = new List<CommentReaction>();
     }
 }

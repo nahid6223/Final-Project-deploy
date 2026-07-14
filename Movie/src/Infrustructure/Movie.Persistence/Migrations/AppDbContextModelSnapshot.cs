@@ -675,6 +675,40 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Social.CommentReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("GroupCommentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("GroupCommentId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("CommentReaction");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Social.Group", b =>
                 {
                     b.Property<Guid>("Id")
@@ -787,7 +821,6 @@ namespace Movie.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Content")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
@@ -796,11 +829,14 @@ namespace Movie.Persistence.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("ImageUrl")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("MediaType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MediaUrl")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -863,6 +899,40 @@ namespace Movie.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Social.PostReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("GroupPostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("GroupPostId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("PostReaction");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Store.StoreItem", b =>
@@ -1241,6 +1311,25 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("WinnerFilm");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Social.CommentReaction", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Social.GroupComment", "GroupComment")
+                        .WithMany("Reactions")
+                        .HasForeignKey("GroupCommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("GroupComment");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Social.Group", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Identity.AppUser", "CreatedByUser")
@@ -1316,6 +1405,25 @@ namespace Movie.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Social.PostReaction", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Social.GroupPost", "GroupPost")
+                        .WithMany("Reactions")
+                        .HasForeignKey("GroupPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("GroupPost");
 
                     b.Navigation("User");
                 });
@@ -1420,9 +1528,16 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("GroupMembers");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Social.GroupComment", b =>
+                {
+                    b.Navigation("Reactions");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Social.GroupPost", b =>
                 {
                     b.Navigation("Comments");
+
+                    b.Navigation("Reactions");
                 });
 #pragma warning restore 612, 618
         }
