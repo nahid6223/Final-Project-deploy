@@ -16,9 +16,9 @@ namespace Movie.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] Guid? categoryId, [FromQuery] string? sortBy)
         {
-            var films = await _filmService.GetAllAsync();
+            var films = await _filmService.GetAllAsync(categoryId, sortBy);
             return Ok(films);
         }
 

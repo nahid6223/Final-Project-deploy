@@ -53,12 +53,14 @@ namespace Movie.Application.Services.Internal.Implementations
         public async Task UpdateAsync(Guid id, UpdateEpisodeDto dto)
         {
             var episode = await _episodeRepository.GetByIdAsync(id, enableTracking: true);
-            if (episode == null) throw new KeyNotFoundException("Bölüm tapılmadı");
 
-            episode.EpisodeNumber = dto.EpisodeNumber;
-            episode.Title = dto.Title;
-            episode.DurationMinutes = dto.DurationMinutes;
-            episode.VideoUrl = dto.VideoUrl;
+            if (episode is null)
+                throw new KeyNotFoundException("Epizod tapılmadı.");
+
+            if (dto.EpisodeNumber != null) episode.EpisodeNumber = dto.EpisodeNumber.Value;
+            if (dto.Title != null) episode.Title = dto.Title;
+            if (dto.DurationMinutes != null) episode.DurationMinutes = dto.DurationMinutes.Value;
+            if (dto.VideoUrl != null) episode.VideoUrl = dto.VideoUrl;
 
             _episodeRepository.Update(episode);
             await _episodeRepository.SaveChangesAsync();

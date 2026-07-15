@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.Episode
 {
     public record UpdateEpisodeDto(
-        int EpisodeNumber,
-        string Title,
-        int DurationMinutes,
+        int? EpisodeNumber,
+        string? Title,
+        int? DurationMinutes,
         string? VideoUrl
     );
 }

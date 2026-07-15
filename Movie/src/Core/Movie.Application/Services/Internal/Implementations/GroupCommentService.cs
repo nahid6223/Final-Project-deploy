@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Movie.Application.Dtos.GroupComment;
+using Movie.Application.Dtos.Notification;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
@@ -17,15 +18,18 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IGroupCommentRepository _commentRepository;
         private readonly IGroupPostRepository _postRepository;
         private readonly IGroupMemberRepository _groupMemberRepository;
+        private readonly INotificationService _notificationService;
 
         public GroupCommentService(
             IGroupCommentRepository commentRepository,
             IGroupPostRepository postRepository,
-            IGroupMemberRepository groupMemberRepository)
+            IGroupMemberRepository groupMemberRepository,
+            INotificationService notificationService)
         {
             _commentRepository = commentRepository;
             _postRepository = postRepository;
             _groupMemberRepository = groupMemberRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<List<GetGroupCommentDto>> GetByPostAsync(Guid postId)
@@ -57,6 +61,26 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _commentRepository.AddAsync(comment);
             await _commentRepository.SaveChangesAsync();
+
+            if (post.UserId != userId)
+            {
+                var commentAuthor = await _commentRepository.GetByIdAsync(
+                    comment.Id,
+                    include: q => q.Include(c => c.User),
+                    enableTracking: false);
+
+                var authorName = commentAuthor?.User?.UserName ?? "Bir istifadəçi";
+                var contentPreview = dto.Content.Length > 50 ? dto.Content.Substring(0, 50) + "..." : dto.Content;
+
+                await _notificationService.CreateAsync(new CreateNotificationDto(
+                    post.UserId,
+                    NotificationType.GroupComment,
+                    "Yeni şərh",
+                    $"{authorName} paylaşımınıza şərh yazdı: \"{contentPreview}\"",
+                    $"/posts/{postId}",
+                    postId
+                ));
+            }
 
             var created = await _commentRepository.GetByIdAsync(
                 comment.Id,

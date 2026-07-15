@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.Country
 {
     public record UpdateCountryDto(
-        string Name,
-        string Code,
+        string? Name,
+        string? Code,
         string? FlagUrl,
         double? Latitude,
         double? Longitude

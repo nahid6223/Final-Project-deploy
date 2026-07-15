@@ -9,7 +9,7 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface IFilmService
     {
-        Task<List<GetFilmDto>> GetAllAsync();
+        Task<List<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null);
         Task<GetFilmDto?> GetByIdAsync(Guid id);
         Task<GetFilmDto> CreateAsync(CreateFilmDto dto);
         Task UpdateAsync(Guid id, UpdateFilmDto dto);

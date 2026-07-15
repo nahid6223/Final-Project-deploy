@@ -54,22 +54,24 @@ namespace Movie.Application.Services.Internal.Implementations
                 return MapToDto(country);
             }
 
-            public async Task UpdateAsync(Guid id, UpdateCountryDto dto)
-            {
-                var country = await _countryRepository.GetByIdAsync(id, enableTracking: true);
-                if (country == null) throw new KeyNotFoundException("Ölkə tapılmadı");
+        public async Task UpdateAsync(Guid id, UpdateCountryDto dto)
+        {
+            var country = await _countryRepository.GetByIdAsync(id, enableTracking: true);
 
-                country.Name = dto.Name;
-                country.Code = dto.Code;
-                country.FlagUrl = dto.FlagUrl;
-                country.Latitude = dto.Latitude;
-                country.Longitude = dto.Longitude;
+            if (country is null)
+                throw new KeyNotFoundException("Ölkə tapılmadı.");
 
-                _countryRepository.Update(country);
-                await _countryRepository.SaveChangesAsync();
-            }
+            if (dto.Name != null) country.Name = dto.Name;
+            if (dto.Code != null) country.Code = dto.Code;
+            if (dto.FlagUrl != null) country.FlagUrl = dto.FlagUrl;
+            if (dto.Latitude != null) country.Latitude = dto.Latitude;
+            if (dto.Longitude != null) country.Longitude = dto.Longitude;
 
-            public async Task DeleteAsync(Guid id)
+            _countryRepository.Update(country);
+            await _countryRepository.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(Guid id)
             {
                 var country = await _countryRepository.GetByIdAsync(id, enableTracking: true);
                 if (country == null) throw new KeyNotFoundException("Ölkə tapılmadı");

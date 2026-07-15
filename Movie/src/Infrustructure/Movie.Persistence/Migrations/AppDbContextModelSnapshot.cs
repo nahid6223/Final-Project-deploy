@@ -446,7 +446,13 @@ namespace Movie.Persistence.Migrations
 
                     b.HasIndex("FilmId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "EpisodeId")
+                        .IsUnique()
+                        .HasFilter("[EpisodeId] IS NOT NULL");
+
+                    b.HasIndex("UserId", "FilmId")
+                        .IsUnique()
+                        .HasFilter("[FilmId] IS NOT NULL");
 
                     b.ToTable("WatchHistories");
                 });
@@ -529,11 +535,12 @@ namespace Movie.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DuelId");
-
                     b.HasIndex("UserId");
 
                     b.HasIndex("VotedFilmId");
+
+                    b.HasIndex("DuelId", "UserId")
+                        .IsUnique();
 
                     b.ToTable("DuelVotes");
                 });
@@ -1078,7 +1085,8 @@ namespace Movie.Persistence.Migrations
 
                     b.HasIndex("FilmId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "WeekStartDate")
+                        .IsUnique();
 
                     b.ToTable("WeeklyMovieVotes");
                 });

@@ -49,11 +49,13 @@ namespace Movie.Application.Services.Internal.Implementations
         public async Task UpdateAsync(Guid id, UpdateCategoryDto dto)
         {
             var category = await _categoryRepository.GetByIdAsync(id, enableTracking: true);
-            if (category == null) throw new KeyNotFoundException("Kateqoriya tapılmadı");
 
-            category.Name = dto.Name;
-            category.Description = dto.Description;
-            category.Slug = dto.Slug;
+            if (category is null)
+                throw new KeyNotFoundException("Kateqoriya tapılmadı.");
+
+            if (dto.Name != null) category.Name = dto.Name;
+            if (dto.Description != null) category.Description = dto.Description;
+            if (dto.Slug != null) category.Slug = dto.Slug;
 
             _categoryRepository.Update(category);
             await _categoryRepository.SaveChangesAsync();

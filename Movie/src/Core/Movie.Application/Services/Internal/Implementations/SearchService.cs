@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Movie.Application.Dtos.Search;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
@@ -16,21 +17,24 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IFilmRepository _filmRepository;
         private readonly ISeriesRepository _seriesRepository;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IGroupRepository _groupRepository;
 
         public SearchService(
             IFilmRepository filmRepository,
             ISeriesRepository seriesRepository,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            IGroupRepository groupRepository)
         {
             _filmRepository = filmRepository;
             _seriesRepository = seriesRepository;
             _userManager = userManager;
+            _groupRepository = groupRepository;
         }
 
         public async Task<SearchResultDto> SearchAsync(string query)
         {
             if (string.IsNullOrWhiteSpace(query))
-                return new SearchResultDto(new(), new(), new());
+                return new SearchResultDto(new(), new(), new(), new());
 
             var films = await _filmRepository.GetAllAsync(
                 predicate: f => f.Title.Contains(query));
@@ -42,10 +46,15 @@ namespace Movie.Application.Services.Internal.Implementations
                 .Where(u => u.UserName != null && u.UserName.Contains(query))
                 .ToList();
 
+            var groups = await _groupRepository.GetAllAsync(
+                predicate: g => g.Name.Contains(query),
+                include: q => q.Include(g => g.GroupMembers));
+
             return new SearchResultDto(
                 films.Select(f => new FilmSearchItemDto(f.Id, f.Title, f.PosterUrl)).ToList(),
                 series.Select(s => new SeriesSearchItemDto(s.Id, s.Title, s.PosterUrl)).ToList(),
-                users.Select(u => new UserSearchItemDto(u.Id, u.UserName!, u.ProfilePictureUrl)).ToList()
+                users.Select(u => new UserSearchItemDto(u.Id, u.UserName!, u.ProfilePictureUrl)).ToList(),
+                groups.Select(g => new GroupSearchItemDto(g.Id, g.Name, g.IconUrl, g.GroupMembers.Count)).ToList()
             );
         }
     }

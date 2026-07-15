@@ -27,6 +27,14 @@ namespace Movie.Persistence.Configurations
                 .WithMany()
                 .HasForeignKey(w => w.EpisodeId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(w => new { w.UserId, w.FilmId })
+                .IsUnique()
+                .HasFilter("[FilmId] IS NOT NULL");
+
+            builder.HasIndex(w => new { w.UserId, w.EpisodeId })
+                .IsUnique()
+                .HasFilter("[EpisodeId] IS NOT NULL");
         }
     }
 }

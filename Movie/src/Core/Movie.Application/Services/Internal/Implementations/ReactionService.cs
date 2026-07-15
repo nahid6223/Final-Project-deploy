@@ -1,4 +1,6 @@
-﻿using Movie.Application.Dtos.Reaction;
+﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Dtos.Notification;
+using Movie.Application.Dtos.Reaction;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
@@ -15,13 +17,22 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly IPostReactionRepository _postReactionRepository;
         private readonly ICommentReactionRepository _commentReactionRepository;
+        private readonly IGroupPostRepository _postRepository;
+        private readonly IGroupCommentRepository _commentRepository;
+        private readonly INotificationService _notificationService;
 
         public ReactionService(
             IPostReactionRepository postReactionRepository,
-            ICommentReactionRepository commentReactionRepository)
+            ICommentReactionRepository commentReactionRepository,
+            IGroupPostRepository postRepository,
+            IGroupCommentRepository commentRepository,
+            INotificationService notificationService)
         {
             _postReactionRepository = postReactionRepository;
             _commentReactionRepository = commentReactionRepository;
+            _postRepository = postRepository;
+            _commentRepository = commentRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<GetReactionSummaryDto> ReactToPostAsync(Guid postId, Guid userId, AddReactionDto dto)
@@ -29,6 +40,8 @@ namespace Movie.Application.Services.Internal.Implementations
             var existing = await _postReactionRepository.GetAsync(
                 r => r.GroupPostId == postId && r.UserId == userId,
                 enableTracking: true);
+
+            bool isNewReaction = existing is null;
 
             if (existing is null)
             {
@@ -47,6 +60,30 @@ namespace Movie.Application.Services.Internal.Implementations
             }
 
             await _postReactionRepository.SaveChangesAsync();
+
+            if (isNewReaction)
+            {
+                var post = await _postRepository.GetByIdAsync(postId, enableTracking: false);
+                if (post != null && post.UserId != userId)
+                {
+                    var reactor = await _postReactionRepository.GetAsync(
+                        r => r.GroupPostId == postId && r.UserId == userId,
+                        include: q => q.Include(r => r.User),
+                        enableTracking: false);
+
+                    var reactorName = reactor?.User?.UserName ?? "Bir istifadəçi";
+                    var emoji = GetReactionEmoji(dto.Type);
+
+                    await _notificationService.CreateAsync(new CreateNotificationDto(
+                        post.UserId,
+                        NotificationType.GroupPost,
+                        "Yeni reaksiya",
+                        $"{reactorName} paylaşımınıza {emoji} reaksiyası verdi",
+                        $"/posts/{postId}",
+                        postId
+                    ));
+                }
+            }
 
             return await GetPostReactionsAsync(postId, userId);
         }
@@ -85,6 +122,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 r => r.GroupCommentId == commentId && r.UserId == userId,
                 enableTracking: true);
 
+            bool isNewReaction = existing is null;
+
             if (existing is null)
             {
                 var reaction = new CommentReaction
@@ -102,6 +141,30 @@ namespace Movie.Application.Services.Internal.Implementations
             }
 
             await _commentReactionRepository.SaveChangesAsync();
+
+            if (isNewReaction)
+            {
+                var comment = await _commentRepository.GetByIdAsync(commentId, enableTracking: false);
+                if (comment != null && comment.UserId != userId)
+                {
+                    var reactor = await _commentReactionRepository.GetAsync(
+                        r => r.GroupCommentId == commentId && r.UserId == userId,
+                        include: q => q.Include(r => r.User),
+                        enableTracking: false);
+
+                    var reactorName = reactor?.User?.UserName ?? "Bir istifadəçi";
+                    var emoji = GetReactionEmoji(dto.Type);
+
+                    await _notificationService.CreateAsync(new CreateNotificationDto(
+                        comment.UserId,
+                        NotificationType.GroupComment,
+                        "Yeni reaksiya",
+                        $"{reactorName} şərhinizə {emoji} reaksiyası verdi",
+                        $"/comments/{commentId}",
+                        commentId
+                    ));
+                }
+            }
 
             return await GetCommentReactionsAsync(commentId, userId);
         }
@@ -133,5 +196,15 @@ namespace Movie.Application.Services.Internal.Implementations
 
             return new GetReactionSummaryDto(counts, myReaction);
         }
+        private static string GetReactionEmoji(ReactionType type) => type switch
+        {
+            ReactionType.Like => "👍",
+            ReactionType.Love => "❤️",
+            ReactionType.Haha => "😂",
+            ReactionType.Wow => "😮",
+            ReactionType.Sad => "😢",
+            ReactionType.Angry => "😡",
+            _ => "👍"
+        };
     }
 }

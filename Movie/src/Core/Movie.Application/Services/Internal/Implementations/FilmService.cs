@@ -14,21 +14,50 @@ namespace Movie.Application.Services.Internal.Implementations
     public class FilmService : IFilmService
     {
         private readonly IFilmRepository _filmRepository;
+        private readonly IWatchHistoryRepository _watchHistoryRepository;
 
-        public FilmService(IFilmRepository filmRepository)
+
+        public FilmService(IFilmRepository filmRepository, IWatchHistoryRepository watchHistoryRepository   )
         {
             _filmRepository = filmRepository;
+            _watchHistoryRepository = watchHistoryRepository;
         }
 
-        public async Task<List<GetFilmDto>> GetAllAsync()
+        public async Task<List<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null)
         {
             var films = await _filmRepository.GetAllAsync(
+                predicate: categoryId.HasValue
+                    ? f => f.FilmCategories.Any(fc => fc.CategoryId == categoryId.Value)
+                    : null,
                 include: q => q
                     .Include(f => f.Country)
                     .Include(f => f.FilmCategories)
                         .ThenInclude(fc => fc.Category));
 
-            return films.Select(MapToDto).ToList();
+            IEnumerable<Film> sorted = sortBy?.ToLower() switch
+            {
+                "imdbrating" => films.OrderByDescending(f => f.ImdbRating ?? 0),
+                "newest" => films.OrderByDescending(f => f.ReleaseDate),
+                "alphabetical" => films.OrderBy(f => f.Title),
+                "popular" => await OrderByPopularityAsync(films),
+                _ => films
+            };
+
+            return sorted.Select(MapToDto).ToList();
+        }
+
+        private async Task<IEnumerable<Film>> OrderByPopularityAsync(List<Film> films)
+        {
+            var filmIds = films.Select(f => f.Id).ToList();
+
+            var watchCounts = await _watchHistoryRepository.GetAllAsync(
+                predicate: wh => wh.FilmId != null && filmIds.Contains(wh.FilmId.Value));
+
+            var countLookup = watchCounts
+                .GroupBy(wh => wh.FilmId!.Value)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            return films.OrderByDescending(f => countLookup.TryGetValue(f.Id, out var count) ? count : 0);
         }
 
         public async Task<GetFilmDto?> GetByIdAsync(Guid id)

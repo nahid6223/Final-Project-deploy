@@ -7,13 +7,13 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.Series
 {
     public record UpdateSeriesDto(
-        string Title,
+        string? Title,
         string? Description,
-        DateTime ReleaseDate,
+        DateTime? ReleaseDate,
         double? ImdbRating,
         string? PosterUrl,
         string? TrailerUrl,
-        Guid CountryId,
-        IEnumerable<Guid> CategoryIds
+        Guid? CountryId,
+        IEnumerable<Guid>? CategoryIds
     );
 }

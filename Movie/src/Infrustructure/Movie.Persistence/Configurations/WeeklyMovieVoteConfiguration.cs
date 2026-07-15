@@ -22,6 +22,9 @@ namespace Movie.Persistence.Configurations
                 .WithMany()
                 .HasForeignKey(v => v.FilmId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(v => new { v.UserId, v.WeekStartDate })
+                .IsUnique();
         }
     }
 }

@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.Category
 {
     public record UpdateCategoryDto(
-        string Name,
-        string? Description,
-        string? Slug
-    );
+    string? Name,
+    string? Description,
+    string? Slug
+);
 }

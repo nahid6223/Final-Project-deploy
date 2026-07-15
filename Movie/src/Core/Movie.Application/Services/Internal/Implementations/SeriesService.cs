@@ -14,15 +14,20 @@ namespace Movie.Application.Services.Internal.Implementations
     public class SeriesService : ISeriesService
     {
         private readonly ISeriesRepository _seriesRepository;
+        private readonly IWatchHistoryRepository _watchHistoryRepository;
 
-        public SeriesService(ISeriesRepository seriesRepository)
+        public SeriesService(ISeriesRepository seriesRepository, IWatchHistoryRepository watchHistoryRepository)
         {
             _seriesRepository = seriesRepository;
+            _watchHistoryRepository = watchHistoryRepository;
         }
 
-        public async Task<List<GetSeriesDto>> GetAllAsync()
+        public async Task<List<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null)
         {
             var seriesList = await _seriesRepository.GetAllAsync(
+                predicate: categoryId.HasValue
+                    ? s => s.SeriesCategories.Any(sc => sc.CategoryId == categoryId.Value)
+                    : null,
                 include: q => q
                     .Include(s => s.Country)
                     .Include(s => s.SeriesCategories)
@@ -30,7 +35,37 @@ namespace Movie.Application.Services.Internal.Implementations
                     .Include(s => s.Seasons)
                         .ThenInclude(se => se.Episodes));
 
-            return seriesList.Select(MapToDto).ToList();
+            IEnumerable<Series> sorted = sortBy?.ToLower() switch
+            {
+                "imdbrating" => seriesList.OrderByDescending(s => s.ImdbRating ?? 0),
+                "newest" => seriesList.OrderByDescending(s => s.ReleaseDate),
+                "alphabetical" => seriesList.OrderBy(s => s.Title),
+                "popular" => await OrderByPopularityAsync(seriesList),
+                _ => seriesList
+            };
+
+            return sorted.Select(MapToDto).ToList();
+        }
+
+        private async Task<IEnumerable<Series>> OrderByPopularityAsync(List<Series> seriesList)
+        {
+            var episodeIds = seriesList
+                .SelectMany(s => s.Seasons.SelectMany(se => se.Episodes))
+                .Select(e => e.Id)
+                .ToList();
+
+            var watchCounts = await _watchHistoryRepository.GetAllAsync(
+                predicate: wh => wh.EpisodeId != null && episodeIds.Contains(wh.EpisodeId.Value));
+
+            var episodeToSeriesMap = seriesList
+                .SelectMany(s => s.Seasons.SelectMany(se => se.Episodes.Select(e => new { e.Id, SeriesId = s.Id })))
+                .ToDictionary(x => x.Id, x => x.SeriesId);
+
+            var countLookup = watchCounts
+                .GroupBy(wh => episodeToSeriesMap.TryGetValue(wh.EpisodeId!.Value, out var seriesId) ? seriesId : Guid.Empty)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            return seriesList.OrderByDescending(s => countLookup.TryGetValue(s.Id, out var count) ? count : 0);
         }
 
         public async Task<GetSeriesDto?> GetByIdAsync(Guid id)
@@ -84,19 +119,29 @@ namespace Movie.Application.Services.Internal.Implementations
                 include: q => q.Include(s => s.SeriesCategories),
                 enableTracking: true);
 
-            if (series == null) throw new KeyNotFoundException("Serial tapılmadı");
+            if (series is null)
+                throw new KeyNotFoundException("Serial tapılmadı.");
 
-            series.Title = dto.Title;
-            series.Description = dto.Description;
-            series.ReleaseDate = dto.ReleaseDate;
-            series.ImdbRating = dto.ImdbRating;
-            series.PosterUrl = dto.PosterUrl;
-            series.TrailerUrl = dto.TrailerUrl;
-            series.CountryId = dto.CountryId;
+            if (dto.Title != null) series.Title = dto.Title;
+            if (dto.Description != null) series.Description = dto.Description;
+            if (dto.ReleaseDate != null) series.ReleaseDate = dto.ReleaseDate.Value;
+            if (dto.ImdbRating != null) series.ImdbRating = dto.ImdbRating;
+            if (dto.PosterUrl != null) series.PosterUrl = dto.PosterUrl;
+            if (dto.TrailerUrl != null) series.TrailerUrl = dto.TrailerUrl;
+            if (dto.CountryId != null) series.CountryId = dto.CountryId.Value;
 
-            series.SeriesCategories.Clear();
-            foreach (var categoryId in dto.CategoryIds)
-                series.SeriesCategories.Add(new SeriesCategory { CategoryId = categoryId });
+            if (dto.CategoryIds != null)
+            {
+                series.SeriesCategories.Clear();
+                foreach (var categoryId in dto.CategoryIds)
+                {
+                    series.SeriesCategories.Add(new SeriesCategory
+                    {
+                        SeriesId = series.Id,
+                        CategoryId = categoryId
+                    });
+                }
+            }
 
             _seriesRepository.Update(series);
             await _seriesRepository.SaveChangesAsync();
