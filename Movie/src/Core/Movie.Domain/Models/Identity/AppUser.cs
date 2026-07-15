@@ -22,7 +22,8 @@ namespace Movie.Domain.Models.Identity
         public int LongestStreak { get; set; } = 0;
         public DateTime? LastWatchDate { get; set; }
         public bool HasStreakFreeze { get; set; } = false;
-
+        public string? EmailVerificationCode { get; set; }
+        public DateTime? EmailVerificationCodeExpiry { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;

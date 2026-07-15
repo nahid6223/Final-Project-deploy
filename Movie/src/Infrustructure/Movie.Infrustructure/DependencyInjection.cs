@@ -19,6 +19,7 @@ namespace Movie.Infrustructure
         {
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
             services.AddScoped<ITokenService, TokenService>();
+            services.AddScoped<IEmailService, EmailService>();
 
             services.AddAuthentication(options =>
             {

@@ -9,7 +9,8 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface IAuthService
     {
-        Task<AuthResponseDto> RegisterAsync(RegisterDto dto);
+        Task<string> RegisterAsync(RegisterDto dto);
+        Task<string> ConfirmEmailAsync(ConfirmEmailDto dto);
         Task<AuthResponseDto> LoginAsync(LoginDto dto);
     }
 }

@@ -20,7 +20,14 @@ namespace Movie.API.Controllers
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
             var result = await _authService.RegisterAsync(dto);
-            return Ok(result);
+            return Ok(new { message = "Qeydiyyat uğurludur. Email ünvanınıza göndərilən kodu daxil edərək hesabınızı təsdiqləyin.", user = result });
+        }
+
+        [HttpPost("confirm-email")]
+        public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
+        {
+            var message = await _authService.ConfirmEmailAsync(dto);
+            return Ok(new { message });
         }
 
         [HttpPost("login")]

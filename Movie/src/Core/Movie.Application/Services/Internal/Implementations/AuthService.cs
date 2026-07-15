@@ -15,14 +15,16 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly UserManager<AppUser> _userManager;
         private readonly ITokenService _tokenService;
+        private readonly IEmailService _emailService;
 
-        public AuthService(UserManager<AppUser> userManager, ITokenService tokenService)
+        public AuthService(UserManager<AppUser> userManager, ITokenService tokenService, IEmailService emailService)
         {
             _userManager = userManager;
             _tokenService = tokenService;
+            _emailService = emailService;
         }
 
-        public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
+        public async Task<string> RegisterAsync(RegisterDto dto)
         {
             var existingUser = await _userManager.FindByEmailAsync(dto.Email);
             if (existingUser != null)
@@ -44,10 +46,40 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _userManager.AddToRoleAsync(user, "User");
 
-            var roles = await _userManager.GetRolesAsync(user);
-            var token = _tokenService.GenerateAccessToken(user, roles);
+            var code = new Random().Next(100000, 999999).ToString();
+            user.EmailVerificationCode = code;
+            user.EmailVerificationCodeExpiry = DateTime.UtcNow.AddMinutes(10);
+            await _userManager.UpdateAsync(user);
 
-            return new AuthResponseDto(user.Id, user.UserName!, user.Email!, token);
+            await _emailService.SendEmailAsync(
+                user.Email!,
+                "REEL - Email Təsdiqi",
+                $"<h2>Salam, {user.UserName}!</h2><p>Qeydiyyatı tamamlamaq üçün kodunuz: <strong>{code}</strong></p><p>Kod 10 dəqiqə ərzində keçərlidir.</p>");
+
+            return "Qeydiyyat uğurludur. Email ünvanınıza göndərilən kodu daxil edərək hesabınızı təsdiqləyin.";
+        }
+
+        public async Task<string> ConfirmEmailAsync(ConfirmEmailDto dto)
+        {
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+            if (user == null)
+                throw new KeyNotFoundException("İstifadəçi tapılmadı.");
+
+            if (user.EmailConfirmed)
+                throw new InvalidOperationException("Email artıq təsdiqlənib.");
+
+            if (user.EmailVerificationCode != dto.Code)
+                throw new InvalidOperationException("Kod yanlışdır.");
+
+            if (user.EmailVerificationCodeExpiry == null || user.EmailVerificationCodeExpiry < DateTime.UtcNow)
+                throw new InvalidOperationException("Kodun vaxtı bitib. Yenidən qeydiyyatdan keçin.");
+
+            user.EmailConfirmed = true;
+            user.EmailVerificationCode = null;
+            user.EmailVerificationCodeExpiry = null;
+            await _userManager.UpdateAsync(user);
+
+            return "Email uğurla təsdiqləndi. İndi giriş edə bilərsiniz.";
         }
 
         public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
@@ -61,6 +93,9 @@ namespace Movie.Application.Services.Internal.Implementations
             var isPasswordValid = await _userManager.CheckPasswordAsync(user, dto.Password);
             if (!isPasswordValid)
                 throw new UnauthorizedAccessException("Şifrə yanlışdır.");
+
+            if (!user.EmailConfirmed)
+                throw new UnauthorizedAccessException("Zəhmət olmasa əvvəlcə email ünvanınızı təsdiqləyin.");
 
             var roles = await _userManager.GetRolesAsync(user);
             var token = _tokenService.GenerateAccessToken(user, roles);
