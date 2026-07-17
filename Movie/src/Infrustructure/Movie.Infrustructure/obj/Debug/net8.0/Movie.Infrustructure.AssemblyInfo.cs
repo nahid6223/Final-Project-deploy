@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Movie.Infrustructure")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6fabd828e6440751d949d443e255364f5d1c536c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+493a084f309dc4cc099ac08a6c4492b39defada0")]
 [assembly: System.Reflection.AssemblyProductAttribute("Movie.Infrustructure")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Movie.Infrustructure")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

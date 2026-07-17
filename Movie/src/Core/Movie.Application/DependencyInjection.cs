@@ -38,6 +38,9 @@ namespace Movie.Application
             services.AddScoped<IGroupCommentService, GroupCommentService>();
             services.AddScoped<IReactionService, ReactionService>();
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<IDuelJobService, DuelJobService>();
+            services.AddScoped<IStreakJobService, StreakJobService>();
+            services.AddScoped<IWeeklyMovieVoteJobService, WeeklyMovieVoteJobService>();
 
             return services;
         }

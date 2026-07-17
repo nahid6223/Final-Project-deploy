@@ -1,7 +1,9 @@
+using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using Movie.API.Middlewares;
 using Movie.Application;
+using Movie.Application.Services.Internal.Interfaces;
 using Movie.Infrustructure;
 using Movie.Persistence;
 
@@ -49,6 +51,14 @@ namespace Movie.API
             builder.Services.AddPersistence(builder.Configuration);
             builder.Services.AddInfrastructure(builder.Configuration);
 
+            builder.Services.AddHangfire(config => config
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UseSqlServerStorage(builder.Configuration.GetConnectionString("Default")));
+
+            builder.Services.AddHangfireServer();
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -67,6 +77,7 @@ namespace Movie.API
 
             app.MapControllers();
 
+            app.UseHangfireDashboard("/hangfire");
 
             using (var scope = app.Services.CreateScope())
             {
@@ -77,6 +88,32 @@ namespace Movie.API
                     if (!await roleManager.RoleExistsAsync(role))
                         await roleManager.CreateAsync(new IdentityRole<Guid>(role));
                 }
+            }
+
+            using (var scope = app.Services.CreateScope())
+            {
+                RecurringJob.AddOrUpdate<IDuelJobService>(
+                    "process-finished-duels",
+                    service => service.ProcessFinishedDuelsAsync(),
+                    Cron.Hourly);
+            }
+
+            using (var scope = app.Services.CreateScope())
+            {
+                RecurringJob.AddOrUpdate<IDuelJobService>(
+                    "process-finished-duels",
+                    service => service.ProcessFinishedDuelsAsync(),
+                    Cron.Hourly);
+
+                RecurringJob.AddOrUpdate<IStreakJobService>(
+                    "check-streaks",
+                    service => service.CheckStreaksAsync(),
+                    Cron.Daily);
+
+                RecurringJob.AddOrUpdate<IWeeklyMovieVoteJobService>(
+                    "calculate-weekly-movie-result",
+                    service => service.CalculateWeeklyResultAsync(),
+                    Cron.Weekly(DayOfWeek.Sunday));
             }
 
             app.Run();

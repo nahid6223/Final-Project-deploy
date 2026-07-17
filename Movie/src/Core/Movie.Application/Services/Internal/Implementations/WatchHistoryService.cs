@@ -102,6 +102,44 @@ namespace Movie.Application.Services.Internal.Implementations
             return completedHistories.Sum(w => w.Film?.DurationMinutes ?? w.Episode?.DurationMinutes ?? 0);
         }
 
+        public async Task<WatchSummaryDto> GetWatchSummaryAsync(Guid userId)
+        {
+            var completedHistories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.IsCompleted,
+                include: q => q
+                    .Include(w => w.Film)
+                    .Include(w => w.Episode)
+                        .ThenInclude(e => e!.Season));
+
+            var totalFilmsWatched = completedHistories
+                .Where(w => w.FilmId != null)
+                .Select(w => w.FilmId)
+                .Distinct()
+                .Count();
+
+            var totalEpisodesWatched = completedHistories
+                .Where(w => w.EpisodeId != null)
+                .Select(w => w.EpisodeId)
+                .Distinct()
+                .Count();
+
+            var totalSeriesWatched = completedHistories
+                .Where(w => w.Episode?.Season != null)
+                .Select(w => w.Episode!.Season.SeriesId)
+                .Distinct()
+                .Count();
+
+            var totalWatchedMinutes = completedHistories
+                .Sum(w => w.Film?.DurationMinutes ?? w.Episode?.DurationMinutes ?? 0);
+
+            return new WatchSummaryDto(
+                totalFilmsWatched,
+                totalEpisodesWatched,
+                totalSeriesWatched,
+                totalWatchedMinutes
+            );
+        }
+
         public async Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId)
         {
             var completedHistories = await _watchHistoryRepository.GetAllAsync(
