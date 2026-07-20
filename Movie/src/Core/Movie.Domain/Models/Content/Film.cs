@@ -19,8 +19,12 @@ namespace Movie.Domain.Models.Content
         public string? TrailerUrl { get; set; }
         public Guid CountryId { get; set; }        // ← yeni
         public Country Country { get; set; }        // ← yeni
+        public double ReelRating { get; set; } = 0;
+        public int ReelRatingCount { get; set; } = 0;
 
 
         public ICollection<FilmCategory> FilmCategories { get; set; } = new List<FilmCategory>();
+        public ICollection<FilmCast> FilmCasts { get; set; } = new List<FilmCast>();
+        public ICollection<Review> Reviews { get; set; } = new List<Review>();
     }
 }

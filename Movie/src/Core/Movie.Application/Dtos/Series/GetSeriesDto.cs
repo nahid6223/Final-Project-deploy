@@ -17,6 +17,8 @@ namespace Movie.Application.Dtos.Series
         string CountryName,
         IEnumerable<string> CategoryNames,
         int SeasonsCount,
-        int EpisodesCount
+        int EpisodesCount,
+        double ReelRating,
+        int ReelRatingCount
     );
 }

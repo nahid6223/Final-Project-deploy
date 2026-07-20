@@ -41,6 +41,9 @@ namespace Movie.Application
             services.AddScoped<IDuelJobService, DuelJobService>();
             services.AddScoped<IStreakJobService, StreakJobService>();
             services.AddScoped<IWeeklyMovieVoteJobService, WeeklyMovieVoteJobService>();
+            services.AddScoped<IActorService, ActorService>();
+            services.AddScoped<IReviewService, ReviewService>();
+            services.AddScoped<IWatchlistService, WatchlistService>();
 
             return services;
         }

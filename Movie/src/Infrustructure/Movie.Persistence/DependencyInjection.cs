@@ -56,6 +56,12 @@ namespace Movie.Persistence
             services.AddScoped<IPostReactionRepository, PostReactionRepository>();
             services.AddScoped<ICommentReactionRepository, CommentReactionRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
+            services.AddScoped<IActorRepository, ActorRepository>();
+            services.AddScoped<IFilmCastRepository, FilmCastRepository>();
+            services.AddScoped<ISeriesCastRepository, SeriesCastRepository>();
+            services.AddScoped<IReviewRepository, ReviewRepository>();
+            services.AddScoped<IFilmWatchlistRepository, FilmWatchlistRepository>();
+            services.AddScoped<ISeriesWatchlistRepository, SeriesWatchlistRepository>();
 
             return services;
         }

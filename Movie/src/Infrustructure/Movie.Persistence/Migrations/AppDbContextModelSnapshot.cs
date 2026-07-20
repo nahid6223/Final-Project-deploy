@@ -153,6 +153,36 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.Actor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Bio")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Actors");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -285,6 +315,12 @@ namespace Movie.Persistence.Migrations
                     b.Property<string>("PosterUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double>("ReelRating")
+                        .HasColumnType("float");
+
+                    b.Property<int>("ReelRatingCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("ReleaseDate")
                         .HasColumnType("datetime2");
 
@@ -305,6 +341,43 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("Films");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.FilmCast", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CharacterName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FilmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("FilmId");
+
+                    b.ToTable("FilmCasts");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.FilmCategory", b =>
                 {
                     b.Property<Guid>("FilmId")
@@ -318,6 +391,84 @@ namespace Movie.Persistence.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("FilmCategories");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.FilmWatchlist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FilmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FilmId");
+
+                    b.HasIndex("UserId", "FilmId")
+                        .IsUnique();
+
+                    b.ToTable("FilmWatchlists");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.Review", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FilmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("SeriesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FilmId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.HasIndex("UserId", "FilmId")
+                        .IsUnique()
+                        .HasFilter("[FilmId] IS NOT NULL");
+
+                    b.HasIndex("UserId", "SeriesId")
+                        .IsUnique()
+                        .HasFilter("[SeriesId] IS NOT NULL");
+
+                    b.ToTable("Reviews");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Content.Season", b =>
@@ -372,6 +523,12 @@ namespace Movie.Persistence.Migrations
                     b.Property<string>("PosterUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double>("ReelRating")
+                        .HasColumnType("float");
+
+                    b.Property<int>("ReelRatingCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("ReleaseDate")
                         .HasColumnType("datetime2");
 
@@ -392,6 +549,43 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("Series");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.SeriesCast", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CharacterName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.ToTable("SeriesCasts");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.SeriesCategory", b =>
                 {
                     b.Property<Guid>("SeriesId")
@@ -405,6 +599,37 @@ namespace Movie.Persistence.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("SeriesCategories");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.SeriesWatchlist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeriesId");
+
+                    b.HasIndex("UserId", "SeriesId")
+                        .IsUnique();
+
+                    b.ToTable("SeriesWatchlists");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Content.WatchHistory", b =>
@@ -1170,6 +1395,25 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Country");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.FilmCast", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Content.Actor", "Actor")
+                        .WithMany("FilmCasts")
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Content.Film", "Film")
+                        .WithMany("FilmCasts")
+                        .HasForeignKey("FilmId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Film");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.FilmCategory", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Content.Category", "Category")
@@ -1187,6 +1431,50 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Film");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.FilmWatchlist", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Content.Film", "Film")
+                        .WithMany()
+                        .HasForeignKey("FilmId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Film");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.Review", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Content.Film", "Film")
+                        .WithMany("Reviews")
+                        .HasForeignKey("FilmId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Movie.Domain.Models.Content.Series", "Series")
+                        .WithMany("Reviews")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Film");
+
+                    b.Navigation("Series");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Content.Season", b =>
@@ -1211,6 +1499,25 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Country");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.SeriesCast", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Content.Actor", "Actor")
+                        .WithMany("SeriesCasts")
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Content.Series", "Series")
+                        .WithMany("SeriesCasts")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Series");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.SeriesCategory", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Content.Category", "Category")
@@ -1228,6 +1535,25 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Series");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.SeriesWatchlist", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Content.Series", "Series")
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Series");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Content.WatchHistory", b =>
@@ -1491,6 +1817,13 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.Actor", b =>
+                {
+                    b.Navigation("FilmCasts");
+
+                    b.Navigation("SeriesCasts");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.Category", b =>
                 {
                     b.Navigation("FilmCategories");
@@ -1507,7 +1840,11 @@ namespace Movie.Persistence.Migrations
 
             modelBuilder.Entity("Movie.Domain.Models.Content.Film", b =>
                 {
+                    b.Navigation("FilmCasts");
+
                     b.Navigation("FilmCategories");
+
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Content.Season", b =>
@@ -1517,7 +1854,11 @@ namespace Movie.Persistence.Migrations
 
             modelBuilder.Entity("Movie.Domain.Models.Content.Series", b =>
                 {
+                    b.Navigation("Reviews");
+
                     b.Navigation("Seasons");
+
+                    b.Navigation("SeriesCasts");
 
                     b.Navigation("SeriesCategories");
                 });

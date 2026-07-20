@@ -1,0 +1,26 @@
+﻿using Movie.Application.Dtos.Actor;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application.Services.Internal.Interfaces
+{
+    public interface IActorService
+    {
+        Task<List<GetActorDto>> GetAllAsync();
+        Task<GetActorDto?> GetByIdAsync(Guid id);
+        Task<GetActorDto> CreateAsync(CreateActorDto dto);
+        Task UpdateAsync(Guid id, UpdateActorDto dto);
+        Task DeleteAsync(Guid id);
+
+        Task AddCastToFilmAsync(Guid filmId, AddCastDto dto);
+        Task RemoveCastFromFilmAsync(Guid filmId, Guid actorId);
+        Task<List<CastMemberDto>> GetFilmCastAsync(Guid filmId);
+
+        Task AddCastToSeriesAsync(Guid seriesId, AddCastDto dto);
+        Task RemoveCastFromSeriesAsync(Guid seriesId, Guid actorId);
+        Task<List<CastMemberDto>> GetSeriesCastAsync(Guid seriesId);
+    }
+}

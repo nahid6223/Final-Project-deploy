@@ -1,0 +1,101 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Movie.Application.Dtos.Actor;
+using Movie.Application.Services.Internal.Interfaces;
+
+namespace Movie.API.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ActorsController : ControllerBase
+    {
+        private readonly IActorService _actorService;
+
+        public ActorsController(IActorService actorService)
+        {
+            _actorService = actorService;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var actors = await _actorService.GetAllAsync();
+            return Ok(actors);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var actor = await _actorService.GetByIdAsync(id);
+            if (actor == null) return NotFound();
+            return Ok(actor);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateActorDto dto)
+        {
+            var created = await _actorService.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(Guid id, [FromBody] UpdateActorDto dto)
+        {
+            await _actorService.UpdateAsync(id, dto);
+            return NoContent();
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            await _actorService.DeleteAsync(id);
+            return NoContent();
+        }
+
+        // ---- Film Cast ----
+
+        [HttpPost("/api/films/{filmId}/cast")]
+        public async Task<IActionResult> AddToFilm(Guid filmId, [FromBody] AddCastDto dto)
+        {
+            await _actorService.AddCastToFilmAsync(filmId, dto);
+            return Ok();
+        }
+
+        [HttpDelete("/api/films/{filmId}/cast/{actorId}")]
+        public async Task<IActionResult> RemoveFromFilm(Guid filmId, Guid actorId)
+        {
+            await _actorService.RemoveCastFromFilmAsync(filmId, actorId);
+            return NoContent();
+        }
+
+        [HttpGet("/api/films/{filmId}/cast")]
+        public async Task<IActionResult> GetFilmCast(Guid filmId)
+        {
+            var cast = await _actorService.GetFilmCastAsync(filmId);
+            return Ok(cast);
+        }
+
+        // ---- Series Cast ----
+
+        [HttpPost("/api/series/{seriesId}/cast")]
+        public async Task<IActionResult> AddToSeries(Guid seriesId, [FromBody] AddCastDto dto)
+        {
+            await _actorService.AddCastToSeriesAsync(seriesId, dto);
+            return Ok();
+        }
+
+        [HttpDelete("/api/series/{seriesId}/cast/{actorId}")]
+        public async Task<IActionResult> RemoveFromSeries(Guid seriesId, Guid actorId)
+        {
+            await _actorService.RemoveCastFromSeriesAsync(seriesId, actorId);
+            return NoContent();
+        }
+
+        [HttpGet("/api/series/{seriesId}/cast")]
+        public async Task<IActionResult> GetSeriesCast(Guid seriesId)
+        {
+            var cast = await _actorService.GetSeriesCastAsync(seriesId);
+            return Ok(cast);
+        }
+    }
+}

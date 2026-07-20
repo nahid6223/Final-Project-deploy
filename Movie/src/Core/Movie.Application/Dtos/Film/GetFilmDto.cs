@@ -16,6 +16,8 @@ namespace Movie.Application.Dtos.Film
         string? PosterUrl,
         string? TrailerUrl,
         string CountryName,
-        IEnumerable<string> CategoryNames
+        IEnumerable<string> CategoryNames,
+        double ReelRating,
+        int ReelRatingCount
     );
 }

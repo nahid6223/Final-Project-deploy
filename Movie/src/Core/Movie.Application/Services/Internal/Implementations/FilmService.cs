@@ -102,31 +102,6 @@ namespace Movie.Application.Services.Internal.Implementations
             return MapToDto(created!);
         }
 
-        //public async Task UpdateAsync(Guid id, UpdateFilmDto dto)
-        //{
-        //    var film = await _filmRepository.GetByIdAsync(
-        //        id,
-        //        include: q => q.Include(f => f.FilmCategories),
-        //        enableTracking: true);
-
-        //    if (film == null) throw new KeyNotFoundException("Film tapılmadı");
-
-        //    film.Title = dto.Title;
-        //    film.Description = dto.Description;
-        //    film.ReleaseDate = dto.ReleaseDate;
-        //    film.DurationMinutes = dto.DurationMinutes;
-        //    film.ImdbRating = dto.ImdbRating;
-        //    film.PosterUrl = dto.PosterUrl;
-        //    film.TrailerUrl = dto.TrailerUrl;
-        //    film.CountryId = dto.CountryId;
-
-        //    film.FilmCategories.Clear();
-        //    foreach (var categoryId in dto.CategoryIds)
-        //        film.FilmCategories.Add(new FilmCategory { CategoryId = categoryId });
-
-        //    _filmRepository.Update(film);
-        //    await _filmRepository.SaveChangesAsync();
-        //}
 
         public async Task UpdateAsync(Guid id, UpdateFilmDto dto)
         {
@@ -178,7 +153,9 @@ namespace Movie.Application.Services.Internal.Implementations
                 film.PosterUrl,
                 film.TrailerUrl,
                 film.Country?.Name ?? string.Empty,
-                film.FilmCategories.Select(fc => fc.Category.Name)
+                film.FilmCategories.Select(fc => fc.Category.Name),
+                film.ReelRating,
+                film.ReelRatingCount
             );
         }
     }

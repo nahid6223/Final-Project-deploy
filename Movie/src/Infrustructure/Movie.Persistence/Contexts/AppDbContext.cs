@@ -32,6 +32,12 @@ namespace Movie.Persistence.Contexts
         public DbSet<FilmCategory> FilmCategories { get; set; }
         public DbSet<SeriesCategory> SeriesCategories { get; set; }
         public DbSet<WatchHistory> WatchHistories { get; set; }
+        public DbSet<Actor> Actors { get; set; }
+        public DbSet<FilmCast> FilmCasts { get; set; }
+        public DbSet<SeriesCast> SeriesCasts { get; set; }
+        public DbSet<Review> Reviews { get; set; }
+        public DbSet<FilmWatchlist> FilmWatchlists { get; set; }
+        public DbSet<SeriesWatchlist> SeriesWatchlists { get; set; }
 
         // Social
         public DbSet<Group> Groups { get; set; }

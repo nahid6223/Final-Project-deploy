@@ -169,7 +169,9 @@ namespace Movie.Application.Services.Internal.Implementations
                 series.Country?.Name ?? string.Empty,
                 series.SeriesCategories.Select(sc => sc.Category.Name),
                 series.Seasons.Count,
-                series.Seasons.Sum(s => s.Episodes.Count)
+                series.Seasons.Sum(s => s.Episodes.Count),
+                series.ReelRating,
+                series.ReelRatingCount
             );
         }
     }

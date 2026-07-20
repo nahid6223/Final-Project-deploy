@@ -17,9 +17,13 @@ namespace Movie.Domain.Models.Content
         public string? PosterUrl { get; set; }
         public string? TrailerUrl { get; set; }
         public Guid CountryId { get; set; }       
-        public Country Country { get; set; }     
+        public Country Country { get; set; }
+        public double ReelRating { get; set; } = 0;
+        public int ReelRatingCount { get; set; } = 0;
 
         public ICollection<Season> Seasons { get; set; } = new List<Season>();
         public ICollection<SeriesCategory> SeriesCategories { get; set; } = new List<SeriesCategory>();
+        public ICollection<SeriesCast> SeriesCasts { get; set; } = new List<SeriesCast>();
+        public ICollection<Review> Reviews { get; set; } = new List<Review>();
     }
 }
