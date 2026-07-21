@@ -599,6 +599,22 @@
   },
   {
     "ContainingType": "Movie.API.Controllers.FilmsController",
+    "Method": "GetSimilar",
+    "RelativePath": "api/Films/{filmId}/similar",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "filmId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.FilmsController",
     "Method": "GetById",
     "RelativePath": "api/Films/{id}",
     "HttpMethod": "GET",
@@ -1378,6 +1394,22 @@
       {
         "Name": "request",
         "Type": "Movie.Application.Dtos.Season.CreateSeasonRequestDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.SeriesController",
+    "Method": "GetSimilar",
+    "RelativePath": "api/Series/{seriesId}/similar",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "seriesId",
+        "Type": "System.Guid",
         "IsRequired": true
       }
     ],

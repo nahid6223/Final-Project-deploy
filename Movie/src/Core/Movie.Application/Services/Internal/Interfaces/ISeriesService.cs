@@ -14,5 +14,6 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task<GetSeriesDto> CreateAsync(CreateSeriesDto dto);
         Task UpdateAsync(Guid id, UpdateSeriesDto dto);
         Task DeleteAsync(Guid id);
+        Task<List<SimilarSeriesDto>> GetSimilarAsync(Guid seriesId);
     }
 }

@@ -36,13 +36,13 @@ namespace Movie.Application.Services.Internal.Implementations
 
             IEnumerable<Film> sorted = sortBy?.ToLower() switch
             {
-                "imdbrating" => films.OrderByDescending(f => f.ImdbRating ?? 0),
+                "imdb" => films.OrderByDescending(f => f.ImdbRating ?? 0),
                 "newest" => films.OrderByDescending(f => f.ReleaseDate),
                 "alphabetical" => films.OrderBy(f => f.Title),
                 "popular" => await OrderByPopularityAsync(films),
+                "trending" => await OrderByTrendingAsync(films),
                 _ => films
             };
-
             return sorted.Select(MapToDto).ToList();
         }
 
@@ -54,6 +54,23 @@ namespace Movie.Application.Services.Internal.Implementations
                 predicate: wh => wh.FilmId != null && filmIds.Contains(wh.FilmId.Value));
 
             var countLookup = watchCounts
+                .GroupBy(wh => wh.FilmId!.Value)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            return films.OrderByDescending(f => countLookup.TryGetValue(f.Id, out var count) ? count : 0);
+        }
+
+        private async Task<IEnumerable<Film>> OrderByTrendingAsync(List<Film> films)
+        {
+            var filmIds = films.Select(f => f.Id).ToList();
+            var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
+
+            var recentWatches = await _watchHistoryRepository.GetAllAsync(
+                predicate: wh => wh.FilmId != null
+                    && filmIds.Contains(wh.FilmId.Value)
+                    && wh.WatchedAt >= sevenDaysAgo);
+
+            var countLookup = recentWatches
                 .GroupBy(wh => wh.FilmId!.Value)
                 .ToDictionary(g => g.Key, g => g.Count());
 
@@ -139,6 +156,42 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _filmRepository.Delete(film);
             await _filmRepository.SaveChangesAsync();
+        }
+
+        public async Task<List<SimilarFilmDto>> GetSimilarAsync(Guid filmId)
+        {
+            var film = await _filmRepository.GetByIdAsync(
+                filmId,
+                include: q => q.Include(f => f.FilmCategories));
+
+            if (film == null)
+                throw new KeyNotFoundException("Film tapılmadı.");
+
+            var categoryIds = film.FilmCategories.Select(fc => fc.CategoryId).ToList();
+
+            if (!categoryIds.Any())
+                return new List<SimilarFilmDto>();
+
+            var candidates = await _filmRepository.GetAllAsync(
+                predicate: f => f.Id != filmId && f.FilmCategories.Any(fc => categoryIds.Contains(fc.CategoryId)),
+                include: q => q.Include(f => f.FilmCategories));
+
+            var result = candidates
+                .Select(f => new
+                {
+                    Film = f,
+                    MatchCount = f.FilmCategories.Count(fc => categoryIds.Contains(fc.CategoryId))
+                })
+                .OrderByDescending(x => x.MatchCount)
+                .ThenByDescending(x => x.Film.ImdbRating ?? 0)
+                .ThenByDescending(x => x.Film.ReelRating)
+                .ThenBy(x => x.Film.Id)
+                .Take(10)
+                .Select(x => new SimilarFilmDto(
+                    x.Film.Id, x.Film.Title, x.Film.PosterUrl, x.Film.ImdbRating, x.Film.ReelRating))
+                .ToList();
+
+            return result;
         }
 
         private static GetFilmDto MapToDto(Film film)

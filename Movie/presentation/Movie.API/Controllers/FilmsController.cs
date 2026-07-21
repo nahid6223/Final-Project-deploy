@@ -50,5 +50,12 @@ namespace Movie.API.Controllers
             await _filmService.DeleteAsync(id);
             return NoContent();
         }
+
+        [HttpGet("{filmId}/similar")]
+        public async Task<IActionResult> GetSimilar(Guid filmId)
+        {
+            var result = await _filmService.GetSimilarAsync(filmId);
+            return Ok(result);
+        }
     }
 }

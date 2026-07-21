@@ -37,10 +37,11 @@ namespace Movie.Application.Services.Internal.Implementations
 
             IEnumerable<Series> sorted = sortBy?.ToLower() switch
             {
-                "imdbrating" => seriesList.OrderByDescending(s => s.ImdbRating ?? 0),
+                "imdb" => seriesList.OrderByDescending(s => s.ImdbRating ?? 0),
                 "newest" => seriesList.OrderByDescending(s => s.ReleaseDate),
                 "alphabetical" => seriesList.OrderBy(s => s.Title),
                 "popular" => await OrderByPopularityAsync(seriesList),
+                "trending" => await OrderByTrendingAsync(seriesList),
                 _ => seriesList
             };
 
@@ -62,6 +63,31 @@ namespace Movie.Application.Services.Internal.Implementations
                 .ToDictionary(x => x.Id, x => x.SeriesId);
 
             var countLookup = watchCounts
+                .GroupBy(wh => episodeToSeriesMap.TryGetValue(wh.EpisodeId!.Value, out var seriesId) ? seriesId : Guid.Empty)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            return seriesList.OrderByDescending(s => countLookup.TryGetValue(s.Id, out var count) ? count : 0);
+        }
+
+        private async Task<IEnumerable<Series>> OrderByTrendingAsync(List<Series> seriesList)
+        {
+            var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
+
+            var episodeIds = seriesList
+                .SelectMany(s => s.Seasons.SelectMany(se => se.Episodes))
+                .Select(e => e.Id)
+                .ToList();
+
+            var recentWatches = await _watchHistoryRepository.GetAllAsync(
+                predicate: wh => wh.EpisodeId != null
+                    && episodeIds.Contains(wh.EpisodeId.Value)
+                    && wh.WatchedAt >= sevenDaysAgo);
+
+            var episodeToSeriesMap = seriesList
+                .SelectMany(s => s.Seasons.SelectMany(se => se.Episodes.Select(e => new { e.Id, SeriesId = s.Id })))
+                .ToDictionary(x => x.Id, x => x.SeriesId);
+
+            var countLookup = recentWatches
                 .GroupBy(wh => episodeToSeriesMap.TryGetValue(wh.EpisodeId!.Value, out var seriesId) ? seriesId : Guid.Empty)
                 .ToDictionary(g => g.Key, g => g.Count());
 
@@ -154,6 +180,42 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _seriesRepository.Delete(series);
             await _seriesRepository.SaveChangesAsync();
+        }
+
+        public async Task<List<SimilarSeriesDto>> GetSimilarAsync(Guid seriesId)
+        {
+            var series = await _seriesRepository.GetByIdAsync(
+                seriesId,
+                include: q => q.Include(s => s.SeriesCategories));
+
+            if (series == null)
+                throw new KeyNotFoundException("Serial tapılmadı.");
+
+            var categoryIds = series.SeriesCategories.Select(sc => sc.CategoryId).ToList();
+
+            if (!categoryIds.Any())
+                return new List<SimilarSeriesDto>();
+
+            var candidates = await _seriesRepository.GetAllAsync(
+                predicate: s => s.Id != seriesId && s.SeriesCategories.Any(sc => categoryIds.Contains(sc.CategoryId)),
+                include: q => q.Include(s => s.SeriesCategories));
+
+            var result = candidates
+                .Select(s => new
+                {
+                    Series = s,
+                    MatchCount = s.SeriesCategories.Count(sc => categoryIds.Contains(sc.CategoryId))
+                })
+                .OrderByDescending(x => x.MatchCount)
+                .ThenByDescending(x => x.Series.ImdbRating ?? 0)
+                .ThenByDescending(x => x.Series.ReelRating)
+                .ThenBy(x => x.Series.Id)
+                .Take(10)
+                .Select(x => new SimilarSeriesDto(
+                    x.Series.Id, x.Series.Title, x.Series.PosterUrl, x.Series.ImdbRating, x.Series.ReelRating))
+                .ToList();
+
+            return result;
         }
 
         private static GetSeriesDto MapToDto(Series series)

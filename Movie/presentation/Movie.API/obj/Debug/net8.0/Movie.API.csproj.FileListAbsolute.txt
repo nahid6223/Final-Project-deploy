@@ -162,7 +162,6 @@ C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.genruntimeconfig.cache
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\ref\Movie.API.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\Movie.API.MvcApplicationPartsAssemblyInfo.cs
-C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Hangfire.AspNetCore.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Hangfire.Core.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\Hangfire.NetCore.dll
@@ -183,3 +182,4 @@ C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\sv\Han
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\tr-TR\Hangfire.Core.resources.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\zh-TW\Hangfire.Core.resources.dll
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\bin\Debug\net8.0\zh\Hangfire.Core.resources.dll
+C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
