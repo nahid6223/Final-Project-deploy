@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Settings;
 using Movie.Infrustructure.Services;
+using Movie.Infrustructure.Realtime;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +21,9 @@ namespace Movie.Infrustructure
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
             services.AddScoped<ITokenService, TokenService>();
             services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<INotificationPusher, NotificationPusher>();
+
+            services.AddSignalR();
 
             services.AddAuthentication(options =>
             {
@@ -38,6 +42,22 @@ namespace Movie.Infrustructure
                     ValidIssuer = jwtSettings.Issuer,
                     ValidAudience = jwtSettings.Audience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecurityKey))
+                };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+
+                        if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+                        {
+                            context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    }
                 };
             });
 

@@ -1,5 +1,6 @@
 ﻿using Movie.Application.Dtos.Notification;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Application.Services.External.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Social;
 using System;
@@ -13,10 +14,12 @@ namespace Movie.Application.Services.Internal.Implementations
     public class NotificationService : INotificationService
     {
         private readonly INotificationRepository _notificationRepository;
+        private readonly INotificationPusher _notificationPusher;
 
-        public NotificationService(INotificationRepository notificationRepository)
+        public NotificationService(INotificationRepository notificationRepository, INotificationPusher notificationPusher)
         {
             _notificationRepository = notificationRepository;
+            _notificationPusher = notificationPusher;
         }
 
         public async Task<List<GetNotificationDto>> GetByUserAsync(Guid userId)
@@ -86,6 +89,8 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _notificationRepository.AddAsync(notification);
             await _notificationRepository.SaveChangesAsync();
+
+            await _notificationPusher.PushToUserAsync(dto.UserId, MapToDto(notification));
         }
 
         private static GetNotificationDto MapToDto(Notification n) => new(

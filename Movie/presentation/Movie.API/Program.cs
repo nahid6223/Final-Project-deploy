@@ -5,6 +5,7 @@ using Movie.API.Middlewares;
 using Movie.Application;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Infrustructure;
+using Movie.Infrustructure.Realtime;
 using Movie.Persistence;
 
 namespace Movie.API
@@ -59,6 +60,17 @@ namespace Movie.API
 
             builder.Services.AddHangfireServer();
 
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowAll", policy =>
+                {
+                    policy.SetIsOriginAllowed(_ => true)
+                          .AllowAnyHeader()
+                          .AllowAnyMethod()
+                          .AllowCredentials();
+                });
+            });
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -70,12 +82,16 @@ namespace Movie.API
 
             app.UseHttpsRedirection();
 
+            app.UseCors("AllowAll");
+
             app.UseMiddleware<GlobalExceptionMiddleware>();
 
             app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
+
+            app.MapHub<NotificationHub>("/hubs/notifications");
 
             app.UseHangfireDashboard("/hangfire");
 

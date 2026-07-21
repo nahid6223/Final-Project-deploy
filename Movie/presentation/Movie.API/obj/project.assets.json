@@ -1879,7 +1879,10 @@
         },
         "runtime": {
           "bin/placeholder/Movie.Infrustructure.dll": {}
-        }
+        },
+        "frameworkReferences": [
+          "Microsoft.AspNetCore.App"
+        ]
       },
       "Movie.Persistence/1.0.0": {
         "type": "project",
