@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.Auth;
 using Movie.Application.Services.Internal.Interfaces;
+using System.Security.Claims;
 
 namespace Movie.API.Controllers
 {
@@ -36,5 +38,47 @@ namespace Movie.API.Controllers
             var result = await _authService.LoginAsync(dto);
             return Ok(result);
         }
+
+        private Guid GetUserId() =>
+            Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        [Authorize]
+        [HttpPut("change-password")]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            var message = await _authService.ChangePasswordAsync(GetUserId(), dto);
+            return Ok(new { message });
+        }
+
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+        {
+            var message = await _authService.ForgotPasswordAsync(dto);
+            return Ok(new { message });
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+        {
+            var message = await _authService.ResetPasswordAsync(dto);
+            return Ok(new { message });
+        }
+
+        [Authorize]
+        [HttpPut("change-email/request")]
+        public async Task<IActionResult> RequestEmailChange([FromBody] ChangeEmailRequestDto dto)
+        {
+            var message = await _authService.RequestEmailChangeAsync(GetUserId(), dto);
+            return Ok(new { message });
+        }
+
+        [Authorize]
+        [HttpPut("change-email/confirm")]
+        public async Task<IActionResult> ConfirmEmailChange([FromBody] ChangeEmailConfirmDto dto)
+        {
+            var message = await _authService.ConfirmEmailChangeAsync(GetUserId(), dto);
+            return Ok(new { message });
+        }
     }
 }
+

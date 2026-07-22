@@ -50,5 +50,14 @@ namespace Movie.API.Controllers
             var result = await _watchHistoryService.GetWatchSummaryAsync(userId);
             return Ok(result);
         }
+
+        [HttpGet("user/{userId}/continue-watching")]
+        public async Task<IActionResult> GetContinueWatching(Guid userId, [FromQuery] int take = 20)
+        {
+            var result = await _watchHistoryService.GetContinueWatchingAsync(userId, take);
+            return Ok(result);
+        }
     }
 }
+    
+

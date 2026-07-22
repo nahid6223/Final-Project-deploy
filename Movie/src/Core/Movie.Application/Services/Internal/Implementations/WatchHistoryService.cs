@@ -140,6 +140,28 @@ namespace Movie.Application.Services.Internal.Implementations
             );
         }
 
+        public async Task<List<ContinueWatchingDto>> GetContinueWatchingAsync(Guid userId, int take = 20)
+        {
+            var histories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && !w.IsCompleted,
+                include: q => q
+                    .Include(w => w.Film)
+                    .Include(w => w.Episode)
+                        .ThenInclude(e => e!.Season)
+                            .ThenInclude(s => s.Series));
+
+            var latestPerContent = histories
+                .GroupBy(w => w.FilmId != null
+                    ? $"F-{w.FilmId}"
+                    : $"S-{w.Episode!.Season.SeriesId}")
+                .Select(g => g.OrderByDescending(w => w.WatchedAt).First())
+                .OrderByDescending(w => w.WatchedAt)
+                .Take(take)
+                .ToList();
+
+            return latestPerContent.Select(MapToContinueWatchingDto).ToList();
+        }
+
         public async Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId)
         {
             var completedHistories = await _watchHistoryRepository.GetAllAsync(
@@ -175,6 +197,50 @@ namespace Movie.Application.Services.Internal.Implementations
                 .Select(g => new GenreStatDto(g.Key, g.Count()))
                 .OrderByDescending(dto => dto.Count)
                 .ToList();
+        }
+
+        private static ContinueWatchingDto MapToContinueWatchingDto(WatchHistory w)
+        {
+            if (w.Film != null)
+            {
+                var percentage = w.Film.DurationMinutes > 0
+                    ? Math.Round((double)w.ProgressMinutes / w.Film.DurationMinutes * 100, 1)
+                    : 0;
+
+                return new ContinueWatchingDto(
+                    w.Film.Id,
+                    "Film",
+                    w.Film.Title,
+                    w.Film.PosterUrl,
+                    null,
+                    null,
+                    null,
+                    w.ProgressMinutes,
+                    w.Film.DurationMinutes,
+                    percentage,
+                    w.WatchedAt
+                );
+            }
+
+            var episode = w.Episode!;
+            var series = episode.Season.Series;
+            var episodePercentage = episode.DurationMinutes > 0
+                ? Math.Round((double)w.ProgressMinutes / episode.DurationMinutes * 100, 1)
+                : 0;
+
+            return new ContinueWatchingDto(
+                series.Id,
+                "Series",
+                series.Title,
+                series.PosterUrl,
+                episode.Id,
+                episode.Season.SeasonNumber,
+                episode.EpisodeNumber,
+                w.ProgressMinutes,
+                episode.DurationMinutes,
+                episodePercentage,
+                w.WatchedAt
+            );
         }
 
         private static GetWatchHistoryDto MapToDto(WatchHistory watchHistory)

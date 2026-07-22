@@ -102,5 +102,123 @@ namespace Movie.Application.Services.Internal.Implementations
 
             return new AuthResponseDto(user.Id, user.UserName!, user.Email!, token);
         }
+        public async Task<string> ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                throw new KeyNotFoundException("İstifadəçi tapılmadı.");
+
+            var result = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException(errors);
+            }
+
+            return "Şifrəniz uğurla dəyişdirildi.";
+        }
+
+        public async Task<string> ForgotPasswordAsync(ForgotPasswordDto dto)
+        {
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+            if (user == null)
+                throw new KeyNotFoundException("Bu email ilə istifadəçi tapılmadı.");
+
+            var code = new Random().Next(100000, 999999).ToString();
+            user.PasswordResetCode = code;
+            user.PasswordResetCodeExpiry = DateTime.UtcNow.AddMinutes(10);
+            await _userManager.UpdateAsync(user);
+
+            await _emailService.SendEmailAsync(
+                user.Email!,
+                "REEL - Şifrə Sıfırlama",
+                $"<h2>Salam, {user.UserName}!</h2><p>Şifrənizi sıfırlamaq üçün kodunuz: <strong>{code}</strong></p><p>Kod 10 dəqiqə ərzində keçərlidir.</p>");
+
+            return "Şifrə sıfırlama kodu email ünvanınıza göndərildi.";
+        }
+
+        public async Task<string> ResetPasswordAsync(ResetPasswordDto dto)
+        {
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+            if (user == null)
+                throw new KeyNotFoundException("İstifadəçi tapılmadı.");
+
+            if (user.PasswordResetCode != dto.Code)
+                throw new InvalidOperationException("Kod yanlışdır.");
+
+            if (user.PasswordResetCodeExpiry == null || user.PasswordResetCodeExpiry < DateTime.UtcNow)
+                throw new InvalidOperationException("Kodun vaxtı bitib. Yenidən sıfırlama tələb edin.");
+
+            var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, resetToken, dto.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException(errors);
+            }
+
+            user.PasswordResetCode = null;
+            user.PasswordResetCodeExpiry = null;
+            await _userManager.UpdateAsync(user);
+
+            return "Şifrəniz uğurla sıfırlandı. İndi yeni şifrə ilə giriş edə bilərsiniz.";
+        }
+
+        public async Task<string> RequestEmailChangeAsync(Guid userId, ChangeEmailRequestDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                throw new KeyNotFoundException("İstifadəçi tapılmadı.");
+
+            var existingUser = await _userManager.FindByEmailAsync(dto.NewEmail);
+            if (existingUser != null)
+                throw new InvalidOperationException("Bu email artıq başqa bir hesabda istifadə olunub.");
+
+            var code = new Random().Next(100000, 999999).ToString();
+            user.PendingEmail = dto.NewEmail;
+            user.EmailChangeCode = code;
+            user.EmailChangeCodeExpiry = DateTime.UtcNow.AddMinutes(10);
+            await _userManager.UpdateAsync(user);
+
+            await _emailService.SendEmailAsync(
+                dto.NewEmail,
+                "REEL - Email Dəyişikliyi Təsdiqi",
+                $"<h2>Salam, {user.UserName}!</h2><p>Yeni email ünvanınızı təsdiqləmək üçün kodunuz: <strong>{code}</strong></p><p>Kod 10 dəqiqə ərzində keçərlidir.</p>");
+
+            return "Təsdiq kodu yeni email ünvanınıza göndərildi.";
+        }
+
+        public async Task<string> ConfirmEmailChangeAsync(Guid userId, ChangeEmailConfirmDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                throw new KeyNotFoundException("İstifadəçi tapılmadı.");
+
+            if (string.IsNullOrEmpty(user.PendingEmail))
+                throw new InvalidOperationException("Gözləyən email dəyişikliyi yoxdur.");
+
+            if (user.EmailChangeCode != dto.Code)
+                throw new InvalidOperationException("Kod yanlışdır.");
+
+            if (user.EmailChangeCodeExpiry == null || user.EmailChangeCodeExpiry < DateTime.UtcNow)
+                throw new InvalidOperationException("Kodun vaxtı bitib. Yenidən cəhd edin.");
+
+            user.Email = user.PendingEmail;
+            user.NormalizedEmail = user.PendingEmail.ToUpper();
+            user.PendingEmail = null;
+            user.EmailChangeCode = null;
+            user.EmailChangeCodeExpiry = null;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException(errors);
+            }
+
+            return "Email ünvanınız uğurla dəyişdirildi.";
+        }
     }
 }
+

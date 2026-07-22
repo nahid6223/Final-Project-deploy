@@ -24,6 +24,11 @@ namespace Movie.Domain.Models.Identity
         public bool HasStreakFreeze { get; set; } = false;
         public string? EmailVerificationCode { get; set; }
         public DateTime? EmailVerificationCodeExpiry { get; set; }
+        public string? PasswordResetCode { get; set; }
+        public DateTime? PasswordResetCodeExpiry { get; set; }
+        public string? PendingEmail { get; set; }
+        public string? EmailChangeCode { get; set; }
+        public DateTime? EmailChangeCodeExpiry { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;

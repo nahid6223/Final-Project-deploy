@@ -14,5 +14,6 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task<int> GetTotalWatchedMinutesAsync(Guid userId);
         Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId);
         Task<WatchSummaryDto> GetWatchSummaryAsync(Guid userId);
+        Task<List<ContinueWatchingDto>> GetContinueWatchingAsync(Guid userId, int take = 20);
     }
 }
