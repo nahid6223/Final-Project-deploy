@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.Actor;
 using Movie.Application.Services.Internal.Interfaces;
@@ -31,6 +32,7 @@ namespace Movie.API.Controllers
             return Ok(actor);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateActorDto dto)
         {
@@ -38,6 +40,7 @@ namespace Movie.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateActorDto dto)
         {
@@ -45,6 +48,7 @@ namespace Movie.API.Controllers
             return NoContent();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
@@ -54,6 +58,7 @@ namespace Movie.API.Controllers
 
         // ---- Film Cast ----
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("/api/films/{filmId}/cast")]
         public async Task<IActionResult> AddToFilm(Guid filmId, [FromBody] AddCastDto dto)
         {
@@ -61,6 +66,7 @@ namespace Movie.API.Controllers
             return Ok();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("/api/films/{filmId}/cast/{actorId}")]
         public async Task<IActionResult> RemoveFromFilm(Guid filmId, Guid actorId)
         {
@@ -77,6 +83,7 @@ namespace Movie.API.Controllers
 
         // ---- Series Cast ----
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("/api/series/{seriesId}/cast")]
         public async Task<IActionResult> AddToSeries(Guid seriesId, [FromBody] AddCastDto dto)
         {
@@ -84,6 +91,7 @@ namespace Movie.API.Controllers
             return Ok();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("/api/series/{seriesId}/cast/{actorId}")]
         public async Task<IActionResult> RemoveFromSeries(Guid seriesId, Guid actorId)
         {

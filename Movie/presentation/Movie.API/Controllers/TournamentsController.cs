@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.Tournament;
 using Movie.Application.Services.Internal.Interfaces;
@@ -31,6 +32,7 @@ namespace Movie.API.Controllers
             return Ok(tournament);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateTournamentDto dto)
         {

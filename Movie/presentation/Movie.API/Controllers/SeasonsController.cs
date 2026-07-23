@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.Season;
 using Movie.Application.Services.Internal.Interfaces;
@@ -31,6 +32,7 @@ namespace Movie.API.Controllers
             return Ok(season);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("series/{seriesId}/seasons")]
         public async Task<IActionResult> Create(Guid seriesId, [FromBody] CreateSeasonRequestDto request)
         {
@@ -39,6 +41,7 @@ namespace Movie.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("seasons/{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
