@@ -334,6 +334,9 @@ namespace Movie.Persistence.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("VideoUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CountryId");
@@ -874,6 +877,27 @@ namespace Movie.Persistence.Migrations
                     b.Property<string>("NormalizedUserName")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("NotifyCountryUnlocked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotifyDuelResult")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotifyGroupComment")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotifyGroupPost")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotifyStreakLost")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotifyStreakReminder")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NotifyWeeklyMovieResult")
+                        .HasColumnType("bit");
 
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");

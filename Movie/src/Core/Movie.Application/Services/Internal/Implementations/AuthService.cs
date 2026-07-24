@@ -90,6 +90,9 @@ namespace Movie.Application.Services.Internal.Implementations
             if (user == null)
                 throw new UnauthorizedAccessException("İstifadəçi tapılmadı.");
 
+            if (user.IsDeleted)
+                throw new UnauthorizedAccessException("Bu hesab deaktiv edilib.");
+
             var isPasswordValid = await _userManager.CheckPasswordAsync(user, dto.Password);
             if (!isPasswordValid)
                 throw new UnauthorizedAccessException("Şifrə yanlışdır.");
@@ -219,6 +222,33 @@ namespace Movie.Application.Services.Internal.Implementations
 
             return "Email ünvanınız uğurla dəyişdirildi.";
         }
+
+        public async Task<string> DeactivateAccountAsync(Guid userId, DeactivateAccountDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                throw new KeyNotFoundException("İstifadəçi tapılmadı.");
+
+            var isPasswordValid = await _userManager.CheckPasswordAsync(user, dto.CurrentPassword);
+            if (!isPasswordValid)
+                throw new UnauthorizedAccessException("Şifrə yanlışdır.");
+
+            var anonymizedEmail = $"deleted_{Guid.NewGuid():N}@reel.deactivated";
+
+            user.Email = anonymizedEmail;
+            user.NormalizedEmail = anonymizedEmail.ToUpper();
+            user.EmailConfirmed = false;
+            user.IsDeleted = true;
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException(errors);
+            }
+
+            return "Hesabınız uğurla deaktiv edildi.";
+        }
     }
 }
-

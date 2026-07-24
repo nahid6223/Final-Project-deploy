@@ -45,6 +45,46 @@ namespace Movie.Application.Services.Internal.Implementations
             }
         }
 
+
+        public async Task<GetNotificationPreferencesDto> GetNotificationPreferencesAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
+
+            return new GetNotificationPreferencesDto(
+                user.NotifyStreakReminder,
+                user.NotifyStreakLost,
+                user.NotifyGroupPost,
+                user.NotifyGroupComment,
+                user.NotifyDuelResult,
+                user.NotifyWeeklyMovieResult,
+                user.NotifyCountryUnlocked
+            );
+        }
+
+        public async Task UpdateNotificationPreferencesAsync(Guid userId, UpdateNotificationPreferencesDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
+
+            if (dto.NotifyStreakReminder != null) user.NotifyStreakReminder = dto.NotifyStreakReminder.Value;
+            if (dto.NotifyStreakLost != null) user.NotifyStreakLost = dto.NotifyStreakLost.Value;
+            if (dto.NotifyGroupPost != null) user.NotifyGroupPost = dto.NotifyGroupPost.Value;
+            if (dto.NotifyGroupComment != null) user.NotifyGroupComment = dto.NotifyGroupComment.Value;
+            if (dto.NotifyDuelResult != null) user.NotifyDuelResult = dto.NotifyDuelResult.Value;
+            if (dto.NotifyWeeklyMovieResult != null) user.NotifyWeeklyMovieResult = dto.NotifyWeeklyMovieResult.Value;
+            if (dto.NotifyCountryUnlocked != null) user.NotifyCountryUnlocked = dto.NotifyCountryUnlocked.Value;
+
+            user.UpdatedAt = DateTime.UtcNow;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException(errors);
+            }
+        }
+
         private static GetProfileDto MapToDto(AppUser user)
         {
             return new GetProfileDto(

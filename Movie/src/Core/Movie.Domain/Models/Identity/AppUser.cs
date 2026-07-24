@@ -29,6 +29,13 @@ namespace Movie.Domain.Models.Identity
         public string? PendingEmail { get; set; }
         public string? EmailChangeCode { get; set; }
         public DateTime? EmailChangeCodeExpiry { get; set; }
+        public bool NotifyStreakReminder { get; set; } = true;
+        public bool NotifyStreakLost { get; set; } = true;
+        public bool NotifyGroupPost { get; set; } = true;
+        public bool NotifyGroupComment { get; set; } = true;
+        public bool NotifyDuelResult { get; set; } = true;
+        public bool NotifyWeeklyMovieResult { get; set; } = true;
+        public bool NotifyCountryUnlocked { get; set; } = true;
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;

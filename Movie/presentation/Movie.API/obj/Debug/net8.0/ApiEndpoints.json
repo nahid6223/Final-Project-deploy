@@ -144,6 +144,22 @@
   },
   {
     "ContainingType": "Movie.API.Controllers.AuthController",
+    "Method": "DeactivateAccount",
+    "RelativePath": "api/Auth/deactivate",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.Auth.DeactivateAccountDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.AuthController",
     "Method": "ForgotPassword",
     "RelativePath": "api/Auth/forgot-password",
     "HttpMethod": "POST",
@@ -1721,6 +1737,32 @@
       {
         "Name": "filmId",
         "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "GetNotificationPreferences",
+    "RelativePath": "api/Users/me/notification-preferences",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "UpdateNotificationPreferences",
+    "RelativePath": "api/Users/me/notification-preferences",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.User.UpdateNotificationPreferencesDto",
         "IsRequired": true
       }
     ],

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Movie.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b80a7597c97b6403801925d13618560179be1375")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+800b06656063528a7d16669796020963ccd4680c")]
 [assembly: System.Reflection.AssemblyProductAttribute("Movie.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Movie.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -1,7 +1,10 @@
-﻿using Movie.Application.Dtos.Notification;
-using Movie.Application.Services.Internal.Interfaces;
+﻿using Microsoft.AspNetCore.Identity;
+using Movie.Application.Dtos.Notification;
 using Movie.Application.Services.External.Interfaces;
+using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
+using Movie.Domain.Models.Identity;
 using Movie.Domain.Models.Social;
 using System;
 using System.Collections.Generic;
@@ -15,11 +18,16 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly INotificationRepository _notificationRepository;
         private readonly INotificationPusher _notificationPusher;
+        private readonly UserManager<AppUser> _userManager;
 
-        public NotificationService(INotificationRepository notificationRepository, INotificationPusher notificationPusher)
+        public NotificationService(
+            INotificationRepository notificationRepository,
+            INotificationPusher notificationPusher,
+            UserManager<AppUser> userManager)
         {
             _notificationRepository = notificationRepository;
             _notificationPusher = notificationPusher;
+            _userManager = userManager;
         }
 
         public async Task<List<GetNotificationDto>> GetByUserAsync(Guid userId)
@@ -90,7 +98,37 @@ namespace Movie.Application.Services.Internal.Implementations
             await _notificationRepository.AddAsync(notification);
             await _notificationRepository.SaveChangesAsync();
 
-            await _notificationPusher.PushToUserAsync(dto.UserId, MapToDto(notification));
+            // Canlı (SignalR) push YALNIZ istifadəçi bu bildiriş növünü istəyirsə göndərilir.
+            // Bildiriş özü, seçimdən asılı olmayaraq, HƏMİŞƏ DB-yə yazılır və
+            // Bildirişlər siyahısında (GetByUserAsync) görünəcək.
+            var isPushAllowed = await IsNotificationAllowedAsync(dto.UserId, dto.Type);
+            if (isPushAllowed)
+            {
+                await _notificationPusher.PushToUserAsync(dto.UserId, MapToDto(notification));
+            }
+        }
+
+        private async Task<bool> IsNotificationAllowedAsync(Guid userId, NotificationType type)
+        {
+            // System bildirişləri həmişə göndərilir, bağlana bilməz
+            if (type == NotificationType.System)
+                return true;
+
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+                return false;
+
+            return type switch
+            {
+                NotificationType.StreakReminder => user.NotifyStreakReminder,
+                NotificationType.StreakLost => user.NotifyStreakLost,
+                NotificationType.GroupPost => user.NotifyGroupPost,
+                NotificationType.GroupComment => user.NotifyGroupComment,
+                NotificationType.DuelResult => user.NotifyDuelResult,
+                NotificationType.WeeklyMovieResult => user.NotifyWeeklyMovieResult,
+                NotificationType.CountryUnlocked => user.NotifyCountryUnlocked,
+                _ => true
+            };
         }
 
         private static GetNotificationDto MapToDto(Notification n) => new(

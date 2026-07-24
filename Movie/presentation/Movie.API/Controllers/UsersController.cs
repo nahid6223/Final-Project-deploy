@@ -33,6 +33,22 @@ namespace Movie.API.Controllers
             return NoContent();
         }
 
+        [HttpGet("me/notification-preferences")]
+        public async Task<IActionResult> GetNotificationPreferences()
+        {
+            var userId = GetCurrentUserId();
+            var prefs = await _userProfileService.GetNotificationPreferencesAsync(userId);
+            return Ok(prefs);
+        }
+
+        [HttpPut("me/notification-preferences")]
+        public async Task<IActionResult> UpdateNotificationPreferences([FromBody] UpdateNotificationPreferencesDto dto)
+        {
+            var userId = GetCurrentUserId();
+            await _userProfileService.UpdateNotificationPreferencesAsync(userId, dto);
+            return NoContent();
+        }
+
         private Guid GetCurrentUserId()
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

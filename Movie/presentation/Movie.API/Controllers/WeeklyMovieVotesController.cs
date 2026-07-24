@@ -37,5 +37,12 @@ namespace Movie.API.Controllers
             if (result == null) return NotFound();
             return Ok(result);
         }
+
+        [HttpGet("candidates")]
+        public async Task<IActionResult> GetCandidates([FromQuery] Guid userId)
+        {
+            var candidates = await _weeklyMovieVoteService.GetCandidatesAsync(userId);
+            return Ok(candidates);
+        }
     }
 }

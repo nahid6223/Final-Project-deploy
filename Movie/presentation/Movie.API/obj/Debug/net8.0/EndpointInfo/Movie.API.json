@@ -568,6 +568,37 @@
         }
       }
     },
+    "/api/Auth/deactivate": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeactivateAccountDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeactivateAccountDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeactivateAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Categories": {
       "get": {
         "tags": [
@@ -2730,6 +2761,47 @@
         }
       }
     },
+    "/api/Users/me/notification-preferences": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/WatchHistories/user/{userId}": {
       "get": {
         "tags": [
@@ -3547,6 +3619,16 @@
         },
         "additionalProperties": false
       },
+      "DeactivateAccountDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "EquipItemDto": {
         "type": "object",
         "properties": {
@@ -3853,6 +3935,40 @@
           },
           "mediaType": {
             "$ref": "#/components/schemas/MediaType"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateNotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "notifyStreakReminder": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notifyStreakLost": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notifyGroupPost": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notifyGroupComment": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notifyDuelResult": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notifyWeeklyMovieResult": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "notifyCountryUnlocked": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false

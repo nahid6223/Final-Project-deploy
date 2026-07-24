@@ -11,5 +11,7 @@ namespace Movie.Application.Services.Internal.Interfaces
     {
         Task<GetProfileDto> GetProfileAsync(Guid userId);
         Task UpdateProfileAsync(Guid userId, UpdateProfileDto dto);
+        Task<GetNotificationPreferencesDto> GetNotificationPreferencesAsync(Guid userId);
+        Task UpdateNotificationPreferencesAsync(Guid userId, UpdateNotificationPreferencesDto dto);
     }
 }

@@ -7,14 +7,15 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.Film
 {
     public record CreateFilmDto(
-        string Title,
-        string? Description,
-        DateTime ReleaseDate,
-        int DurationMinutes,
-        double? ImdbRating,
-        string? PosterUrl,
-        string? TrailerUrl,
-        Guid CountryId,
-        IEnumerable<Guid> CategoryIds
-    );
+       string Title,
+       string? Description,
+       DateTime ReleaseDate,
+       int DurationMinutes,
+       double? ImdbRating,
+       string? PosterUrl,
+       string? TrailerUrl,
+       string? VideoUrl,
+       Guid CountryId,
+       IEnumerable<Guid> CategoryIds
+   );
 }

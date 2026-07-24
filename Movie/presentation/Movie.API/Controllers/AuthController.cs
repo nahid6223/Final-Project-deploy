@@ -79,6 +79,13 @@ namespace Movie.API.Controllers
             var message = await _authService.ConfirmEmailChangeAsync(GetUserId(), dto);
             return Ok(new { message });
         }
+
+        [Authorize]
+        [HttpPost("deactivate")]
+        public async Task<IActionResult> DeactivateAccount([FromBody] DeactivateAccountDto dto)
+        {
+            var message = await _authService.DeactivateAccountAsync(GetUserId(), dto);
+            return Ok(new { message });
+        }
     }
 }
-

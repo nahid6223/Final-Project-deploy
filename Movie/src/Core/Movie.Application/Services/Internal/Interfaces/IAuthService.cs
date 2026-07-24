@@ -18,5 +18,7 @@ namespace Movie.Application.Services.Internal.Interfaces
 
         Task<string> RequestEmailChangeAsync(Guid userId, ChangeEmailRequestDto dto);
         Task<string> ConfirmEmailChangeAsync(Guid userId, ChangeEmailConfirmDto dto);
+        Task<string> DeactivateAccountAsync(Guid userId, DeactivateAccountDto dto);
+
     }
 }

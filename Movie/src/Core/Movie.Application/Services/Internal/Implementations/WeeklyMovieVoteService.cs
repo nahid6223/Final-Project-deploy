@@ -84,6 +84,33 @@ namespace Movie.Application.Services.Internal.Implementations
             return result == null ? null : MapResultToDto(result);
         }
 
+        public async Task<List<GetWeeklyCandidateDto>> GetCandidatesAsync(Guid userId)
+        {
+            var weekStartDate = GetCurrentWeekStart();
+
+            var histories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId
+                    && w.FilmId != null
+                    && w.IsCompleted
+                    && w.WatchedAt >= weekStartDate,
+                include: q => q.Include(w => w.Film));
+
+            return histories
+                .Where(w => w.Film != null)
+                .GroupBy(w => w.FilmId!.Value)
+                .Select(g => g.OrderByDescending(w => w.WatchedAt).First())
+                .Select(w => new GetWeeklyCandidateDto(
+                    w.Film!.Id,
+                    w.Film.Title,
+                    w.Film.PosterUrl,
+                    w.Film.ImdbRating,
+                    w.Film.ReelRating,
+                    w.WatchedAt
+                ))
+                .OrderByDescending(c => c.WatchedAt)
+                .ToList();
+        }
+
         private static DateTime GetCurrentWeekStart()
         {
             var today = DateTime.UtcNow.Date;
