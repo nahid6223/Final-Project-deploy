@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
+using Movie.Application.Dtos.Common;
 using Movie.Application.Dtos.Group;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
@@ -22,14 +24,15 @@ namespace Movie.Application.Services.Internal.Implementations
             _groupMemberService = groupMemberService;
         }
 
-        public async Task<List<GetGroupDto>> GetAllAsync()
+        public async Task<PagedResultDto<GetGroupDto>> GetAllAsync(int page = 1, int pageSize = 20)
         {
             var groups = await _groupRepository.GetAllAsync(
                 include: q => q.Include(g => g.CreatedByUser)
                                 .Include(g => g.GroupMembers),
                 enableTracking: false);
 
-            return groups.Select(MapToDto).ToList();
+            var allDtos = groups.Select(MapToDto).ToList();
+            return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
         public async Task<GetGroupDto> GetByIdAsync(Guid id)

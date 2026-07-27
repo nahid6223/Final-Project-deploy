@@ -1,4 +1,5 @@
-﻿using Movie.Application.Dtos.Film;
+﻿using Movie.Application.Dtos.Common;
+using Movie.Application.Dtos.Film;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,7 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface IFilmService
     {
-        Task<List<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null);
+        Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, int page = 1, int pageSize = 50);
         Task<GetFilmDto?> GetByIdAsync(Guid id);
         Task<GetFilmDto> CreateAsync(CreateFilmDto dto);
         Task UpdateAsync(Guid id, UpdateFilmDto dto);

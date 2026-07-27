@@ -30,13 +30,49 @@ namespace Movie.Application.Services.Internal.Implementations
         public async Task<List<GetActorDto>> GetAllAsync()
         {
             var actors = await _actorRepository.GetAllAsync();
-            return actors.Select(MapToDto).ToList();
+            return actors.Select(a => MapToDto(a, new List<FilmographyItemDto>())).ToList();
         }
 
         public async Task<GetActorDto?> GetByIdAsync(Guid id)
         {
             var actor = await _actorRepository.GetByIdAsync(id);
-            return actor == null ? null : MapToDto(actor);
+            if (actor == null) return null;
+
+            var filmCasts = await _filmCastRepository.GetAllAsync(
+                predicate: fc => fc.ActorId == id,
+                include: q => q.Include(fc => fc.Film));
+
+            var seriesCasts = await _seriesCastRepository.GetAllAsync(
+                predicate: sc => sc.ActorId == id,
+                include: q => q.Include(sc => sc.Series));
+
+            var filmography = new List<FilmographyItemDto>();
+
+            filmography.AddRange(filmCasts
+                .Where(fc => fc.Film != null)
+                .Select(fc => new FilmographyItemDto(
+                    fc.Film.Id,
+                    fc.Film.Title,
+                    "Film",
+                    fc.Film.PosterUrl,
+                    fc.CharacterName,
+                    fc.Film.ReleaseDate,
+                    fc.Film.ImdbRating
+                )));
+
+            filmography.AddRange(seriesCasts
+                .Where(sc => sc.Series != null)
+                .Select(sc => new FilmographyItemDto(
+                    sc.Series.Id,
+                    sc.Series.Title,
+                    "Series",
+                    sc.Series.PosterUrl,
+                    sc.CharacterName,
+                    sc.Series.ReleaseDate,
+                    sc.Series.ImdbRating
+                )));
+
+            return MapToDto(actor, filmography.OrderByDescending(f => f.ReleaseDate).ToList());
         }
 
         public async Task<GetActorDto> CreateAsync(CreateActorDto dto)
@@ -45,13 +81,16 @@ namespace Movie.Application.Services.Internal.Implementations
             {
                 FullName = dto.FullName,
                 PhotoUrl = dto.PhotoUrl,
-                Bio = dto.Bio
+                Bio = dto.Bio,
+                DateOfBirth = dto.DateOfBirth,
+                DateOfDeath = dto.DateOfDeath,
+                CountryName = dto.CountryName
             };
 
             await _actorRepository.AddAsync(actor);
             await _actorRepository.SaveChangesAsync();
 
-            return MapToDto(actor);
+            return MapToDto(actor, new List<FilmographyItemDto>());
         }
 
         public async Task UpdateAsync(Guid id, UpdateActorDto dto)
@@ -63,6 +102,9 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.FullName != null) actor.FullName = dto.FullName;
             if (dto.PhotoUrl != null) actor.PhotoUrl = dto.PhotoUrl;
             if (dto.Bio != null) actor.Bio = dto.Bio;
+            if (dto.DateOfBirth != null) actor.DateOfBirth = dto.DateOfBirth;
+            if (dto.DateOfDeath != null) actor.DateOfDeath = dto.DateOfDeath;
+            if (dto.CountryName != null) actor.CountryName = dto.CountryName;
 
             _actorRepository.Update(actor);
             await _actorRepository.SaveChangesAsync();
@@ -166,7 +208,16 @@ namespace Movie.Application.Services.Internal.Implementations
                 .ToList();
         }
 
-        private static GetActorDto MapToDto(Actor actor) =>
-            new(actor.Id, actor.FullName, actor.PhotoUrl, actor.Bio);
+        private static GetActorDto MapToDto(Actor actor, List<FilmographyItemDto> filmography) =>
+            new(
+                actor.Id,
+                actor.FullName,
+                actor.PhotoUrl,
+                actor.Bio,
+                actor.DateOfBirth,
+                actor.DateOfDeath,
+                actor.CountryName,
+                filmography
+            );
     }
 }

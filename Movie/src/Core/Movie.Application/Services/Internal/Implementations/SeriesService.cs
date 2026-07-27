@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
+using Movie.Application.Dtos.Common;
 using Movie.Application.Dtos.Series;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
@@ -22,7 +24,7 @@ namespace Movie.Application.Services.Internal.Implementations
             _watchHistoryRepository = watchHistoryRepository;
         }
 
-        public async Task<List<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null)
+        public async Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, int page = 1, int pageSize = 50)
         {
             var seriesList = await _seriesRepository.GetAllAsync(
                 predicate: categoryId.HasValue
@@ -45,7 +47,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 _ => seriesList
             };
 
-            return sorted.Select(MapToDto).ToList();
+            var allDtos = sorted.Select(MapToDto).ToList();
+            return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
         private async Task<IEnumerable<Series>> OrderByPopularityAsync(List<Series> seriesList)

@@ -6,5 +6,12 @@ using System.Threading.Tasks;
 
 namespace Movie.Application.Dtos.Actor
 {
-    public record CreateActorDto(string FullName, string? PhotoUrl, string? Bio);
+    public record CreateActorDto(
+         string FullName,
+         string? PhotoUrl,
+         string? Bio,
+         DateTime? DateOfBirth,
+         DateTime? DateOfDeath,
+         string? CountryName
+     );
 }

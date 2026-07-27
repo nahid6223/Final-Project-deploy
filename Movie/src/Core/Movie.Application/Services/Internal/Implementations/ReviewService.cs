@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
+using Movie.Application.Dtos.Common;
 using Movie.Application.Dtos.Review;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
@@ -114,31 +116,34 @@ namespace Movie.Application.Services.Internal.Implementations
                 await RecalculateSeriesRatingAsync(seriesId.Value);
         }
 
-        public async Task<List<GetReviewDto>> GetByFilmAsync(Guid filmId)
+        public async Task<PagedResultDto<GetReviewDto>> GetByFilmAsync(Guid filmId, int page = 1, int pageSize = 10)
         {
             var reviews = await _reviewRepository.GetAllAsync(
                 predicate: r => r.FilmId == filmId,
                 include: q => q.Include(r => r.User));
 
-            return reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
-        public async Task<List<GetReviewDto>> GetBySeriesAsync(Guid seriesId)
+        public async Task<PagedResultDto<GetReviewDto>> GetBySeriesAsync(Guid seriesId, int page = 1, int pageSize = 10)
         {
             var reviews = await _reviewRepository.GetAllAsync(
                 predicate: r => r.SeriesId == seriesId,
                 include: q => q.Include(r => r.User));
 
-            return reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
-        public async Task<List<GetReviewDto>> GetByUserAsync(Guid userId)
+        public async Task<PagedResultDto<GetReviewDto>> GetByUserAsync(Guid userId, int page = 1, int pageSize = 10)
         {
             var reviews = await _reviewRepository.GetAllAsync(
                 predicate: r => r.UserId == userId,
                 include: q => q.Include(r => r.Film).Include(r => r.Series));
 
-            return reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
         private async Task RecalculateFilmRatingAsync(Guid filmId)

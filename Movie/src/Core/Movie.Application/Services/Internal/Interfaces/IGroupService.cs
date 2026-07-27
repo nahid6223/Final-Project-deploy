@@ -1,4 +1,5 @@
-﻿using Movie.Application.Dtos.Group;
+﻿using Movie.Application.Dtos.Common;
+using Movie.Application.Dtos.Group;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,7 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface IGroupService
     {
-        Task<List<GetGroupDto>> GetAllAsync();
+        Task<PagedResultDto<GetGroupDto>> GetAllAsync(int page = 1, int pageSize = 20);
         Task<GetGroupDto> GetByIdAsync(Guid id);
         Task<GetGroupDto> CreateAsync(CreateGroupDto dto);
         Task<GetGroupDto> UpdateAsync(Guid id, UpdateGroupDto dto);

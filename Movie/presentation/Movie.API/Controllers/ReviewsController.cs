@@ -36,23 +36,23 @@ namespace Movie.API.Controllers
         }
 
         [HttpGet("/api/films/{filmId}/reviews")]
-        public async Task<IActionResult> GetByFilm(Guid filmId)
+        public async Task<IActionResult> GetByFilm(Guid filmId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
-            var result = await _reviewService.GetByFilmAsync(filmId);
+            var result = await _reviewService.GetByFilmAsync(filmId, page, pageSize);
             return Ok(result);
         }
 
         [HttpGet("/api/series/{seriesId}/reviews")]
-        public async Task<IActionResult> GetBySeries(Guid seriesId)
+        public async Task<IActionResult> GetBySeries(Guid seriesId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
-            var result = await _reviewService.GetBySeriesAsync(seriesId);
+            var result = await _reviewService.GetBySeriesAsync(seriesId, page, pageSize);
             return Ok(result);
         }
 
         [HttpGet("/api/users/me/reviews")]
-        public async Task<IActionResult> GetMyReviews()
+        public async Task<IActionResult> GetMyReviews([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
-            var result = await _reviewService.GetByUserAsync(GetUserId());
+            var result = await _reviewService.GetByUserAsync(GetUserId(), page, pageSize);
             return Ok(result);
         }
     }
