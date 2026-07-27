@@ -52,8 +52,13 @@ namespace Movie.Application.Services.Internal.Implementations
                 predicate: g => g.Name.Contains(query),
                 include: q => q.Include(g => g.GroupMembers));
 
-            var actors = await _actorRepository.GetAllAsync(
-                predicate: a => a.FullName.Contains(query));
+            var actorResults = await _actorRepository.GetAllAsync(
+                 predicate: a => a.FullName.Contains(query));
+
+            var actors = actorResults
+                .OrderBy(a => a.FullName)
+                .Take(20)
+                .ToList();
 
             return new SearchResultDto(
                 films.Select(f => new FilmSearchItemDto(f.Id, f.Title, f.PosterUrl)).ToList(),

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Movie.Persistence")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4e75868aae0d35ac815c77d51e000da285f6368b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+09fd074e90ac36c4092649650beb1550390039d5")]
 [assembly: System.Reflection.AssemblyProductAttribute("Movie.Persistence")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Movie.Persistence")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

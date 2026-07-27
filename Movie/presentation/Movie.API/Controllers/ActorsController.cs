@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.Actor;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Enums;
 
 namespace Movie.API.Controllers
 {
@@ -18,12 +19,18 @@ namespace Movie.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] Gender? gender,
+            [FromQuery] bool? hasWonOscar,
+            [FromQuery] bool? isAlive,
+            [FromQuery] string? sortBy,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
         {
-            var actors = await _actorService.GetAllAsync();
+            var actors = await _actorService.GetAllAsync(gender, hasWonOscar, isAlive, sortBy, page, pageSize);
             return Ok(actors);
         }
-
+        
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {

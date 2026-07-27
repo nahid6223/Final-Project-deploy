@@ -1,4 +1,6 @@
 ﻿using Movie.Application.Dtos.Actor;
+using Movie.Application.Dtos.Common;
+using Movie.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +11,13 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface IActorService
     {
-        Task<List<GetActorDto>> GetAllAsync();
+        Task<PagedResultDto<ActorListItemDto>> GetAllAsync(
+            Gender? gender = null,
+            bool? hasWonOscar = null,
+            bool? isAlive = null,
+            string? sortBy = null,
+            int page = 1,
+            int pageSize = 20);
         Task<GetActorDto?> GetByIdAsync(Guid id);
         Task<GetActorDto> CreateAsync(CreateActorDto dto);
         Task UpdateAsync(Guid id, UpdateActorDto dto);

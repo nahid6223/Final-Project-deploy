@@ -1,4 +1,5 @@
-﻿using Movie.Domain.Models.Common;
+﻿using Movie.Domain.Enums;
+using Movie.Domain.Models.Common;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +17,8 @@ namespace Movie.Domain.Models.Content
         public DateTime? DateOfBirth { get; set; }
         public DateTime? DateOfDeath { get; set; }
         public string? CountryName { get; set; }
+        public Gender? Gender { get; set; }
+        public bool HasWonOscar { get; set; } = false;
 
         public ICollection<FilmCast> FilmCasts { get; set; } = new List<FilmCast>();
         public ICollection<SeriesCast> SeriesCasts { get; set; } = new List<SeriesCast>();

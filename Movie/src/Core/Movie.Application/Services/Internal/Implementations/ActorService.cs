@@ -1,6 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
 using Movie.Application.Dtos.Actor;
+using Movie.Application.Dtos.Common;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Content;
 using System;
@@ -27,10 +30,77 @@ namespace Movie.Application.Services.Internal.Implementations
             _seriesCastRepository = seriesCastRepository;
         }
 
-        public async Task<List<GetActorDto>> GetAllAsync()
+        public async Task<PagedResultDto<ActorListItemDto>> GetAllAsync(
+            Gender? gender = null,
+            bool? hasWonOscar = null,
+            bool? isAlive = null,
+            string? sortBy = null,
+            int page = 1,
+            int pageSize = 20)
         {
             var actors = await _actorRepository.GetAllAsync();
-            return actors.Select(a => MapToDto(a, new List<FilmographyItemDto>())).ToList();
+
+            IEnumerable<Actor> filtered = actors;
+
+            if (gender.HasValue)
+                filtered = filtered.Where(a => a.Gender == gender.Value);
+
+            if (hasWonOscar.HasValue)
+                filtered = filtered.Where(a => a.HasWonOscar == hasWonOscar.Value);
+
+            if (isAlive.HasValue)
+                filtered = isAlive.Value
+                    ? filtered.Where(a => a.DateOfDeath == null)
+                    : filtered.Where(a => a.DateOfDeath != null);
+
+            var filteredList = filtered.ToList();
+
+            List<Actor> sorted;
+
+            if (sortBy?.ToLower() == "popular")
+            {
+                var actorIds = filteredList.Select(a => a.Id).ToList();
+
+                var filmCasts = await _filmCastRepository.GetAllAsync(
+                    predicate: fc => actorIds.Contains(fc.ActorId),
+                    include: q => q.Include(fc => fc.Film));
+
+                var seriesCasts = await _seriesCastRepository.GetAllAsync(
+                    predicate: sc => actorIds.Contains(sc.ActorId),
+                    include: q => q.Include(sc => sc.Series));
+
+                var ratingsByActor = new Dictionary<Guid, List<double>>();
+
+                foreach (var fc in filmCasts.Where(fc => fc.Film?.ImdbRating != null))
+                {
+                    if (!ratingsByActor.ContainsKey(fc.ActorId))
+                        ratingsByActor[fc.ActorId] = new List<double>();
+                    ratingsByActor[fc.ActorId].Add(fc.Film!.ImdbRating!.Value);
+                }
+
+                foreach (var sc in seriesCasts.Where(sc => sc.Series?.ImdbRating != null))
+                {
+                    if (!ratingsByActor.ContainsKey(sc.ActorId))
+                        ratingsByActor[sc.ActorId] = new List<double>();
+                    ratingsByActor[sc.ActorId].Add(sc.Series!.ImdbRating!.Value);
+                }
+
+                sorted = filteredList
+                    .OrderByDescending(a => ratingsByActor.TryGetValue(a.Id, out var ratings) && ratings.Any()
+                        ? ratings.Average()
+                        : 0)
+                    .ToList();
+            }
+            else
+            {
+                sorted = filteredList.OrderBy(a => a.FullName).ToList();
+            }
+
+            var allDtos = sorted
+                .Select(a => new ActorListItemDto(a.Id, a.FullName, a.PhotoUrl, a.HasWonOscar))
+                .ToList();
+
+            return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
         public async Task<GetActorDto?> GetByIdAsync(Guid id)
@@ -84,7 +154,9 @@ namespace Movie.Application.Services.Internal.Implementations
                 Bio = dto.Bio,
                 DateOfBirth = dto.DateOfBirth,
                 DateOfDeath = dto.DateOfDeath,
-                CountryName = dto.CountryName
+                CountryName = dto.CountryName,
+                Gender = dto.Gender,
+                HasWonOscar = dto.HasWonOscar
             };
 
             await _actorRepository.AddAsync(actor);
@@ -105,6 +177,8 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.DateOfBirth != null) actor.DateOfBirth = dto.DateOfBirth;
             if (dto.DateOfDeath != null) actor.DateOfDeath = dto.DateOfDeath;
             if (dto.CountryName != null) actor.CountryName = dto.CountryName;
+            if (dto.Gender != null) actor.Gender = dto.Gender;
+            if (dto.HasWonOscar != null) actor.HasWonOscar = dto.HasWonOscar.Value;
 
             _actorRepository.Update(actor);
             await _actorRepository.SaveChangesAsync();
@@ -217,6 +291,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 actor.DateOfBirth,
                 actor.DateOfDeath,
                 actor.CountryName,
+                actor.Gender,
+                actor.HasWonOscar,
                 filmography
             );
     }
