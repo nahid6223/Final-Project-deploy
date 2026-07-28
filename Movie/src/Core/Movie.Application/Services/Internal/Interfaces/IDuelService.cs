@@ -12,6 +12,6 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task<List<GetDuelDto>> GetByTournamentAsync(Guid tournamentId);
         Task<List<GetDuelDto>> GetActiveTodayAsync(Guid tournamentId);
         Task<GetDuelDto> CreateAsync(CreateDuelDto dto);
-        Task VoteAsync(CreateDuelVoteDto dto);
+        Task VoteAsync(Guid userId, CreateDuelVoteDto dto);
     }
 }

@@ -8,7 +8,6 @@ namespace Movie.Application.Dtos.Duel
 {
     public record CreateDuelVoteDto(
         Guid DuelId,
-        Guid UserId,
         Guid VotedFilmId
     );
 }

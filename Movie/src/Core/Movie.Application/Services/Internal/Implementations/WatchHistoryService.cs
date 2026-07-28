@@ -29,7 +29,7 @@ namespace Movie.Application.Services.Internal.Implementations
             return histories.Select(MapToDto).ToList();
         }
 
-        public async Task<GetWatchHistoryDto> CreateOrUpdateAsync(CreateWatchHistoryDto dto)
+        public async Task<GetWatchHistoryDto> CreateOrUpdateAsync(Guid userId, CreateWatchHistoryDto dto)
         {
             // Qayda 1: FilmId/EpisodeId-dən yalnız biri dolu olmalıdır
             if (dto.FilmId == null && dto.EpisodeId == null)
@@ -44,13 +44,13 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.FilmId != null)
             {
                 existing = await _watchHistoryRepository.GetAsync(
-                    w => w.UserId == dto.UserId && w.FilmId == dto.FilmId,
+                    w => w.UserId == userId && w.FilmId == dto.FilmId,
                     enableTracking: true);
             }
             else
             {
                 existing = await _watchHistoryRepository.GetAsync(
-                    w => w.UserId == dto.UserId && w.EpisodeId == dto.EpisodeId,
+                    w => w.UserId == userId && w.EpisodeId == dto.EpisodeId,
                     enableTracking: true);
             }
 
@@ -71,7 +71,7 @@ namespace Movie.Application.Services.Internal.Implementations
             {
                 var watchHistory = new WatchHistory
                 {
-                    UserId = dto.UserId,
+                    UserId = userId,
                     FilmId = dto.FilmId,
                     EpisodeId = dto.EpisodeId,
                     ProgressMinutes = dto.ProgressMinutes,

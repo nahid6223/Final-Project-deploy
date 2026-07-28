@@ -10,7 +10,7 @@ namespace Movie.Application.Services.Internal.Interfaces
     public interface IUserInventoryService
     {
         Task<List<GetUserInventoryDto>> GetUserInventoryAsync(Guid userId);
-        Task<GetUserInventoryDto> PurchaseAsync(PurchaseItemDto dto);
-        Task EquipAsync(EquipItemDto dto);
+        Task<GetUserInventoryDto> PurchaseAsync(Guid userId, PurchaseItemDto dto);
+        Task EquipAsync(Guid userId, EquipItemDto dto);
     }
 }

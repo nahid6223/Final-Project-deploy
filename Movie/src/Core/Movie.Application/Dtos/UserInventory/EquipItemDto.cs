@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.UserInventory
 {
     public record EquipItemDto(
-         Guid UserId,
          Guid UserInventoryId
      );
 }

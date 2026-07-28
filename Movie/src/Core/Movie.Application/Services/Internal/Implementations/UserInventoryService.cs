@@ -39,9 +39,9 @@ namespace Movie.Application.Services.Internal.Implementations
             return inventory.Select(MapToDto).ToList();
         }
 
-        public async Task<GetUserInventoryDto> PurchaseAsync(PurchaseItemDto dto)
+        public async Task<GetUserInventoryDto> PurchaseAsync(Guid userId, PurchaseItemDto dto)
         {
-            var user = await _userManager.FindByIdAsync(dto.UserId.ToString());
+            var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
 
             var storeItem = await _storeItemRepository.GetByIdAsync(dto.StoreItemId);
@@ -71,7 +71,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             var inventoryItem = new UserInventory
             {
-                UserId = dto.UserId,
+                UserId = userId,
                 StoreItemId = dto.StoreItemId,
                 PurchasedAt = DateTime.UtcNow,
                 IsEquipped = false
@@ -86,19 +86,19 @@ namespace Movie.Application.Services.Internal.Implementations
             return MapToDto(result!);
         }
 
-        public async Task EquipAsync(EquipItemDto dto)
+        public async Task EquipAsync(Guid userId, EquipItemDto dto)
         {
             var itemToEquip = await _userInventoryRepository.GetByIdAsync(
                 dto.UserInventoryId,
                 include: q => q.Include(i => i.StoreItem),
                 enableTracking: true);
 
-            if (itemToEquip == null || itemToEquip.UserId != dto.UserId)
+            if (itemToEquip == null || itemToEquip.UserId != userId)
                 throw new KeyNotFoundException("Əşya tapılmadı");
 
             // Qayda: eyni tipdən yalnız bir əşya taxıla bilər
             var sameTypeItems = await _userInventoryRepository.GetAllAsync(
-                predicate: i => i.UserId == dto.UserId && i.IsEquipped,
+                predicate: i => i.UserId == userId && i.IsEquipped,
                 include: q => q.Include(i => i.StoreItem));
 
             foreach (var item in sameTypeItems.Where(i => i.StoreItem.Type == itemToEquip.StoreItem.Type))

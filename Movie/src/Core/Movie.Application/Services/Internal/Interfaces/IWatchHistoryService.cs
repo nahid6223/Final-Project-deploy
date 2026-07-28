@@ -10,7 +10,7 @@ namespace Movie.Application.Services.Internal.Interfaces
     public interface IWatchHistoryService
     {
         Task<List<GetWatchHistoryDto>> GetUserHistoryAsync(Guid userId);
-        Task<GetWatchHistoryDto> CreateOrUpdateAsync(CreateWatchHistoryDto dto);
+        Task<GetWatchHistoryDto> CreateOrUpdateAsync(Guid userId, CreateWatchHistoryDto dto);
         Task<int> GetTotalWatchedMinutesAsync(Guid userId);
         Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId);
         Task<WatchSummaryDto> GetWatchSummaryAsync(Guid userId);

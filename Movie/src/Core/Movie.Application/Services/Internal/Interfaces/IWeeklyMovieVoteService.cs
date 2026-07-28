@@ -9,7 +9,7 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface IWeeklyMovieVoteService
     {
-        Task<GetWeeklyMovieVoteDto> VoteAsync(CreateWeeklyMovieVoteDto dto);
+        Task<GetWeeklyMovieVoteDto> VoteAsync(Guid userId, CreateWeeklyMovieVoteDto dto);
         Task<List<GetWeeklyMovieResultDto>> GetPastResultsAsync();
         Task<GetWeeklyMovieResultDto?> GetCurrentWeekWinnerAsync();
         Task<List<GetWeeklyCandidateDto>> GetCandidatesAsync(Guid userId);

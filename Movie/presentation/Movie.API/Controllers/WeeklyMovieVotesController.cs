@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.WeeklyMovieVote;
 using Movie.Application.Services.Internal.Interfaces;
+using System.Security.Claims;
 
 namespace Movie.API.Controllers
 {
@@ -21,7 +22,8 @@ namespace Movie.API.Controllers
         [HttpPost]
         public async Task<IActionResult> Vote([FromBody] CreateWeeklyMovieVoteDto dto)
         {
-            var result = await _weeklyMovieVoteService.VoteAsync(dto);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _weeklyMovieVoteService.VoteAsync(userId, dto);
             return Ok(result);
         }
 

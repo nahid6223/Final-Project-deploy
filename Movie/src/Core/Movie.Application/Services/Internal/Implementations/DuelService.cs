@@ -68,11 +68,11 @@ namespace Movie.Application.Services.Internal.Implementations
             return MapToDto(created!);
         }
 
-        public async Task VoteAsync(CreateDuelVoteDto dto)
+        public async Task VoteAsync(Guid userId, CreateDuelVoteDto dto)
         {
             // Qayda: (DuelId, UserId) unique — bir istifadəçi bir dueldə bir dəfə səs verə bilər
             var alreadyVoted = await _duelVoteRepository.AnyAsync(
-                v => v.DuelId == dto.DuelId && v.UserId == dto.UserId);
+                v => v.DuelId == dto.DuelId && v.UserId == userId);
 
             if (alreadyVoted)
                 throw new InvalidOperationException("Siz artıq bu dueldə səs vermisiniz.");
@@ -90,7 +90,7 @@ namespace Movie.Application.Services.Internal.Implementations
             var vote = new DuelVote
             {
                 DuelId = dto.DuelId,
-                UserId = dto.UserId,
+                UserId = userId,
                 VotedFilmId = dto.VotedFilmId
             };
 

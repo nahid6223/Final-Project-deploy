@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.WatchHistory
 {
     public record CreateWatchHistoryDto(
-         Guid UserId,
          Guid? FilmId,
          Guid? EpisodeId,
          int ProgressMinutes,

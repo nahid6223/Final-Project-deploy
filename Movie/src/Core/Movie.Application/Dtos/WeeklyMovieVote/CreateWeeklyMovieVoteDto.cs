@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace Movie.Application.Dtos.WeeklyMovieVote
 {
     public record CreateWeeklyMovieVoteDto(
-        Guid UserId,
         Guid FilmId
     );
 }

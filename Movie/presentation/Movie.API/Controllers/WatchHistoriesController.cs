@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.WatchHistory;
 using Movie.Application.Services.Internal.Interfaces;
+using System.Security.Claims;
 
 namespace Movie.API.Controllers
 {
@@ -35,7 +36,8 @@ namespace Movie.API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateOrUpdate([FromBody] CreateWatchHistoryDto dto)
         {
-            var result = await _watchHistoryService.CreateOrUpdateAsync(dto);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _watchHistoryService.CreateOrUpdateAsync(userId, dto);
             return Ok(result);
         }
 

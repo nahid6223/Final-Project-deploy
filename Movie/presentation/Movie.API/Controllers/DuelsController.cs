@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.Duel;
 using Movie.Application.Services.Internal.Interfaces;
+using System.Security.Claims;
 
 namespace Movie.API.Controllers
 {
@@ -43,7 +44,8 @@ namespace Movie.API.Controllers
         [HttpPost("vote")]
         public async Task<IActionResult> Vote([FromBody] CreateDuelVoteDto dto)
         {
-            await _duelService.VoteAsync(dto);
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _duelService.VoteAsync(userId, dto);
             return Ok();
         }
     }

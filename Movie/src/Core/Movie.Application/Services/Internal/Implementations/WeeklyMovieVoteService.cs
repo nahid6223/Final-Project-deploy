@@ -27,20 +27,20 @@ namespace Movie.Application.Services.Internal.Implementations
             _watchHistoryRepository = watchHistoryRepository;
         }
 
-        public async Task<GetWeeklyMovieVoteDto> VoteAsync(CreateWeeklyMovieVoteDto dto)
+        public async Task<GetWeeklyMovieVoteDto> VoteAsync(Guid userId, CreateWeeklyMovieVoteDto dto)
         {
             var weekStartDate = GetCurrentWeekStart();
 
             // Qayda 1: istifadəçi yalnız İZLƏDİYİ (tamamlanmış) filmlərə səs verə bilər
             var hasWatched = await _watchHistoryRepository.AnyAsync(
-                w => w.UserId == dto.UserId && w.FilmId == dto.FilmId && w.IsCompleted);
+                w => w.UserId == userId && w.FilmId == dto.FilmId && w.IsCompleted);
 
             if (!hasWatched)
                 throw new InvalidOperationException("Yalnız izlədiyiniz filmlərə səs verə bilərsiniz.");
 
             // Qayda 2: (UserId, WeekStartDate) unique — bu həftə artıq səs veribsə, yenidən verə bilməz
             var existingVote = await _voteRepository.GetAsync(
-                v => v.UserId == dto.UserId && v.WeekStartDate == weekStartDate,
+                v => v.UserId == userId && v.WeekStartDate == weekStartDate,
                 enableTracking: true);
 
             if (existingVote != null)
@@ -48,7 +48,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             var vote = new WeeklyMovieVote
             {
-                UserId = dto.UserId,
+                UserId = userId,
                 FilmId = dto.FilmId,
                 WeekStartDate = weekStartDate
             };
