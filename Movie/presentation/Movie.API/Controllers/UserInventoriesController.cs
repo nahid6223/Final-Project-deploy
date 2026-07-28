@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.UserInventory;
 using Movie.Application.Services.Internal.Interfaces;
@@ -7,7 +8,8 @@ namespace Movie.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-        public class UserInventoriesController : ControllerBase
+    [Authorize]
+    public class UserInventoriesController : ControllerBase
         {
             private readonly IUserInventoryService _userInventoryService;
 

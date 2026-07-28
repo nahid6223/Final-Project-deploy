@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.WatchHistory;
 using Movie.Application.Services.Internal.Interfaces;
@@ -30,6 +31,7 @@ namespace Movie.API.Controllers
             return Ok(new { totalMinutes });
         }
 
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> CreateOrUpdate([FromBody] CreateWatchHistoryDto dto)
         {

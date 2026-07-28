@@ -39,6 +39,7 @@ namespace Movie.API.Controllers
             return Ok(created);
         }
 
+        [Authorize]
         [HttpPost("vote")]
         public async Task<IActionResult> Vote([FromBody] CreateDuelVoteDto dto)
         {

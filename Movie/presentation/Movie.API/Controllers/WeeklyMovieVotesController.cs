@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.WeeklyMovieVote;
 using Movie.Application.Services.Internal.Interfaces;
@@ -16,6 +17,7 @@ namespace Movie.API.Controllers
             _weeklyMovieVoteService = weeklyMovieVoteService;
         }
 
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Vote([FromBody] CreateWeeklyMovieVoteDto dto)
         {
