@@ -1,0 +1,87 @@
+import { lazy, Suspense } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import ClientLayout from '@/layouts/ClientLayout';
+import AdminLayout from '@/layouts/AdminLayout';
+import ProtectedRoute from './ProtectedRoute';
+import RoleRoute from './RoleRoute';
+import PublicOnlyRoute from './PublicOnlyRoute';
+import AuthPage from '@/pages/auth/AuthPage';
+import Placeholder from '@/pages/Placeholder';
+import NotFound from '@/pages/NotFound';
+import HomePage from '@/features/home/HomePage';
+import MapPage from '@/features/map/MapPage';
+import DuelPage from '@/features/duel/DuelPage';
+import DiscoverPage from '@/features/discover/DiscoverPage';
+import GroupsPage from '@/features/groups/GroupsPage';
+import GroupDetailPage from '@/features/groups/GroupDetailPage';
+import { paths } from './paths';
+
+const Showcase = lazy(() => import('@/pages/Showcase'));
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      {/* --- Auth (only when signed out) --- */}
+      <Route element={<PublicOnlyRoute />}>
+        <Route path={paths.login} element={<AuthPage mode="login" />} />
+        <Route path={paths.register} element={<AuthPage mode="register" />} />
+        <Route path={paths.confirmEmail} element={<AuthPage mode="confirm" />} />
+        <Route path={paths.forgotPassword} element={<AuthPage mode="forgot" />} />
+        <Route path={paths.resetPassword} element={<AuthPage mode="reset" />} />
+      </Route>
+
+      {/* --- Client shell --- */}
+      <Route element={<ClientLayout />}>
+        {/* public */}
+        <Route index element={<HomePage />} />
+        <Route path={paths.discover} element={<DiscoverPage />} />
+        <Route path={paths.pricing} element={<Placeholder title="Pricing" description="Three-tier plans (frontend-only)." />} />
+        <Route path={paths.actor()} element={<Placeholder title="Actor" eyebrow="Detail" />} />
+
+        {/* protected */}
+        <Route element={<ProtectedRoute />}>
+          <Route path={paths.map} element={<MapPage />} />
+          <Route path={paths.duel} element={<DuelPage />} />
+          <Route path={paths.statistics} element={<Placeholder title="Statistics" />} />
+          <Route path={paths.search} element={<Placeholder title="Search" />} />
+          <Route path={paths.groups} element={<GroupsPage />} />
+          <Route path={paths.group()} element={<GroupDetailPage />} />
+          <Route path={paths.streak} element={<Placeholder title="Streak" />} />
+          <Route path={paths.store} element={<Placeholder title="Store" />} />
+          <Route path={paths.profile} element={<Placeholder title="Profile" />} />
+          <Route path={paths.reviews} element={<Placeholder title="Reviews" />} />
+          <Route path={paths.watchlist} element={<Placeholder title="Watchlist" />} />
+          <Route path={paths.notifications} element={<Placeholder title="Notifications" />} />
+          <Route path={paths.settings} element={<Placeholder title="Settings" />} />
+        </Route>
+      </Route>
+
+      {/* --- Admin (role-gated) --- */}
+      <Route element={<RoleRoute role="Admin" />}>
+        <Route element={<AdminLayout />}>
+          <Route path={paths.admin} element={<Placeholder title="Dashboard" eyebrow="Admin" />} />
+          <Route path={paths.adminFilms} element={<Placeholder title="Films" eyebrow="Admin" />} />
+          <Route path={paths.adminSeries} element={<Placeholder title="Series" eyebrow="Admin" />} />
+          <Route path={paths.adminActors} element={<Placeholder title="Actors" eyebrow="Admin" />} />
+          <Route path={paths.adminCategories} element={<Placeholder title="Categories" eyebrow="Admin" />} />
+          <Route path={paths.adminCountries} element={<Placeholder title="Countries" eyebrow="Admin" />} />
+          <Route path={paths.adminStore} element={<Placeholder title="Store Items" eyebrow="Admin" />} />
+          <Route path={paths.adminTournaments} element={<Placeholder title="Tournaments" eyebrow="Admin" />} />
+          <Route path={paths.adminUsers} element={<Placeholder title="Users" eyebrow="Admin" />} />
+        </Route>
+      </Route>
+
+      {/* --- Dev: design-system reference --- */}
+      <Route
+        path={paths.showcase}
+        element={
+          <Suspense fallback={null}>
+            <Showcase />
+          </Suspense>
+        }
+      />
+
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}

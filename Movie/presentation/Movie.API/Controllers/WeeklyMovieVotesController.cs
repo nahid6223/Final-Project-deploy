@@ -27,6 +27,17 @@ namespace Movie.API.Controllers
             return Ok(result);
         }
 
+        // Current user's vote for this week (or 200 + null if they haven't voted).
+        // The client uses this as the sole source of truth for the voted/locked state.
+        [Authorize]
+        [HttpGet("mine/current")]
+        public async Task<IActionResult> GetMyCurrentVote()
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var vote = await _weeklyMovieVoteService.GetMyCurrentVoteAsync(userId);
+            return Ok(vote);
+        }
+
         [HttpGet("results")]
         public async Task<IActionResult> GetPastResults()
         {

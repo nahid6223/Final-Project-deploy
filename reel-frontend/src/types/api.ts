@@ -1,0 +1,641 @@
+/**
+ * API contract types — transcribed from the backend C# records
+ * (Movie.Application.Dtos). The Swagger spec documents only request bodies, so
+ * response shapes here come from reading the actual source. Dates arrive as ISO
+ * strings over JSON.
+ */
+import type { Gender, ReactionType, StoreItemType, NotificationType, MediaType, GroupMemberRole } from './enums';
+
+export type Guid = string;
+export type IsoDate = string;
+
+/** Uniform error body the backend returns: { status, message }. */
+export interface ApiError {
+  status?: number;
+  message?: string;
+}
+export interface MessageResponse {
+  message: string;
+}
+
+/** Server-side pagination envelope (Films, Series, Actors, Groups, Reviews). */
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/* ----------------------------- Auth ----------------------------- */
+export interface AuthResponse {
+  userId: Guid;
+  username: string;
+  email: string;
+  accessToken: string;
+}
+export interface RegisterDto {
+  username: string;
+  email: string;
+  password: string;
+}
+export interface LoginDto {
+  usernameOrEmail: string;
+  password: string;
+}
+export interface ConfirmEmailDto {
+  email: string;
+  code: string;
+}
+export interface ChangePasswordDto {
+  currentPassword: string;
+  newPassword: string;
+}
+export interface ForgotPasswordDto {
+  email: string;
+}
+export interface ResetPasswordDto {
+  email: string;
+  code: string;
+  newPassword: string;
+}
+export interface ChangeEmailRequestDto {
+  newEmail: string;
+}
+export interface ChangeEmailConfirmDto {
+  code: string;
+}
+export interface DeactivateAccountDto {
+  currentPassword: string;
+}
+
+/* ----------------------------- Users ----------------------------- */
+export interface GetProfileDto {
+  id: Guid;
+  username: string;
+  email: string;
+  profilePictureUrl?: string | null;
+  bio?: string | null;
+  points: number;
+  tokens: number;
+  currentStreak: number;
+  longestStreak: number;
+}
+export interface UpdateProfileDto {
+  profilePictureUrl?: string | null;
+  bio?: string | null;
+}
+export interface NotificationPreferences {
+  notifyStreakReminder: boolean;
+  notifyStreakLost: boolean;
+  notifyGroupPost: boolean;
+  notifyGroupComment: boolean;
+  notifyDuelResult: boolean;
+  notifyWeeklyMovieResult: boolean;
+  notifyCountryUnlocked: boolean;
+}
+/** PUT accepts partial (all fields nullable server-side). */
+export type UpdateNotificationPreferencesDto = Partial<NotificationPreferences>;
+
+/* ----------------------------- Films ----------------------------- */
+export interface GetFilmDto {
+  id: Guid;
+  title: string;
+  description?: string | null;
+  releaseDate: IsoDate;
+  durationMinutes: number;
+  imdbRating?: number | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  videoUrl?: string | null;
+  logoUrl?: string | null;
+  countryName: string;
+  categoryNames: string[];
+  reelRating: number;
+  reelRatingCount: number;
+}
+export interface SimilarFilmDto {
+  id: Guid;
+  title: string;
+  posterUrl?: string | null;
+  imdbRating?: number | null;
+  reelRating: number;
+}
+export interface CreateFilmDto {
+  title: string;
+  description?: string | null;
+  releaseDate: IsoDate;
+  durationMinutes: number;
+  imdbRating?: number | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  videoUrl?: string | null;
+  countryId: Guid;
+  categoryIds?: Guid[] | null;
+}
+export type UpdateFilmDto = Partial<CreateFilmDto>;
+
+export interface FilmQuery {
+  categoryId?: Guid;
+  sortBy?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/* ----------------------------- Series ----------------------------- */
+export interface GetSeriesDto {
+  id: Guid;
+  title: string;
+  description?: string | null;
+  releaseDate: IsoDate;
+  imdbRating?: number | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  countryName: string;
+  categoryNames: string[];
+  seasonsCount: number;
+  episodesCount: number;
+  reelRating: number;
+  reelRatingCount: number;
+}
+export interface SimilarSeriesDto {
+  id: Guid;
+  title: string;
+  posterUrl?: string | null;
+  imdbRating?: number | null;
+  reelRating: number;
+}
+export interface CreateSeriesDto {
+  title: string;
+  description?: string | null;
+  releaseDate: IsoDate;
+  imdbRating?: number | null;
+  posterUrl?: string | null;
+  trailerUrl?: string | null;
+  countryId: Guid;
+  categoryIds?: Guid[] | null;
+}
+export type UpdateSeriesDto = Partial<CreateSeriesDto>;
+
+/* --------------------------- Seasons/Episodes --------------------------- */
+export interface GetSeasonDto {
+  id: Guid;
+  seasonNumber: number;
+  seriesId: Guid;
+  episodesCount: number;
+}
+export interface CreateSeasonRequestDto {
+  seasonNumber: number;
+}
+export interface GetEpisodeDto {
+  id: Guid;
+  episodeNumber: number;
+  title: string;
+  durationMinutes: number;
+  videoUrl?: string | null;
+  seasonId: Guid;
+}
+export interface CreateEpisodeDto {
+  episodeNumber: number;
+  title?: string | null;
+  durationMinutes: number;
+  videoUrl?: string | null;
+  seasonId: Guid;
+}
+export interface UpdateEpisodeDto {
+  episodeNumber?: number | null;
+  title?: string | null;
+  durationMinutes?: number | null;
+  videoUrl?: string | null;
+}
+
+/* ----------------------------- Actors ----------------------------- */
+export interface FilmographyItemDto {
+  id: Guid;
+  title: string;
+  type: 'Film' | 'Series';
+  posterUrl?: string | null;
+  characterName?: string | null;
+  releaseDate: IsoDate;
+  imdbRating?: number | null;
+}
+export interface GetActorDto {
+  id: Guid;
+  fullName: string;
+  photoUrl?: string | null;
+  bio?: string | null;
+  dateOfBirth?: IsoDate | null;
+  dateOfDeath?: IsoDate | null;
+  countryName?: string | null;
+  gender?: Gender | null;
+  hasWonOscar: boolean;
+  filmography: FilmographyItemDto[];
+}
+export interface ActorListItemDto {
+  id: Guid;
+  fullName: string;
+  photoUrl?: string | null;
+  hasWonOscar: boolean;
+}
+export interface CastMemberDto {
+  actorId: Guid;
+  actorName: string;
+  photoUrl?: string | null;
+  characterName: string;
+  order: number;
+}
+export interface CreateActorDto {
+  fullName: string;
+  photoUrl?: string | null;
+  bio?: string | null;
+  dateOfBirth?: IsoDate | null;
+  dateOfDeath?: IsoDate | null;
+  countryName?: string | null;
+  gender: Gender;
+  hasWonOscar: boolean;
+}
+export type UpdateActorDto = Partial<CreateActorDto>;
+export interface AddCastDto {
+  actorId: Guid;
+  characterName?: string | null;
+  order: number;
+}
+export interface ActorQuery {
+  gender?: Gender;
+  hasWonOscar?: boolean;
+  isAlive?: boolean;
+  sortBy?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/* --------------------------- Categories/Countries --------------------------- */
+export interface GetCategoryDto {
+  id: Guid;
+  name: string;
+  description?: string | null;
+  slug?: string | null;
+}
+export interface CreateCategoryDto {
+  name: string;
+  description?: string | null;
+  slug?: string | null;
+}
+export type UpdateCategoryDto = Partial<CreateCategoryDto>;
+
+export interface GetCountryDto {
+  id: Guid;
+  name: string;
+  code: string;
+  flagUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+export interface GetCountryWithUnlockStatusDto extends GetCountryDto {
+  isUnlocked: boolean;
+}
+export interface MapStatsDto {
+  totalCountries: number;
+  unlockedCountries: number;
+  mostWatchedCountryName?: string | null;
+}
+export interface CreateCountryDto {
+  name: string;
+  code?: string | null;
+  flagUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+export type UpdateCountryDto = Partial<CreateCountryDto>;
+
+/* --------------------------- Duels / Tournaments --------------------------- */
+export interface GetDuelDto {
+  id: Guid;
+  tournamentId: Guid;
+  filmAId: Guid;
+  filmATitle: string;
+  filmAVotes: number;
+  filmBId: Guid;
+  filmBTitle: string;
+  filmBVotes: number;
+  roundNumber: number;
+  positionInRound: number;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  winnerFilmId?: Guid | null;
+}
+export interface GetTournamentDto {
+  id: Guid;
+  name: string;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  totalFilms: number;
+  winnerFilmId?: Guid | null;
+  winnerFilmTitle?: string | null;
+}
+export interface CreateTournamentDto {
+  name: string;
+  startDate: IsoDate;
+  endDate: IsoDate;
+  totalFilms: number;
+}
+export interface CreateDuelDto {
+  tournamentId: Guid;
+  filmAId: Guid;
+  filmBId: Guid;
+  roundNumber: number;
+  positionInRound: number;
+  startDate: IsoDate;
+  endDate: IsoDate;
+}
+/** IDOR-safe: NO userId — derived server-side from the JWT. */
+export interface CreateDuelVoteDto {
+  duelId: Guid;
+  votedFilmId: Guid;
+}
+
+/* --------------------------- Watch history --------------------------- */
+export interface ContinueWatchingDto {
+  contentId: Guid; // FilmId for films, SeriesId for series
+  mediaType: 'Film' | 'Series';
+  title: string;
+  posterUrl?: string | null;
+  episodeId?: Guid | null;
+  seasonNumber?: number | null;
+  episodeNumber?: number | null;
+  progressMinutes: number;
+  durationMinutes: number;
+  progressPercentage: number;
+  watchedAt: IsoDate;
+}
+export interface GetWatchHistoryDto {
+  id: Guid;
+  userId: Guid;
+  filmId?: Guid | null;
+  filmTitle?: string | null;
+  episodeId?: Guid | null;
+  episodeTitle?: string | null;
+  watchedAt: IsoDate;
+  progressMinutes: number;
+  isCompleted: boolean;
+}
+export interface WatchSummaryDto {
+  totalFilmsWatched: number;
+  totalEpisodesWatched: number;
+  totalSeriesWatched: number;
+  totalWatchedMinutes: number;
+}
+export interface GenreStatDto {
+  categoryName: string;
+  count: number;
+}
+/** IDOR-safe: NO userId — derived server-side from the JWT. */
+export interface CreateWatchHistoryDto {
+  filmId?: Guid | null;
+  episodeId?: Guid | null;
+  progressMinutes: number;
+  isCompleted: boolean;
+}
+
+/* --------------------------- Store / Inventory --------------------------- */
+export interface GetStoreItemDto {
+  id: Guid;
+  name: string;
+  description?: string | null;
+  iconUrl?: string | null;
+  price: number;
+  type: StoreItemType;
+  isActive: boolean;
+  isLimited: boolean;
+  availableFrom?: IsoDate | null;
+  availableUntil?: IsoDate | null;
+}
+export interface CreateStoreItemDto {
+  name: string;
+  description?: string | null;
+  iconUrl?: string | null;
+  price: number;
+  type: StoreItemType;
+  isLimited: boolean;
+  availableFrom?: IsoDate | null;
+  availableUntil?: IsoDate | null;
+}
+export interface UpdateStoreItemDto {
+  name?: string | null;
+  description?: string | null;
+  iconUrl?: string | null;
+  price?: number | null;
+  isActive?: boolean | null;
+  isLimited?: boolean | null;
+  availableFrom?: IsoDate | null;
+  availableUntil?: IsoDate | null;
+}
+export interface GetUserInventoryDto {
+  id: Guid;
+  storeItemId: Guid;
+  storeItemName: string;
+  storeItemType: StoreItemType;
+  purchasedAt: IsoDate;
+  isEquipped: boolean;
+}
+/** IDOR-safe: NO userId. */
+export interface PurchaseItemDto {
+  storeItemId: Guid;
+}
+/** IDOR-safe: NO userId. */
+export interface EquipItemDto {
+  userInventoryId: Guid;
+}
+
+/* --------------------------- Weekly movie vote --------------------------- */
+export interface GetWeeklyMovieResultDto {
+  id: Guid;
+  weekStartDate: IsoDate;
+  winnerFilmId: Guid;
+  winnerFilmTitle: string;
+  totalVotes: number;
+}
+export interface GetWeeklyCandidateDto {
+  filmId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  imdbRating?: number | null;
+  reelRating: number;
+  watchedAt: IsoDate;
+}
+/** IDOR-safe: NO userId. */
+export interface CreateWeeklyMovieVoteDto {
+  filmId: Guid;
+}
+export interface GetWeeklyMovieVoteDto {
+  id: Guid;
+  userId: Guid;
+  filmId: Guid;
+  filmTitle: string;
+  weekStartDate: IsoDate;
+}
+
+/* ----------------------------- Reviews ----------------------------- */
+export interface GetReviewDto {
+  id: Guid;
+  userId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  filmId?: Guid | null;
+  filmTitle?: string | null;
+  seriesId?: Guid | null;
+  seriesTitle?: string | null;
+  rating?: number | null;
+  comment?: string | null;
+  createdAt: IsoDate;
+}
+export interface CreateReviewDto {
+  filmId?: Guid | null;
+  seriesId?: Guid | null;
+  rating?: number | null;
+  comment?: string | null;
+}
+
+/* ----------------------------- Watchlist ----------------------------- */
+export interface GetFilmWatchlistDto {
+  filmId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  imdbRating?: number | null;
+  addedAt: IsoDate;
+}
+export interface GetSeriesWatchlistDto {
+  seriesId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  imdbRating?: number | null;
+  addedAt: IsoDate;
+}
+
+/* ------------------------------ Groups ------------------------------ */
+export interface GetGroupDto {
+  id: Guid;
+  name: string;
+  description?: string | null;
+  iconUrl?: string | null;
+  createdByUserId: Guid;
+  createdByUsername: string;
+  memberCount: number;
+  createdAt: IsoDate;
+}
+/** createdByUserId is still expected in the body — supply it from the JWT. */
+export interface CreateGroupDto {
+  name: string;
+  description?: string | null;
+  iconUrl?: string | null;
+  createdByUserId: Guid;
+}
+export interface UpdateGroupDto {
+  name?: string | null;
+  description?: string | null;
+  iconUrl?: string | null;
+}
+export interface GetGroupMemberDto {
+  id: Guid;
+  groupId: Guid;
+  userId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  role: GroupMemberRole;
+  joinedAt: IsoDate;
+}
+export interface UpdateGroupMemberRoleDto {
+  newRole: GroupMemberRole;
+}
+export interface GetGroupPostDto {
+  id: Guid;
+  groupId: Guid;
+  userId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  content?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: MediaType | null;
+  commentCount: number;
+  reactionCount: number;
+  createdAt: IsoDate;
+}
+export interface CreateGroupPostDto {
+  content?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: MediaType;
+}
+export type UpdateGroupPostDto = CreateGroupPostDto;
+export interface GetGroupCommentDto {
+  id: Guid;
+  groupPostId: Guid;
+  userId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  content: string;
+  reactionCount: number;
+  createdAt: IsoDate;
+}
+export interface CreateGroupCommentDto {
+  content?: string | null;
+}
+
+/* ----------------------------- Reactions ----------------------------- */
+export interface GetReactionSummaryDto {
+  counts: Record<ReactionType, number>;
+  myReaction?: ReactionType | null;
+}
+export interface AddReactionDto {
+  type: ReactionType;
+}
+
+/* --------------------------- Notifications --------------------------- */
+export interface GetNotificationDto {
+  id: Guid;
+  type: NotificationType;
+  title: string;
+  message: string;
+  actionUrl?: string | null;
+  relatedEntityId?: Guid | null;
+  isRead: boolean;
+  readAt?: IsoDate | null;
+  createdAt: IsoDate;
+}
+export interface UnreadCountResponse {
+  count: number;
+}
+
+/* ------------------------------ Search ------------------------------ */
+export interface FilmSearchItemDto {
+  id: Guid;
+  title: string;
+  posterUrl?: string | null;
+}
+export interface SeriesSearchItemDto {
+  id: Guid;
+  title: string;
+  posterUrl?: string | null;
+}
+export interface UserSearchItemDto {
+  id: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+}
+export interface GroupSearchItemDto {
+  id: Guid;
+  name: string;
+  iconUrl?: string | null;
+  memberCount: number;
+}
+export interface ActorSearchItemDto {
+  id: Guid;
+  fullName: string;
+  photoUrl?: string | null;
+}
+export interface SearchResultDto {
+  films: FilmSearchItemDto[];
+  series: SeriesSearchItemDto[];
+  users: UserSearchItemDto[];
+  groups: GroupSearchItemDto[];
+  actors: ActorSearchItemDto[];
+}

@@ -62,6 +62,20 @@ namespace Movie.Application.Services.Internal.Implementations
             return MapToDto(created!);
         }
 
+        // Source of truth for the "have I already voted this week" UI state. The
+        // client must call this on every mount instead of trusting local storage,
+        // because the DB row is the only thing that survives a server restart.
+        public async Task<GetWeeklyMovieVoteDto?> GetMyCurrentVoteAsync(Guid userId)
+        {
+            var weekStartDate = GetCurrentWeekStart();
+
+            var vote = await _voteRepository.GetAsync(
+                v => v.UserId == userId && v.WeekStartDate == weekStartDate,
+                include: q => q.Include(v => v.Film));
+
+            return vote == null ? null : MapToDto(vote);
+        }
+
         public async Task<List<GetWeeklyMovieResultDto>> GetPastResultsAsync()
         {
             var results = await _resultRepository.GetAllAsync(

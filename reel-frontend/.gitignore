@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*.local
+.vite
+node_modules/.vite
+.DS_Store
+*.log
+.superdesign/tmp
+
+# dev artifacts
+/*.png
+.vite-dev.log

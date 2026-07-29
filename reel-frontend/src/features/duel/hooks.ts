@@ -1,0 +1,106 @@
+import { useMemo } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import {
+  tournamentsService,
+  duelsService,
+  filmsService,
+  weeklyVoteService,
+} from '@/api/services';
+import { queryClient } from '@/lib/queryClient';
+import { useCurrentUserId } from '@/hooks/useCurrentUserId';
+import type { CreateDuelVoteDto, CreateWeeklyMovieVoteDto, GetFilmDto } from '@/types/api';
+
+export function useTournaments() {
+  return useQuery({ queryKey: ['tournaments'], queryFn: tournamentsService.list, staleTime: 5 * 60_000 });
+}
+/**
+ * The single currently-live tournament (or null). Kept fresh — always refetches
+ * on mount and window focus — so a tournament that becomes active (or is created
+ * directly in the DB) shows up without a hard reload, instead of a cached "none".
+ */
+export function useActiveTournament() {
+  return useQuery({
+    queryKey: ['tournaments', 'active'],
+    queryFn: tournamentsService.active,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
+}
+export function useTournamentDuels(tournamentId?: string) {
+  return useQuery({
+    queryKey: ['duels', 'tournament', tournamentId],
+    queryFn: () => duelsService.byTournament(tournamentId!),
+    enabled: !!tournamentId,
+    staleTime: 30_000,
+  });
+}
+export function useActiveDuels(tournamentId?: string) {
+  return useQuery({
+    queryKey: ['duels', 'active-today', tournamentId],
+    queryFn: () => duelsService.activeToday(tournamentId!),
+    enabled: !!tournamentId,
+    staleTime: 30_000,
+  });
+}
+
+/** Duel DTOs carry only film titles — join posters from the Films list by id. */
+export function useFilmPosterMap() {
+  const q = useQuery({
+    queryKey: ['films', { page: 1, pageSize: 200 }],
+    queryFn: () => filmsService.list({ page: 1, pageSize: 200 }),
+    staleTime: 5 * 60_000,
+  });
+  return useMemo(() => {
+    const m = new Map<string, GetFilmDto>();
+    (q.data?.items ?? []).forEach((f) => m.set(f.id, f));
+    return m;
+  }, [q.data]);
+}
+
+export function useVoteDuel() {
+  return useMutation({
+    mutationFn: (dto: CreateDuelVoteDto) => duelsService.vote(dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['duels'] }),
+  });
+}
+
+/* ------------------------------ Movie of the Week ------------------------------ */
+export function useWeeklyResults() {
+  return useQuery({ queryKey: ['weekly', 'results'], queryFn: weeklyVoteService.results, staleTime: 5 * 60_000 });
+}
+export function useCurrentWeekly() {
+  return useQuery({ queryKey: ['weekly', 'current'], queryFn: weeklyVoteService.currentResult, staleTime: 60_000 });
+}
+export function useWeeklyCandidates() {
+  const userId = useCurrentUserId();
+  return useQuery({
+    queryKey: ['weekly', 'candidates', userId],
+    queryFn: () => weeklyVoteService.candidates(userId!),
+    enabled: !!userId,
+    staleTime: 60_000,
+  });
+}
+/**
+ * The current user's vote for this week (or null). This is the SOLE source of
+ * truth for the voted/locked state — it always refetches on mount so the correct
+ * state is restored from the DB after a server restart, refresh, or cleared cache,
+ * instead of trusting a stale local value.
+ */
+export function useMyWeeklyVote() {
+  const userId = useCurrentUserId();
+  return useQuery({
+    queryKey: ['weekly', 'mine', userId],
+    queryFn: weeklyVoteService.myCurrentVote,
+    enabled: !!userId,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
+}
+export function useVoteWeekly() {
+  return useMutation({
+    mutationFn: (dto: CreateWeeklyMovieVoteDto) => weeklyVoteService.vote(dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['weekly'] }),
+  });
+}

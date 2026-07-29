@@ -105,6 +105,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 PosterUrl = dto.PosterUrl,
                 TrailerUrl = dto.TrailerUrl,
                 VideoUrl = dto.VideoUrl,
+                LogoUrl = dto.LogoUrl,
                 CountryId = dto.CountryId,
                 FilmCategories = dto.CategoryIds
                     .Select(categoryId => new FilmCategory { CategoryId = categoryId })
@@ -142,6 +143,7 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.PosterUrl != null) film.PosterUrl = dto.PosterUrl;
             if (dto.TrailerUrl != null) film.TrailerUrl = dto.TrailerUrl;
             if (dto.VideoUrl != null) film.VideoUrl = dto.VideoUrl;
+            if (dto.LogoUrl != null) film.LogoUrl = dto.LogoUrl;
             if (dto.CountryId.HasValue) film.CountryId = dto.CountryId.Value;
 
             if (dto.CategoryIds != null)
@@ -212,6 +214,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 film.PosterUrl,
                 film.TrailerUrl,
                 film.VideoUrl,
+                film.LogoUrl,
                 film.Country?.Name ?? string.Empty,
                 film.FilmCategories.Select(fc => fc.Category.Name),
                 film.ReelRating,

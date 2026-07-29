@@ -356,6 +356,9 @@ namespace Movie.Persistence.Migrations
 
                     b.HasIndex("CountryId");
 
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.ToTable("Films");
                 });
 

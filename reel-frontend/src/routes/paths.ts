@@ -1,0 +1,38 @@
+/** Central route path constants — single source of truth for navigation. */
+export const paths = {
+  home: '/',
+  discover: '/discover',
+  pricing: '/pricing',
+  map: '/map',
+  duel: '/duel',
+  statistics: '/statistics',
+  search: '/search',
+  groups: '/groups',
+  group: (id = ':id') => `/groups/${id}`,
+  streak: '/streak',
+  store: '/store',
+  profile: '/profile',
+  actor: (id = ':id') => `/actors/${id}`,
+  reviews: '/reviews',
+  watchlist: '/watchlist',
+  notifications: '/notifications',
+  settings: '/settings',
+  // auth
+  login: '/login',
+  register: '/register',
+  confirmEmail: '/confirm-email',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
+  // admin
+  admin: '/admin',
+  adminFilms: '/admin/films',
+  adminSeries: '/admin/series',
+  adminActors: '/admin/actors',
+  adminCategories: '/admin/categories',
+  adminCountries: '/admin/countries',
+  adminStore: '/admin/store',
+  adminTournaments: '/admin/tournaments',
+  adminUsers: '/admin/users',
+  // dev
+  showcase: '/showcase',
+} as const;

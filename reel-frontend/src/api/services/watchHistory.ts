@@ -1,0 +1,25 @@
+import api from '../axiosConfig';
+import type {
+  GetWatchHistoryDto,
+  WatchSummaryDto,
+  GenreStatDto,
+  ContinueWatchingDto,
+  CreateWatchHistoryDto,
+  Guid,
+} from '@/types/api';
+
+// GET endpoints still take userId in the path — caller passes its own JWT userId.
+export const watchHistoryService = {
+  byUser: (userId: Guid) => api.get<GetWatchHistoryDto[]>(`/WatchHistories/user/${userId}`).then((r) => r.data),
+  totalMinutes: (userId: Guid) =>
+    api.get<number>(`/WatchHistories/user/${userId}/total-minutes`).then((r) => r.data),
+  genreStats: (userId: Guid) =>
+    api.get<GenreStatDto[]>(`/WatchHistories/user/${userId}/genre-stats`).then((r) => r.data),
+  summary: (userId: Guid) => api.get<WatchSummaryDto>(`/WatchHistories/user/${userId}/summary`).then((r) => r.data),
+  continueWatching: (userId: Guid, take = 20) =>
+    api
+      .get<ContinueWatchingDto[]>(`/WatchHistories/user/${userId}/continue-watching`, { params: { take } })
+      .then((r) => r.data),
+  // IDOR-safe: no userId in body — derived from the JWT
+  record: (dto: CreateWatchHistoryDto) => api.post('/WatchHistories', dto).then((r) => r.data),
+};

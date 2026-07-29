@@ -18,6 +18,7 @@ namespace Movie.Domain.Models.Content
         public string? PosterUrl { get; set; }
         public string? TrailerUrl { get; set; }
         public string? VideoUrl { get; set; }
+        public string? LogoUrl { get; set; }
         public Guid CountryId { get; set; }        // ← yeni
         public Country Country { get; set; }        // ← yeni
         public double ReelRating { get; set; } = 0;

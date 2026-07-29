@@ -16,6 +16,7 @@ namespace Movie.Application.Dtos.Film
         string? PosterUrl,
         string? TrailerUrl,
         string? VideoUrl,
+        string? LogoUrl,
         string CountryName,
         IEnumerable<string> CategoryNames,
         double ReelRating,

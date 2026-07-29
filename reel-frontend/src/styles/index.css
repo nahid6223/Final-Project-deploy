@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   REEL — "Red Noir" design tokens
+   Pure black base + dark-red ambient washes. Single accent: red.
+   ============================================================ */
+:root {
+  --reel-red: #ef233c;
+  --reel-red-soft: #ff4d63;
+  --reel-red-deep: #b3122e;
+  --reel-glow: rgba(239, 35, 60, 0.5);
+  --reel-glow-faint: rgba(239, 35, 60, 0.18);
+
+  --noir-0: #000000;
+  --noir-100: #0a0a0b;
+  --noir-200: #111113;
+  --noir-300: #18181b;
+
+  --hair: rgba(255, 255, 255, 0.08);
+  --hair-strong: rgba(255, 255, 255, 0.14);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-noir-0 text-white/85 font-sans;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: var(--reel-red);
+    color: #fff;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tightest text-white;
+    font-weight: 800;
+  }
+  /* Custom scrollbar — noir with a red thumb */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--reel-red-deep) transparent;
+  }
+  *::-webkit-scrollbar { height: 8px; width: 8px; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--reel-red-deep);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-track { background: transparent; }
+}
+
+@layer components {
+  /* --- Eyebrow: mono, tracked-out, muted-red label above headings --- */
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.32em] text-reel-red/80;
+  }
+
+  /* --- Gradient red text for hero accent words --- */
+  .text-red-gradient {
+    background: linear-gradient(120deg, #fff 0%, #ff4d63 55%, #ef233c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* --- Glass surface: blurred near-black card with a hairline border --- */
+  .glass {
+    background: rgba(10, 10, 11, 0.6);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--hair);
+  }
+
+  /* --- Fine grid-line background texture, radial-masked toward edges --- */
+  .grid-texture {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 40%, #000 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 75% 60% at 50% 40%, #000 40%, transparent 100%);
+  }
+
+  /* --- Film-grain overlay (subtle, animated flicker via opacity) --- */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  /* --- Card hover-lift with a red edge glow --- */
+  .card-lift {
+    @apply transition-all duration-300 ease-out;
+  }
+  .card-lift:hover {
+    transform: translateY(-4px);
+    border-color: rgba(239, 35, 60, 0.45);
+    box-shadow: 0 12px 40px -12px rgba(239, 35, 60, 0.4);
+  }
+
+  /* --- Oversized outlined wordmark (footer background treatment) --- */
+  .wordmark-ghost {
+    -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.06);
+    color: transparent;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 0.8;
+    user-select: none;
+  }
+}
+
+@layer utilities {
+  .text-glow { text-shadow: 0 0 24px var(--reel-glow); }
+  .stagger-1 { animation-delay: 0.08s; }
+  .stagger-2 { animation-delay: 0.18s; }
+  .stagger-3 { animation-delay: 0.30s; }
+  .stagger-4 { animation-delay: 0.44s; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}

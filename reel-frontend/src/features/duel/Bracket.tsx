@@ -1,0 +1,181 @@
+import { useMemo } from 'react';
+import type { GetDuelDto, GetFilmDto } from '@/types/api';
+import { posterUrl } from '@/utils/tmdb';
+import { cn } from '@/utils/cn';
+
+type Side = 'left' | 'right' | 'center';
+
+/**
+ * Classic two-sided knockout bracket (Champions-League style): rounds fan out to
+ * the left and right and converge toward the centre, where the Grand Final and
+ * Champion sit. Read-only — voting happens in Today's Duels.
+ */
+export default function Bracket({
+  duels,
+  posterMap,
+  championTitle,
+}: {
+  duels: GetDuelDto[];
+  posterMap: Map<string, GetFilmDto>;
+  championTitle?: string | null;
+}) {
+  const model = useMemo(() => buildBracket(duels), [duels]);
+
+  if (!model) {
+    return <p className="text-sm text-white/40">No bracket has been drawn for this tournament yet.</p>;
+  }
+
+  const { leftColumns, rightColumns, finalMatch } = model;
+  // fixed height so justify-around fans the earlier rounds out and converges later ones
+  const widest = Math.max(1, ...leftColumns.concat(rightColumns).map((c) => c.list.length));
+  const height = Math.max(300, widest * 112);
+
+  return (
+    <div className="no-scrollbar overflow-x-auto pb-4">
+      <div className="mx-auto flex min-w-max items-stretch justify-center gap-5" style={{ height }}>
+        {/* left half: rounds ascending toward centre */}
+        {leftColumns.map((col) => (
+          <Column key={`L${col.round}`} col={col} side="left" posterMap={posterMap} />
+        ))}
+
+        {/* centre: grand final + champion */}
+        <div className="flex w-56 flex-col items-center justify-center gap-4">
+          <p className="eyebrow">Grand Final</p>
+          {finalMatch ? (
+            <BracketMatch duel={finalMatch} posterMap={posterMap} side="center" large />
+          ) : (
+            <div className="w-full rounded-xl border border-dashed border-white/15 bg-noir-200/40 p-4 text-center text-xs text-white/35">
+              Awaiting finalists
+            </div>
+          )}
+          <ChampionCard title={championTitle} />
+        </div>
+
+        {/* right half: rounds descending away from centre (round 1 furthest out) */}
+        {rightColumns.map((col) => (
+          <Column key={`R${col.round}`} col={col} side="right" posterMap={posterMap} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- model ------------------------------- */
+
+interface Col {
+  round: number;
+  list: GetDuelDto[];
+}
+function buildBracket(duels: GetDuelDto[]) {
+  if (duels.length === 0) return null;
+  const byRound = new Map<number, GetDuelDto[]>();
+  duels.forEach((d) => {
+    const l = byRound.get(d.roundNumber) ?? [];
+    l.push(d);
+    byRound.set(d.roundNumber, l);
+  });
+  const rounds = [...byRound.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([round, list]) => ({ round, list: list.sort((a, b) => a.positionInRound - b.positionInRound) }));
+
+  const last = rounds[rounds.length - 1];
+  const hasFinal = last.list.length === 1;
+  const finalMatch = hasFinal ? last.list[0] : undefined;
+  const splitRounds = hasFinal ? rounds.slice(0, -1) : rounds;
+
+  const leftColumns: Col[] = [];
+  const rightColumns: Col[] = [];
+  splitRounds.forEach(({ round, list }) => {
+    const mid = Math.ceil(list.length / 2);
+    leftColumns.push({ round, list: list.slice(0, mid) });
+    rightColumns.push({ round, list: list.slice(mid) });
+  });
+  // right side: innermost round nearest the centre, round 1 furthest out
+  rightColumns.reverse();
+
+  return { leftColumns, rightColumns, finalMatch };
+}
+
+/* ------------------------------- pieces ------------------------------- */
+
+function Column({ col, side, posterMap }: { col: Col; side: Side; posterMap: Map<string, GetFilmDto> }) {
+  return (
+    <div className="flex w-52 flex-col justify-around">
+      {col.list.map((d) => (
+        <BracketMatch key={d.id} duel={d} posterMap={posterMap} side={side} />
+      ))}
+    </div>
+  );
+}
+
+function BracketMatch({
+  duel,
+  posterMap,
+  side,
+  large,
+}: {
+  duel: GetDuelDto;
+  posterMap: Map<string, GetFilmDto>;
+  side: Side;
+  large?: boolean;
+}) {
+  const row = (filmId: string, title: string, votes: number) => {
+    const isWinner = duel.winnerFilmId === filmId;
+    const isLoser = !!duel.winnerFilmId && !isWinner;
+    const poster = posterMap.get(filmId)?.posterUrl;
+    return (
+      <div
+        className={cn(
+          'flex items-center gap-2 rounded-lg px-2 py-1.5',
+          isWinner && 'bg-reel-red/12 ring-1 ring-reel-red/40',
+          isLoser && 'opacity-45',
+        )}
+      >
+        <div className="h-8 w-6 shrink-0 overflow-hidden rounded bg-noir-300">
+          {poster && <img src={posterUrl(poster, 'w342')} alt="" className="h-full w-full object-cover" />}
+        </div>
+        <span className={cn('flex-1 truncate text-xs', isWinner ? 'font-semibold text-white' : 'text-white/70')}>
+          {title}
+        </span>
+        <span className="font-mono text-[11px] text-white/45">{votes}</span>
+      </div>
+    );
+  };
+
+  return (
+    <div className="relative">
+      {/* connector stub toward the centre */}
+      {side !== 'center' && (
+        <span
+          className={cn(
+            'pointer-events-none absolute top-1/2 h-px w-5 bg-gradient-to-r from-white/25 to-transparent',
+            side === 'left' ? 'left-full' : 'right-full rotate-180',
+          )}
+        />
+      )}
+      <div
+        className={cn(
+          'space-y-1 rounded-xl border bg-noir-200/50 p-1.5',
+          large ? 'border-reel-red/40 shadow-glow-sm' : 'border-white/10',
+        )}
+      >
+        {row(duel.filmAId, duel.filmATitle, duel.filmAVotes)}
+        {row(duel.filmBId, duel.filmBTitle, duel.filmBVotes)}
+      </div>
+    </div>
+  );
+}
+
+function ChampionCard({ title }: { title?: string | null }) {
+  return (
+    <div className="w-full rounded-2xl border border-reel-red/50 bg-gradient-to-b from-ember-900/60 to-noir-100 p-4 text-center shadow-glow">
+      <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-reel-red/20 text-reel-red">
+        <svg width="18" height="18" viewBox="0 0 24 24" className="fill-current">
+          <path d="M18 2H6v2H2v3a4 4 0 004 4 6 6 0 005 5.9V19H8v2h8v-2h-3v-2.1A6 6 0 0018 11a4 4 0 004-4V4h-4V2zM6 9a2 2 0 01-2-2V6h2v3zm14-2a2 2 0 01-2 2V6h2v1z" />
+        </svg>
+      </div>
+      <p className="font-display text-sm font-extrabold text-white">{title ?? 'TBD'}</p>
+      <p className="mt-0.5 text-[11px] text-white/40">{title ? 'Champion' : 'To be decided'}</p>
+    </div>
+  );
+}
