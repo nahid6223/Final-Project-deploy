@@ -21,10 +21,12 @@ namespace Movie.API.Controllers
         public async Task<IActionResult> GetAll(
             [FromQuery] Guid? categoryId,
             [FromQuery] string? sortBy,
+            [FromQuery] Guid? countryId,
+            [FromQuery] double? minRating,
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 50)
+            [FromQuery] int pageSize = 25)
         {
-            var series = await _seriesService.GetAllAsync(categoryId, sortBy, page, pageSize);
+            var series = await _seriesService.GetAllAsync(categoryId, sortBy, countryId, minRating, page, pageSize);
             return Ok(series);
         }
 

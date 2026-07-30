@@ -1220,6 +1220,22 @@
             }
           },
           {
+            "name": "countryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -2456,6 +2472,22 @@
             }
           },
           {
+            "name": "countryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -3594,6 +3626,10 @@
             "type": "string",
             "nullable": true
           },
+          "backdropUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "countryId": {
             "type": "string",
             "format": "uuid"
@@ -4115,6 +4151,10 @@
             "nullable": true
           },
           "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "backdropUrl": {
             "type": "string",
             "nullable": true
           },

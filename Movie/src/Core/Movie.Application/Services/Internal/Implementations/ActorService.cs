@@ -91,6 +91,22 @@ namespace Movie.Application.Services.Internal.Implementations
                         : 0)
                     .ToList();
             }
+            else if (sortBy?.ToLower() == "youngest")
+            {
+                // youngest first = most recent DateOfBirth; actors without a DOB sort last
+                sorted = filteredList
+                    .OrderBy(a => a.DateOfBirth == null)
+                    .ThenByDescending(a => a.DateOfBirth)
+                    .ToList();
+            }
+            else if (sortBy?.ToLower() == "oldest")
+            {
+                // oldest first = earliest DateOfBirth; actors without a DOB sort last
+                sorted = filteredList
+                    .OrderBy(a => a.DateOfBirth == null)
+                    .ThenBy(a => a.DateOfBirth)
+                    .ToList();
+            }
             else
             {
                 sorted = filteredList.OrderBy(a => a.FullName).ToList();

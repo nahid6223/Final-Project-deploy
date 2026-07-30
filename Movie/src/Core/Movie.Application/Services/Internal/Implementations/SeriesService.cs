@@ -24,12 +24,14 @@ namespace Movie.Application.Services.Internal.Implementations
             _watchHistoryRepository = watchHistoryRepository;
         }
 
-        public async Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, int page = 1, int pageSize = 50)
+        public async Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25)
         {
             var seriesList = await _seriesRepository.GetAllAsync(
-                predicate: categoryId.HasValue
-                    ? s => s.SeriesCategories.Any(sc => sc.CategoryId == categoryId.Value)
-                    : null,
+                // filters compose with AND logic; each is skipped when its argument is null
+                predicate: s =>
+                    (!categoryId.HasValue || s.SeriesCategories.Any(sc => sc.CategoryId == categoryId.Value)) &&
+                    (!countryId.HasValue || s.CountryId == countryId.Value) &&
+                    (!minRating.HasValue || (s.ImdbRating ?? 0) >= minRating.Value),
                 include: q => q
                     .Include(s => s.Country)
                     .Include(s => s.SeriesCategories)

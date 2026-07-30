@@ -16,6 +16,7 @@ namespace Movie.Application.Dtos.Film
         string? TrailerUrl,
         string? VideoUrl,
         string? LogoUrl,
+        string? BackdropUrl,
         Guid? CountryId,
         IEnumerable<Guid>? CategoryIds
     );

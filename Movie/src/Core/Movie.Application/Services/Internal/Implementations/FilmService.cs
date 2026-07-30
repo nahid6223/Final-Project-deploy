@@ -25,12 +25,14 @@ namespace Movie.Application.Services.Internal.Implementations
             _watchHistoryRepository = watchHistoryRepository;
         }
 
-        public async Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, int page = 1, int pageSize = 50)
+        public async Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25)
         {
             var films = await _filmRepository.GetAllAsync(
-                predicate: categoryId.HasValue
-                    ? f => f.FilmCategories.Any(fc => fc.CategoryId == categoryId.Value)
-                    : null,
+                // filters compose with AND logic; each is skipped when its argument is null
+                predicate: f =>
+                    (!categoryId.HasValue || f.FilmCategories.Any(fc => fc.CategoryId == categoryId.Value)) &&
+                    (!countryId.HasValue || f.CountryId == countryId.Value) &&
+                    (!minRating.HasValue || (f.ImdbRating ?? 0) >= minRating.Value),
                 include: q => q
                     .Include(f => f.Country)
                     .Include(f => f.FilmCategories)
@@ -106,6 +108,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 TrailerUrl = dto.TrailerUrl,
                 VideoUrl = dto.VideoUrl,
                 LogoUrl = dto.LogoUrl,
+                BackdropUrl = dto.BackdropUrl,
                 CountryId = dto.CountryId,
                 FilmCategories = dto.CategoryIds
                     .Select(categoryId => new FilmCategory { CategoryId = categoryId })
@@ -144,6 +147,7 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.TrailerUrl != null) film.TrailerUrl = dto.TrailerUrl;
             if (dto.VideoUrl != null) film.VideoUrl = dto.VideoUrl;
             if (dto.LogoUrl != null) film.LogoUrl = dto.LogoUrl;
+            if (dto.BackdropUrl != null) film.BackdropUrl = dto.BackdropUrl;
             if (dto.CountryId.HasValue) film.CountryId = dto.CountryId.Value;
 
             if (dto.CategoryIds != null)
@@ -215,6 +219,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 film.TrailerUrl,
                 film.VideoUrl,
                 film.LogoUrl,
+                film.BackdropUrl,
                 film.Country?.Name ?? string.Empty,
                 film.FilmCategories.Select(fc => fc.Category.Name),
                 film.ReelRating,

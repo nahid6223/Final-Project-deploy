@@ -1,6 +1,4 @@
 import { motion } from 'framer-motion';
-import { PosterCard } from '@/components/ui';
-import { PosterSkeleton } from '@/components/ui/Skeleton';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import { posterUrl } from '@/utils/tmdb';
@@ -11,6 +9,8 @@ export interface DiscoverItem {
   id: string;
   title: string;
   posterUrl?: string | null;
+  /** Landscape image for the backdrop cards; falls back to posterUrl when absent (e.g. series). */
+  backdropUrl?: string | null;
   rating?: number | null;
   year?: string;
   genres?: string[];
@@ -18,23 +18,29 @@ export interface DiscoverItem {
 }
 
 /**
- * Discover featured section: a compact **bento grid** — one large wide card on top,
- * then a mixed-size grid of smaller cards. Each tile is just image + a red accent
- * dot (top-right) + the title (bottom-left), nothing else. The remaining items fall
- * through to the standard poster grid below. Used by the Movies and Series tabs.
- *
- * Per-tile placement (desktop 6-col grid). If the reference image differs, only this
- * table needs tweaking:
+ * Discover featured section: a 6-column grid with a small consistent gap (so a backdrop
+ * tile = 1 unit = col-span-2, a poster tile = 0.5 unit = col-span-1). Backdrops use
+ * `aspect-[3/2]` and posters `aspect-[3/4]` — a middle-ground row height that keeps tiles
+ * (near-)uniform WITHOUT over-cropping the 16:9 backdrops (a taller row, e.g. 4/3, zooms
+ * the backdrop too hard; this only crops ~16% of its width). Row sequence:
+ *   A: 1 · 1 · 1              (three backdrops) — ONCE, at the very start
+ *   then B, C, B, C, … forever:
+ *   B: 1 · 0.5 · 0.5 · 1      (backdrop, poster, poster, backdrop)
+ *   C: 0.5 · 0.5 · 1 · 0.5 · 0.5 (poster, poster, backdrop, poster, poster)
+ * Each row's spans sum to 6, so the grid auto-flows into exactly these rows. The final
+ * partial row just renders however many tiles are left.
  */
-const TILES = [
-  'col-span-2 sm:col-span-6 h-56 sm:h-72', // 0 — row 1: big wide top (full width)
-  'col-span-2 sm:col-span-2 h-48 sm:h-56', // 1 — row 2: equal third
-  'col-span-2 sm:col-span-2 h-48 sm:h-56', // 2 — row 2: equal third
-  'col-span-2 sm:col-span-2 h-48 sm:h-56', // 3 — row 2: equal third
-  'col-span-1 sm:col-span-2 h-56 sm:h-64', // 4 — row 3: narrow/tall (portrait-ish)
-  'col-span-1 sm:col-span-4 h-56 sm:h-64', // 5 — row 3: wide
-];
-const BENTO_COUNT = TILES.length;
+const ROW_A = ['B', 'B', 'B'] as const;
+const ROW_B = ['B', 'P', 'P', 'B'] as const;
+const ROW_C = ['P', 'P', 'B', 'P', 'P'] as const;
+/** After the single opening A row, B and C alternate indefinitely (9 tiles per B+C). */
+const BC = [...ROW_B, ...ROW_C];
+
+/** Tile type for film index `i`: the first row is A (all backdrops), then B/C forever. */
+function tileType(i: number): 'B' | 'P' {
+  if (i < ROW_A.length) return 'B';
+  return BC[(i - ROW_A.length) % BC.length];
+}
 
 export default function FeaturedGrid({
   items,
@@ -45,98 +51,68 @@ export default function FeaturedGrid({
   isLoading: boolean;
   onSelect: (item: DiscoverItem) => void;
 }) {
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
-          {TILES.map((cls, i) => (
-            <Skeleton key={i} className={cn('rounded-2xl', cls)} />
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <PosterSkeleton key={i} />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <FeaturedSkeleton />;
 
   if (items.length === 0) {
     return <EmptyState title="Nothing found" description="Try a different filter or category." />;
   }
 
-  const bento = items.slice(0, BENTO_COUNT);
-  const rest = items.slice(BENTO_COUNT);
-
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
-        {bento.map((item, i) => (
-          <FeaturedTile
+    <div className="grid grid-cols-6 gap-3">
+      {items.map((item, i) => {
+        const backdrop = tileType(i) === 'B';
+        return (
+          <Card
             key={item.id}
             item={item}
-            index={i}
-            className={TILES[i]}
-            large={i === 0}
+            variant={backdrop ? 'landscape' : 'portrait'}
+            className={backdrop ? 'col-span-2' : 'col-span-1'}
             onSelect={() => onSelect(item)}
           />
-        ))}
-      </div>
-
-      {rest.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {rest.map((item) => (
-            <PosterCard
-              key={item.id}
-              title={item.title}
-              posterUrl={posterUrl(item.posterUrl)}
-              rating={item.rating}
-              subtitle={item.year}
-              fullWidth
-              onClick={() => onSelect(item)}
-            />
-          ))}
-        </div>
-      )}
+        );
+      })}
     </div>
   );
 }
 
-/** A single bento tile: cover image + red accent dot + title, nothing else. */
-function FeaturedTile({
+/** A single card: movie image + red accent dot (top-right) + title (bottom-left). */
+function Card({
   item,
-  index,
-  large,
+  variant,
   className,
   onSelect,
 }: {
   item: DiscoverItem;
-  index: number;
-  large?: boolean;
+  variant: 'landscape' | 'portrait';
   className?: string;
   onSelect: () => void;
 }) {
-  const src = posterUrl(item.posterUrl, large ? 'w780' : 'w500');
+  const landscape = variant === 'landscape';
+  // landscape cards prefer the backdrop; portrait cards prefer the poster (both fall back)
+  const src = landscape
+    ? posterUrl(item.backdropUrl ?? item.posterUrl, 'w780')
+    : posterUrl(item.posterUrl ?? item.backdropUrl, 'w500');
   return (
     <motion.button
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: index * 0.05 }}
+      transition={{ duration: 0.35 }}
       onClick={onSelect}
       className={cn(
-        'group relative overflow-hidden rounded-2xl border border-white/10 text-left transition-colors hover:border-reel-red/50 hover:shadow-glow-sm',
+        'group relative block w-full overflow-hidden rounded-2xl border border-white/10 text-left transition-colors hover:border-reel-red/50 hover:shadow-glow-sm',
+        landscape ? 'aspect-[3/2]' : 'aspect-[3/4]',
         className,
       )}
     >
-      {/* base fill (also the fallback when the poster is missing/junk) */}
+      {/* base fill (also the fallback when the image is missing/junk) */}
       <div className="absolute inset-0 bg-gradient-to-br from-noir-100 to-noir-300" />
       {src && (
         <img
           src={src}
           alt=""
           aria-hidden
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
         />
       )}
@@ -148,12 +124,26 @@ function FeaturedTile({
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
       <h3
         className={cn(
-          'absolute inset-x-0 bottom-0 line-clamp-2 p-4 font-display font-bold tracking-tight text-white',
-          large ? 'text-2xl sm:text-3xl' : 'text-sm sm:text-base',
+          'absolute inset-x-0 bottom-0 line-clamp-2 p-3 font-display font-bold tracking-tight text-white',
+          landscape ? 'text-base sm:text-lg' : 'text-sm',
         )}
       >
         {item.title}
       </h3>
     </motion.button>
+  );
+}
+
+/** Loading placeholder: the opening A row plus a B and a C row. */
+function FeaturedSkeleton() {
+  return (
+    <div className="grid grid-cols-6 gap-3">
+      {[...ROW_A, ...BC].map((t, i) => (
+        <Skeleton
+          key={i}
+          className={cn('rounded-2xl', t === 'B' ? 'col-span-2 aspect-[3/2]' : 'col-span-1 aspect-[3/4]')}
+        />
+      ))}
+    </div>
   );
 }

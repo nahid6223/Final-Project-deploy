@@ -1,5 +1,5 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { filmsService, seriesService, actorsService, categoriesService } from '@/api/services';
+import { filmsService, seriesService, actorsService, categoriesService, countriesService } from '@/api/services';
 import type { FilmQuery, ActorQuery } from '@/types/api';
 
 export type ContentSort = 'trending' | 'popular' | 'imdb' | 'newest' | 'alphabetical';
@@ -15,6 +15,17 @@ export const CONTENT_SORTS: { label: string; value: ContentSort }[] = [
 export function useCategories() {
   return useQuery({ queryKey: ['categories'], queryFn: categoriesService.list, staleTime: 30 * 60_000 });
 }
+
+export function useCountries() {
+  return useQuery({ queryKey: ['countries'], queryFn: countriesService.list, staleTime: 30 * 60_000 });
+}
+
+export const RATING_FILTERS: { label: string; value: number }[] = [
+  { label: '9+', value: 9 },
+  { label: '8+', value: 8 },
+  { label: '7+', value: 7 },
+  { label: '6+', value: 6 },
+];
 
 export function useFilmsPage(query: FilmQuery) {
   return useQuery({

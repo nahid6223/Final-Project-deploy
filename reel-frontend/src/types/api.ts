@@ -109,6 +109,7 @@ export interface GetFilmDto {
   trailerUrl?: string | null;
   videoUrl?: string | null;
   logoUrl?: string | null;
+  backdropUrl?: string | null;
   countryName: string;
   categoryNames: string[];
   reelRating: number;
@@ -130,6 +131,7 @@ export interface CreateFilmDto {
   posterUrl?: string | null;
   trailerUrl?: string | null;
   videoUrl?: string | null;
+  backdropUrl?: string | null;
   countryId: Guid;
   categoryIds?: Guid[] | null;
 }
@@ -138,6 +140,8 @@ export type UpdateFilmDto = Partial<CreateFilmDto>;
 export interface FilmQuery {
   categoryId?: Guid;
   sortBy?: string;
+  countryId?: Guid;
+  minRating?: number;
   page?: number;
   pageSize?: number;
 }

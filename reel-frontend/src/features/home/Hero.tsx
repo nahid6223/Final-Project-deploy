@@ -4,8 +4,6 @@ import { ShinyButton, Skeleton } from '@/components/ui';
 import type { GetFilmDto } from '@/types/api';
 import { posterUrl, year, runtime } from '@/utils/tmdb';
 import { isPlayable } from '@/utils/video';
-import { useImageColor } from '@/hooks/useImageColor';
-import { rgbString } from '@/utils/color';
 import HeroTrailer from './HeroTrailer';
 
 interface HeroProps {
@@ -22,49 +20,26 @@ export default function Hero({ film, isLoading, onPlay, onMoreInfo }: HeroProps)
   // fall back to the text title if a provided logo image fails to load
   const [logoError, setLogoError] = useState(false);
   useEffect(() => setLogoError(false), [film?.id]);
-  // ambient tint sampled from the poster — hooks must run before any early return
-  const tint = useImageColor(film ? posterUrl(film.posterUrl, 'w342') : undefined);
   if (isLoading) return <HeroSkeleton />;
   if (!film) return <HeroFallback />;
 
   const rating = film.imdbRating ?? film.reelRating;
   const backdrop = posterUrl(film.posterUrl, 'w780');
   const hasTrailer = isPlayable(film.trailerUrl);
-  const c = tint ? rgbString(tint) : null;
 
   return (
     <section className="relative -mt-28 flex min-h-[100svh] items-center overflow-hidden">
       {/* auto-playing muted trailer background (poster fallback while loading / none) */}
       <HeroTrailer trailerUrl={film.trailerUrl} posterUrl={backdrop} muted={muted} />
 
-      {/* scrims — a soft left-weighted gradient just for text legibility that still
-          lets the trailer + ambient tint show through (not a solid black block),
-          plus gentle top/bottom grounding */}
+      {/* scrims — a soft left-weighted gradient for text legibility that still
+          lets the trailer show through (not a solid black block), plus gentle
+          top/bottom grounding */}
       <div className="absolute inset-0 bg-gradient-to-r from-noir-0/90 via-noir-0/40 to-transparent from-0% via-[46%] to-[75%]" />
       <div className="absolute inset-0 bg-gradient-to-t from-noir-0/85 via-transparent to-noir-0/35" />
 
-      {/* ambient color tint derived from the poster — 'screen' blend lifts the dark
-          backdrop toward the film's own dominant hue. Weighted to the right (starts
-          past ~30% width) so the right two-thirds bathes in the film's color while
-          the left column stays dark for legible text. Sits above the scrims for
-          presence, below the content so it never washes out the copy. */}
-      {c && (
-        <motion.div
-          key={c}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1 }}
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-        >
-          <div className="absolute inset-0 mix-blend-screen" style={{ background: `radial-gradient(65% 75% at 70% 38%, rgba(${c}, 0.55), transparent 62%)` }} />
-          <div className="absolute inset-0 mix-blend-screen" style={{ background: `linear-gradient(105deg, transparent 18%, rgba(${c}, 0.28) 100%)` }} />
-          <div className="absolute inset-0 mix-blend-screen" style={{ background: `linear-gradient(to top, rgba(${c}, 0.18), transparent 45%)` }} />
-        </motion.div>
-      )}
-
-      <div className="relative mx-auto w-full max-w-6xl px-6 pt-28">
-        <div className="max-w-2xl">
+      <div className="relative mx-auto w-full max-w-7xl px-6 pt-28">
+        <div className="max-w-lg">
           <motion.p
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
             className="eyebrow mb-4"
@@ -79,7 +54,7 @@ export default function Hero({ film, isLoading, onPlay, onMoreInfo }: HeroProps)
               alt={film.title}
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.08 }}
               onError={() => setLogoError(true)}
-              className="h-auto max-h-40 w-auto max-w-[85%] object-contain object-left drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:max-h-52 sm:max-w-xl"
+              className="h-auto max-h-40 w-auto max-w-[70%] object-contain object-left drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:max-h-44 sm:max-w-sm"
             />
           ) : (
             <motion.h1

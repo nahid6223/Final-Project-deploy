@@ -359,6 +359,9 @@ namespace Movie.Persistence.Migrations
                     b.Property<string>("LogoUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("BackdropUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.ToTable("Films");
                 });
 

@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FilterPill } from '@/components/ui';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import PaginationBar from '@/components/common/PaginationBar';
-import FilterRow from './FilterRow';
+import FilterDropdown, { type DropdownOption } from './FilterDropdown';
 import { useActorsPage } from './hooks';
 import { Gender } from '@/types/enums';
 import { posterUrl } from '@/utils/tmdb';
@@ -14,20 +13,35 @@ import type { ActorQuery } from '@/types/api';
 
 const PAGE_SIZE = 24;
 
+const GENDER_OPTIONS: DropdownOption[] = [
+  { value: '', label: 'All genders' },
+  { value: String(Gender.Male), label: 'Male' },
+  { value: String(Gender.Female), label: 'Female' },
+];
+const OSCAR_OPTIONS: DropdownOption[] = [
+  { value: '', label: 'All actors' },
+  { value: 'oscar', label: 'Oscar winners' },
+];
+const SORT_OPTIONS: DropdownOption[] = [
+  { value: 'popular', label: 'Popular' },
+  { value: 'az', label: 'A–Z' },
+  { value: 'youngest', label: 'Youngest' },
+  { value: 'oldest', label: 'Oldest' },
+];
+
 /** Actors browse: uniform circular photo + name grid (per the brief), linking to
- *  each actor's detail page. Filters combine (AND): gender, Oscar, alive/deceased. */
+ *  each actor's detail page. Filters combine (AND): gender, Oscar. */
 export default function ActorsTab() {
   const [gender, setGender] = useState<Gender | undefined>();
   const [onlyOscar, setOnlyOscar] = useState(false);
-  const [alive, setAlive] = useState<boolean | undefined>();
-  const [popular, setPopular] = useState(true);
+  const [sortBy, setSortBy] = useState('popular');
   const [page, setPage] = useState(1);
 
   const query: ActorQuery = {
     gender,
     hasWonOscar: onlyOscar ? true : undefined,
-    isAlive: alive,
-    sortBy: popular ? 'popular' : undefined,
+    // 'az' is the backend's default (name sort) → send no param; others go through
+    sortBy: sortBy === 'az' ? undefined : sortBy,
     page,
     pageSize: PAGE_SIZE,
   };
@@ -41,25 +55,26 @@ export default function ActorsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
-        <FilterRow label="Sort">
-          <FilterPill active={popular} onClick={() => reset(() => setPopular(true))}>Popular</FilterPill>
-          <FilterPill active={!popular} onClick={() => reset(() => setPopular(false))}>A–Z</FilterPill>
-        </FilterRow>
-        <FilterRow label="Gender">
-          <FilterPill active={gender === undefined} onClick={() => reset(() => setGender(undefined))}>All</FilterPill>
-          <FilterPill active={gender === Gender.Male} onClick={() => reset(() => setGender(Gender.Male))}>Male</FilterPill>
-          <FilterPill active={gender === Gender.Female} onClick={() => reset(() => setGender(Gender.Female))}>Female</FilterPill>
-        </FilterRow>
-        <FilterRow label="Oscar">
-          <FilterPill active={!onlyOscar} onClick={() => reset(() => setOnlyOscar(false))}>All</FilterPill>
-          <FilterPill active={onlyOscar} onClick={() => reset(() => setOnlyOscar(true))}>Winners</FilterPill>
-        </FilterRow>
-        <FilterRow label="Status">
-          <FilterPill active={alive === undefined} onClick={() => reset(() => setAlive(undefined))}>All</FilterPill>
-          <FilterPill active={alive === true} onClick={() => reset(() => setAlive(true))}>Alive</FilterPill>
-          <FilterPill active={alive === false} onClick={() => reset(() => setAlive(false))}>Deceased</FilterPill>
-        </FilterRow>
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterDropdown
+          ariaLabel="Gender"
+          value={gender !== undefined ? String(gender) : ''}
+          options={GENDER_OPTIONS}
+          onChange={(v) => reset(() => setGender(v === '' ? undefined : (Number(v) as Gender)))}
+        />
+        <FilterDropdown
+          ariaLabel="Oscar"
+          value={onlyOscar ? 'oscar' : ''}
+          options={OSCAR_OPTIONS}
+          onChange={(v) => reset(() => setOnlyOscar(v === 'oscar'))}
+        />
+        <FilterDropdown
+          ariaLabel="Sort"
+          neutral
+          value={sortBy}
+          options={SORT_OPTIONS}
+          onChange={(v) => reset(() => setSortBy(v))}
+        />
       </div>
 
       {q.isLoading ? (
