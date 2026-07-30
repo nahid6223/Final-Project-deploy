@@ -1250,7 +1250,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "default": 50
+              "default": 25
             }
           }
         ],
@@ -2502,7 +2502,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "default": 50
+              "default": 25
             }
           }
         ],
@@ -3753,6 +3753,10 @@
             "type": "string",
             "nullable": true
           },
+          "backdropUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "trailerUrl": {
             "type": "string",
             "nullable": true
@@ -4288,6 +4292,10 @@
             "nullable": true
           },
           "posterUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "backdropUrl": {
             "type": "string",
             "nullable": true
           },

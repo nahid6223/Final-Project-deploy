@@ -4,31 +4,38 @@ import Shelf from './Shelf';
 import ContinueWatchingShelf from './ContinueWatchingShelf';
 import FilmModal from './FilmModal';
 import FilmPlayer from './FilmPlayer';
-import { useFilmShelf, useSeriesShelf } from './hooks';
-import type { GetFilmDto, GetSeriesDto } from '@/types/api';
+import { useMixedShelf, type MixedShelfItem } from './hooks';
+import type { GetFilmDto } from '@/types/api';
 import { posterUrl } from '@/utils/tmdb';
 import { toast } from '@/store/uiStore';
 
-/** The client Home: featured hero, continue-watching, and film/series shelves —
- *  all from the real paginated endpoints with real poster art. */
+/** Small "Series" tag shown on series cards so mixed rows stay distinguishable. */
+const SeriesBadge = () => (
+  <span className="rounded-md bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/90 ring-1 ring-white/15 backdrop-blur">
+    Series
+  </span>
+);
+
+/** The client Home: featured hero, continue-watching, and shelves that MIX films
+ *  and series together (standard streaming UX), all from the real endpoints. */
 export default function HomePage() {
-  const trending = useFilmShelf('trending');
-  const popular = useFilmShelf('popular');
-  const topRated = useFilmShelf('imdb');
-  const newest = useFilmShelf('newest');
-  const popularSeries = useSeriesShelf('popular');
+  const trending = useMixedShelf('trending');
+  const popular = useMixedShelf('popular');
+  const topRated = useMixedShelf('imdb');
+  const newest = useMixedShelf('newest');
 
   const [selected, setSelected] = useState<GetFilmDto | null>(null);
   const [playing, setPlaying] = useState<GetFilmDto | null>(null);
 
-  // Feature a RANDOM film from the trending shelf, fresh on each visit. The seed is
-  // fixed once per mount (not re-rolled on every render), so the hero stays stable
-  // while you interact with the page but changes when you revisit / reload. Degrades
-  // gracefully with sparse data (1 item → always that one; 0 → handled by the Hero).
+  // Feature a RANDOM film from the trending shelf (the hero is film-only — it plays a
+  // trailer/video), fresh on each visit. Seed fixed once per mount so the hero is stable
+  // while browsing but re-rolls on reload; degrades gracefully with sparse data.
   const [seed] = useState(Math.random);
-  const trendingItems = trending.data?.items ?? [];
-  const featured = trendingItems.length
-    ? trendingItems[Math.floor(seed * trendingItems.length)]
+  const trendingFilms = (trending.data?.items ?? [])
+    .filter((m) => m.kind === 'film')
+    .map((m) => m.film!);
+  const featured = trendingFilms.length
+    ? trendingFilms[Math.floor(seed * trendingFilms.length)]
     : undefined;
 
   // Hero "Play" starts the actual film via its VideoUrl; the trailer is only the
@@ -39,19 +46,20 @@ export default function HomePage() {
     setPlaying(film);
   };
 
-  const filmCard = (f: GetFilmDto) => ({
-    key: f.id,
-    title: f.title,
-    posterUrl: posterUrl(f.posterUrl),
-    rating: f.imdbRating ?? f.reelRating,
+  const mixedCard = (m: MixedShelfItem) => ({
+    key: m.id,
+    title: m.title,
+    posterUrl: posterUrl(m.posterUrl),
+    rating: m.rating,
+    subtitle: m.subtitle,
+    badge: m.kind === 'series' ? <SeriesBadge /> : undefined,
   });
-  const seriesCard = (s: GetSeriesDto) => ({
-    key: s.id,
-    title: s.title,
-    posterUrl: posterUrl(s.posterUrl),
-    rating: s.imdbRating ?? s.reelRating,
-    subtitle: `${s.seasonsCount} season${s.seasonsCount === 1 ? '' : 's'}`,
-  });
+
+  // films open the detail modal; series aren't browsable yet (no detail view)
+  const openItem = (m: MixedShelfItem) => {
+    if (m.kind === 'series') return toast.info('Series details are coming soon.');
+    if (m.film) setSelected(m.film);
+  };
 
   return (
     <div>
@@ -60,17 +68,10 @@ export default function HomePage() {
       <div className="mx-auto max-w-6xl space-y-14 px-6 pb-10">
         <ContinueWatchingShelf />
 
-        <Shelf title="Trending Now" eyebrow="What everyone’s watching" query={trending} toCard={filmCard} onSelect={setSelected} />
-        <Shelf title="Popular" eyebrow="Fan favourites" query={popular} toCard={filmCard} onSelect={setSelected} />
-        <Shelf title="Top Rated" eyebrow="Recommended for you" query={topRated} toCard={filmCard} onSelect={setSelected} />
-        <Shelf title="New Releases" eyebrow="Fresh on REEL" query={newest} toCard={filmCard} onSelect={setSelected} />
-        <Shelf
-          title="Popular Series"
-          eyebrow="Binge-worthy"
-          query={popularSeries}
-          toCard={seriesCard}
-          onSelect={() => toast.info('Series details are coming soon.')}
-        />
+        <Shelf title="Trending Now" eyebrow="What everyone’s watching" query={trending} toCard={mixedCard} onSelect={openItem} />
+        <Shelf title="Popular" eyebrow="Fan favourites" query={popular} toCard={mixedCard} onSelect={openItem} />
+        <Shelf title="Top Rated" eyebrow="Recommended for you" query={topRated} toCard={mixedCard} onSelect={openItem} />
+        <Shelf title="New Releases" eyebrow="Fresh on REEL" query={newest} toCard={mixedCard} onSelect={openItem} />
       </div>
 
       <FilmModal film={selected} onClose={() => setSelected(null)} onPlay={playFilm} />

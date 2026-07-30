@@ -570,6 +570,9 @@ namespace Movie.Persistence.Migrations
 
                     b.HasIndex("CountryId");
 
+                    b.Property<string>("BackdropUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.ToTable("Series");
                 });
 

@@ -1,7 +1,7 @@
+import type { ReactNode } from 'react';
 import ContentShelf from '@/components/common/ContentShelf';
 import { PosterCard } from '@/components/ui';
 import { PosterSkeleton } from '@/components/ui/Skeleton';
-import type { PagedResult } from '@/types/api';
 
 interface ShelfCard {
   key: string;
@@ -10,12 +10,14 @@ interface ShelfCard {
   rating?: number | null;
   subtitle?: string;
   progress?: number;
+  badge?: ReactNode;
 }
 
 interface ShelfProps<T> {
   title: string;
   eyebrow?: string;
-  query: { data?: PagedResult<T>; isLoading: boolean; isError: boolean };
+  // any query-like source exposing an items array (PagedResult or the mixed shelf)
+  query: { data?: { items: T[] }; isLoading: boolean; isError: boolean };
   toCard: (item: T) => ShelfCard;
   onSelect?: (item: T) => void;
 }
@@ -53,6 +55,7 @@ export default function Shelf<T>({ title, eyebrow, query, toCard, onSelect }: Sh
             rating={card.rating}
             subtitle={card.subtitle}
             progress={card.progress}
+            badge={card.badge}
             onClick={() => onSelect?.(item)}
           />
         );

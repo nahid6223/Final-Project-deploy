@@ -122,6 +122,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 ReleaseDate = dto.ReleaseDate,
                 ImdbRating = dto.ImdbRating,
                 PosterUrl = dto.PosterUrl,
+                BackdropUrl = dto.BackdropUrl,
                 TrailerUrl = dto.TrailerUrl,
                 CountryId = dto.CountryId,
                 SeriesCategories = dto.CategoryIds
@@ -158,6 +159,7 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.ReleaseDate != null) series.ReleaseDate = dto.ReleaseDate.Value;
             if (dto.ImdbRating != null) series.ImdbRating = dto.ImdbRating;
             if (dto.PosterUrl != null) series.PosterUrl = dto.PosterUrl;
+            if (dto.BackdropUrl != null) series.BackdropUrl = dto.BackdropUrl;
             if (dto.TrailerUrl != null) series.TrailerUrl = dto.TrailerUrl;
             if (dto.CountryId != null) series.CountryId = dto.CountryId.Value;
 
@@ -232,6 +234,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 series.ReleaseDate,
                 series.ImdbRating,
                 series.PosterUrl,
+                series.BackdropUrl,
                 series.TrailerUrl,
                 series.Country?.Name ?? string.Empty,
                 series.SeriesCategories.Select(sc => sc.Category.Name),

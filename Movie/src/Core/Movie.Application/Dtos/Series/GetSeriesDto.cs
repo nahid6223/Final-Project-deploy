@@ -13,6 +13,7 @@ namespace Movie.Application.Dtos.Series
         DateTime ReleaseDate,
         double? ImdbRating,
         string? PosterUrl,
+        string? BackdropUrl,
         string? TrailerUrl,
         string CountryName,
         IEnumerable<string> CategoryNames,

@@ -12,6 +12,7 @@ namespace Movie.Application.Dtos.Series
         DateTime? ReleaseDate,
         double? ImdbRating,
         string? PosterUrl,
+        string? BackdropUrl,
         string? TrailerUrl,
         Guid? CountryId,
         IEnumerable<Guid>? CategoryIds

@@ -154,6 +154,7 @@ export interface GetSeriesDto {
   releaseDate: IsoDate;
   imdbRating?: number | null;
   posterUrl?: string | null;
+  backdropUrl?: string | null;
   trailerUrl?: string | null;
   countryName: string;
   categoryNames: string[];
@@ -175,6 +176,7 @@ export interface CreateSeriesDto {
   releaseDate: IsoDate;
   imdbRating?: number | null;
   posterUrl?: string | null;
+  backdropUrl?: string | null;
   trailerUrl?: string | null;
   countryId: Guid;
   categoryIds?: Guid[] | null;

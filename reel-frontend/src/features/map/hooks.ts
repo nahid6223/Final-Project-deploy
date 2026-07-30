@@ -62,7 +62,7 @@ export function useCountryCatalog() {
     staleTime: 60_000,
   });
 
-  const { byCountry, completedByCountry } = useMemo(() => {
+  const { byCountry, completedByCountry, filmsById } = useMemo(() => {
     // "completed" = a film watch-history row flagged isCompleted. Series completion
     // isn't derivable (history is episode-level), so only films feed the heatmap.
     const completedFilmIds = new Set(
@@ -70,6 +70,9 @@ export function useCountryCatalog() {
     );
     const map = new Map<string, CatalogItem[]>();
     const counts = new Map<string, number>();
+    // full film DTOs keyed by id, so a clicked film tile can open the FilmModal
+    // instantly from already-loaded data (no extra fetch)
+    const filmsById = new Map<string, GetFilmDto>();
     const push = (key: string, item: CatalogItem) => {
       const list = map.get(key) ?? [];
       list.push(item);
@@ -78,6 +81,7 @@ export function useCountryCatalog() {
     (films.data?.items ?? []).forEach((f: GetFilmDto) => {
       const key = canonName(f.countryName);
       const watched = completedFilmIds.has(f.id);
+      filmsById.set(f.id, f);
       push(key, {
         id: f.id,
         title: f.title,
@@ -98,13 +102,15 @@ export function useCountryCatalog() {
         watched: false,
       }),
     );
-    return { byCountry: map, completedByCountry: counts };
+    return { byCountry: map, completedByCountry: counts, filmsById };
   }, [films.data, series.data, history.data]);
 
   return {
     byCountry,
     /** canonName(countryName) → number of completed films (heatmap intensity). */
     completedByCountry,
+    /** filmId → full GetFilmDto, for opening the FilmModal from a catalog tile. */
+    filmsById,
     isLoading: films.isLoading || series.isLoading,
   };
 }

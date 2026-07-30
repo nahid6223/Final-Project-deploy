@@ -15,6 +15,7 @@ namespace Movie.Domain.Models.Content
         public DateTime ReleaseDate { get; set; }
         public double? ImdbRating { get; set; }
         public string? PosterUrl { get; set; }
+        public string? BackdropUrl { get; set; }
         public string? TrailerUrl { get; set; }
         public Guid CountryId { get; set; }       
         public Country Country { get; set; }

@@ -45,6 +45,7 @@ export default function MapPage() {
       <CountryPanel
         country={selected}
         byCountry={catalog.byCountry}
+        filmsById={catalog.filmsById}
         isLoading={catalog.isLoading}
         onClose={() => setSelected(null)}
       />
