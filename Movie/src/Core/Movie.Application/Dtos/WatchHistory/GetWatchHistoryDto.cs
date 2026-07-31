@@ -15,6 +15,7 @@ namespace Movie.Application.Dtos.WatchHistory
         string? EpisodeTitle,
         DateTime WatchedAt,
         int ProgressMinutes,
-        bool IsCompleted
+        bool IsCompleted,
+        int WatchCount
     );
 }

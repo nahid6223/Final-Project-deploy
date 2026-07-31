@@ -13,10 +13,12 @@ namespace Movie.Application.Services.Internal.Implementations
     public class UserProfileService : IUserProfileService
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly IStatisticsService _statisticsService;
 
-        public UserProfileService(UserManager<AppUser> userManager)
+        public UserProfileService(UserManager<AppUser> userManager, IStatisticsService statisticsService)
         {
             _userManager = userManager;
+            _statisticsService = statisticsService;
         }
 
         public async Task<GetProfileDto> GetProfileAsync(Guid userId)
@@ -25,6 +27,27 @@ namespace Movie.Application.Services.Internal.Implementations
             if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
 
             return MapToDto(user);
+        }
+
+        public async Task<PublicProfileDto?> GetPublicProfileAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null || user.IsDeleted)
+                return null;
+
+            // Reuse the existing lifetime-stats logic for films watched; streak/points from AppUser.
+            var stats = await _statisticsService.GetWrappedStatsAsync(userId, "lifetime", null);
+
+            return new PublicProfileDto(
+                user.Id,
+                user.UserName ?? string.Empty,
+                user.ProfilePictureUrl,
+                user.Bio,
+                user.CreatedAt,
+                stats.TotalFilmsWatched,
+                user.CurrentStreak,
+                user.Points
+            );
         }
 
         public async Task UpdateProfileAsync(Guid userId, UpdateProfileDto dto)

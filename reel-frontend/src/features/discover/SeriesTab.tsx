@@ -1,10 +1,11 @@
 import ContentTab from './ContentTab';
 import { useSeriesPage } from './hooks';
-import { toast } from '@/store/uiStore';
+import { useContentModal } from '@/components/content/ContentModalContext';
 import { year } from '@/utils/tmdb';
 import type { GetSeriesDto } from '@/types/api';
 
 export default function SeriesTab() {
+  const modal = useContentModal();
   return (
     <ContentTab<GetSeriesDto>
       useData={useSeriesPage}
@@ -18,7 +19,7 @@ export default function SeriesTab() {
         genres: s.categoryNames,
         description: s.description,
       })}
-      onSelect={() => toast.info('Series details are coming soon.')}
+      onSelect={(s) => modal.openSeries(s)}
     />
   );
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Movie.Application.Dtos.User;
 using Movie.Application.Services.Internal.Interfaces;
@@ -11,10 +12,12 @@ namespace Movie.API.Controllers
     public class UsersController : ControllerBase
     {
         private readonly IUserProfileService _userProfileService;
+        private readonly IStatisticsService _statisticsService;
 
-        public UsersController(IUserProfileService userProfileService)
+        public UsersController(IUserProfileService userProfileService, IStatisticsService statisticsService)
         {
             _userProfileService = userProfileService;
+            _statisticsService = statisticsService;
         }
 
         [HttpGet("me")]
@@ -23,6 +26,39 @@ namespace Movie.API.Controllers
             var userId = GetCurrentUserId();
             var profile = await _userProfileService.GetProfileAsync(userId);
             return Ok(profile);
+        }
+
+        // Public profile by id (no auth). Returns only public-safe fields; 404 if not found.
+        [HttpGet("{userId}/profile")]
+        public async Task<IActionResult> GetPublicProfile(Guid userId)
+        {
+            var profile = await _userProfileService.GetPublicProfileAsync(userId);
+            if (profile == null) return NotFound();
+            return Ok(profile);
+        }
+
+        // Public per-user stats (no auth) — same shape as /me/stats, for any profile.
+        [HttpGet("{userId}/stats")]
+        public async Task<IActionResult> GetUserStats(Guid userId, [FromQuery] string scope = "year", [FromQuery] int? year = null)
+        {
+            var stats = await _statisticsService.GetWrappedStatsAsync(userId, scope, year);
+            return Ok(stats);
+        }
+
+        // Public per-user completed list (no auth) — same shape/params as /me/completed.
+        [HttpGet("{userId}/completed")]
+        public async Task<IActionResult> GetUserCompleted(
+            Guid userId,
+            [FromQuery] string scope = "year",
+            [FromQuery] int? year = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? contentType = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] int? ratingFilter = null)
+        {
+            var result = await _statisticsService.GetCompletedAsync(userId, scope, year, page, pageSize, contentType, sortBy, ratingFilter);
+            return Ok(result);
         }
 
         [HttpPut("me")]
@@ -47,6 +83,40 @@ namespace Movie.API.Controllers
             var userId = GetCurrentUserId();
             await _userProfileService.UpdateNotificationPreferencesAsync(userId, dto);
             return NoContent();
+        }
+
+        [Authorize]
+        [HttpGet("me/stats")]
+        public async Task<IActionResult> GetMyStats([FromQuery] string scope = "year", [FromQuery] int? year = null)
+        {
+            var userId = GetCurrentUserId();
+            var stats = await _statisticsService.GetWrappedStatsAsync(userId, scope, year);
+            return Ok(stats);
+        }
+
+        [Authorize]
+        [HttpGet("me/in-progress-series")]
+        public async Task<IActionResult> GetInProgressSeries()
+        {
+            var userId = GetCurrentUserId();
+            var series = await _statisticsService.GetInProgressSeriesAsync(userId);
+            return Ok(series);
+        }
+
+        [Authorize]
+        [HttpGet("me/completed")]
+        public async Task<IActionResult> GetCompleted(
+            [FromQuery] string scope = "year",
+            [FromQuery] int? year = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? contentType = null,
+            [FromQuery] string? sortBy = null,
+            [FromQuery] int? ratingFilter = null)
+        {
+            var userId = GetCurrentUserId();
+            var result = await _statisticsService.GetCompletedAsync(userId, scope, year, page, pageSize, contentType, sortBy, ratingFilter);
+            return Ok(result);
         }
 
         private Guid GetCurrentUserId()

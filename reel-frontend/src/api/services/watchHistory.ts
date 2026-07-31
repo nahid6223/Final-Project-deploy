@@ -5,6 +5,8 @@ import type {
   GenreStatDto,
   ContinueWatchingDto,
   CreateWatchHistoryDto,
+  SaveProgressDto,
+  UnwatchDto,
   Guid,
 } from '@/types/api';
 
@@ -20,6 +22,15 @@ export const watchHistoryService = {
     api
       .get<ContinueWatchingDto[]>(`/WatchHistories/user/${userId}/continue-watching`, { params: { take } })
       .then((r) => r.data),
+  // IDOR-safe (userId from JWT): position-based continue-watching for the current user.
+  continueWatchingMe: (take = 20) =>
+    api.get<ContinueWatchingDto[]>('/WatchHistories/me/continue-watching', { params: { take } }).then((r) => r.data),
   // IDOR-safe: no userId in body — derived from the JWT
   record: (dto: CreateWatchHistoryDto) => api.post('/WatchHistories', dto).then((r) => r.data),
+  // Silent playback-position save (PositionSeconds only; never IsCompleted/WatchCount).
+  // `silent` opts out of the global error toast / 401 redirect — failures are ignored.
+  saveProgress: (dto: SaveProgressDto) =>
+    api.post('/WatchHistories/progress', dto, { silent: true }).then((r) => r.data),
+  // Un-mark watched (IsCompleted=false, WatchCount=0; keeps the row + PositionSeconds).
+  unwatch: (dto: UnwatchDto) => api.post('/WatchHistories/unwatch', dto).then((r) => r.data),
 };

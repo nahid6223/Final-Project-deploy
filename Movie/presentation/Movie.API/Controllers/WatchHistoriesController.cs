@@ -61,6 +61,36 @@ namespace Movie.API.Controllers
             var result = await _watchHistoryService.GetContinueWatchingAsync(userId, take);
             return Ok(result);
         }
+
+        // IDOR-safe: userId from JWT. Position-based continue-watching (PositionSeconds > 0, not completed).
+        [Authorize]
+        [HttpGet("me/continue-watching")]
+        public async Task<IActionResult> GetMyContinueWatching([FromQuery] int take = 20)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var result = await _watchHistoryService.GetContinueWatchingAsync(userId, take);
+            return Ok(result);
+        }
+
+        // Silent playback-position save. IDOR-safe: userId from JWT. Never touches IsCompleted/WatchCount.
+        [Authorize]
+        [HttpPost("progress")]
+        public async Task<IActionResult> SaveProgress([FromBody] SaveProgressDto dto)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _watchHistoryService.SaveProgressAsync(userId, dto);
+            return NoContent();
+        }
+
+        // Un-mark watched (reverse a "Watched" decision). IDOR-safe: userId from JWT.
+        [Authorize]
+        [HttpPost("unwatch")]
+        public async Task<IActionResult> Unwatch([FromBody] UnwatchDto dto)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await _watchHistoryService.UnwatchAsync(userId, dto);
+            return NoContent();
+        }
     }
 }
     

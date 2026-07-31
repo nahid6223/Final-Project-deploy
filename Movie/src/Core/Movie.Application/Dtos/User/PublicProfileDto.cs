@@ -1,0 +1,24 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Movie.Application.Dtos.User
+{
+    /// <summary>
+    /// Public-safe profile for GET /api/Users/{userId}/profile — no email or other
+    /// private fields. Stats are a small lifetime subset (films watched from the
+    /// existing stats logic; streak/points straight from AppUser).
+    /// </summary>
+    public record PublicProfileDto(
+        Guid Id,
+        string Username,
+        string? ProfilePictureUrl,
+        string? Bio,
+        DateTime JoinedAt,
+        int TotalFilmsWatched,
+        int CurrentStreak,
+        int Points
+    );
+}

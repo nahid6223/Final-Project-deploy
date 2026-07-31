@@ -60,6 +60,7 @@ namespace Movie.Application.Services.Internal.Implementations
             {
                 existing.ProgressMinutes = dto.ProgressMinutes;
                 existing.IsCompleted = dto.IsCompleted;
+                existing.WatchCount = dto.WatchCount; // dəyəri əvəz et (üstünə gəlmə)
                 existing.WatchedAt = DateTime.UtcNow;
 
                 _watchHistoryRepository.Update(existing);
@@ -76,6 +77,7 @@ namespace Movie.Application.Services.Internal.Implementations
                     EpisodeId = dto.EpisodeId,
                     ProgressMinutes = dto.ProgressMinutes,
                     IsCompleted = dto.IsCompleted,
+                    WatchCount = dto.WatchCount,
                     WatchedAt = DateTime.UtcNow
                 };
 
@@ -91,6 +93,72 @@ namespace Movie.Application.Services.Internal.Implementations
                 include: q => q.Include(w => w.Film).Include(w => w.Episode));
 
             return MapToDto(result!);
+        }
+
+        // Səssiz oxutma mövqeyi saxlama — yalnız PositionSeconds yenilənir/yaradılır.
+        // IsCompleted / WatchCount HEÇ VAXT dəyişdirilmir.
+        public async Task SaveProgressAsync(Guid userId, SaveProgressDto dto)
+        {
+            if (dto.FilmId == null && dto.EpisodeId == null)
+                throw new InvalidOperationException("FilmId və ya EpisodeId-dən biri mütləq göndərilməlidir.");
+
+            if (dto.FilmId != null && dto.EpisodeId != null)
+                throw new InvalidOperationException("FilmId və EpisodeId eyni anda göndərilə bilməz.");
+
+            var existing = dto.FilmId != null
+                ? await _watchHistoryRepository.GetAsync(
+                    w => w.UserId == userId && w.FilmId == dto.FilmId, enableTracking: true)
+                : await _watchHistoryRepository.GetAsync(
+                    w => w.UserId == userId && w.EpisodeId == dto.EpisodeId, enableTracking: true);
+
+            if (existing != null)
+            {
+                existing.PositionSeconds = dto.PositionSeconds;
+                existing.WatchedAt = DateTime.UtcNow; // "ən son aktiv" sıralaması üçün
+                _watchHistoryRepository.Update(existing);
+            }
+            else
+            {
+                await _watchHistoryRepository.AddAsync(new WatchHistory
+                {
+                    UserId = userId,
+                    FilmId = dto.FilmId,
+                    EpisodeId = dto.EpisodeId,
+                    PositionSeconds = dto.PositionSeconds,
+                    IsCompleted = false,
+                    WatchedAt = DateTime.UtcNow
+                });
+            }
+
+            await _watchHistoryRepository.SaveChangesAsync();
+        }
+
+        // "Watched" işarəsini geri al: IsCompleted=false + WatchCount=0. Sətir və PositionSeconds saxlanılır
+        // ki, davam etdirmə/Continue Watching düzgün işləsin.
+        public async Task UnwatchAsync(Guid userId, UnwatchDto dto)
+        {
+            if (dto.FilmId == null && dto.EpisodeId == null)
+                throw new InvalidOperationException("FilmId və ya EpisodeId-dən biri mütləq göndərilməlidir.");
+
+            if (dto.FilmId != null && dto.EpisodeId != null)
+                throw new InvalidOperationException("FilmId və EpisodeId eyni anda göndərilə bilməz.");
+
+            var existing = dto.FilmId != null
+                ? await _watchHistoryRepository.GetAsync(
+                    w => w.UserId == userId && w.FilmId == dto.FilmId, enableTracking: true)
+                : await _watchHistoryRepository.GetAsync(
+                    w => w.UserId == userId && w.EpisodeId == dto.EpisodeId, enableTracking: true);
+
+            // Qeyd yoxdursa geri alınacaq bir şey yoxdur — sükutla keç
+            if (existing == null || !existing.IsCompleted)
+                return;
+
+            existing.IsCompleted = false;
+            existing.WatchCount = 0; // dropdown yenidən gizlənsin (heç baxılmamış kimi)
+            // PositionSeconds toxunulmur
+
+            _watchHistoryRepository.Update(existing);
+            await _watchHistoryRepository.SaveChangesAsync();
         }
 
         public async Task<int> GetTotalWatchedMinutesAsync(Guid userId)
@@ -142,8 +210,9 @@ namespace Movie.Application.Services.Internal.Implementations
 
         public async Task<List<ContinueWatchingDto>> GetContinueWatchingAsync(Guid userId, int take = 20)
         {
+            // Continue Watching = oxutma mövqeyi olan, hələ tamamlanmamış qeydlər
             var histories = await _watchHistoryRepository.GetAllAsync(
-                predicate: w => w.UserId == userId && !w.IsCompleted,
+                predicate: w => w.UserId == userId && !w.IsCompleted && w.PositionSeconds > 0,
                 include: q => q
                     .Include(w => w.Film)
                     .Include(w => w.Episode)
@@ -218,6 +287,7 @@ namespace Movie.Application.Services.Internal.Implementations
                     w.ProgressMinutes,
                     w.Film.DurationMinutes,
                     percentage,
+                    w.PositionSeconds,
                     w.WatchedAt
                 );
             }
@@ -239,6 +309,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 w.ProgressMinutes,
                 episode.DurationMinutes,
                 episodePercentage,
+                w.PositionSeconds,
                 w.WatchedAt
             );
         }
@@ -254,7 +325,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 watchHistory.Episode?.Title,
                 watchHistory.WatchedAt,
                 watchHistory.ProgressMinutes,
-                watchHistory.IsCompleted
+                watchHistory.IsCompleted,
+                watchHistory.WatchCount
             );
         }
     }

@@ -1,14 +1,48 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { youTubeEmbed, isDirectVideoFile } from '@/utils/video';
+import { youTubeId, isDirectVideoFile } from '@/utils/video';
+import { loadYouTubeApi } from '@/utils/youtubeApi';
 import type { GetFilmDto } from '@/types/api';
 
 /**
- * Fullscreen in-app player for the ACTUAL film (`videoUrl`) — as opposed to the
- * trailer. Plays a YouTube embed or a direct video file; closes on Esc, the ✕, or
- * a backdrop click. The caller only opens this when the film has a `videoUrl`.
+ * Fullscreen in-app player for the ACTUAL film (`videoUrl`). Resumes at
+ * `startPositionSeconds` and reports playback position via `onProgress` every
+ * ~15s (and once more on close) so Home "Continue Watching" can pick up where the
+ * user left off. Uses a real `YT.Player` for YouTube (to seek + read
+ * `getCurrentTime()`) and the `<video>` element's `currentTime` for direct files.
+ * This position tracking is silent and independent of the manual "Watched" system.
  */
-export default function FilmPlayer({ film, onClose }: { film: GetFilmDto | null; onClose: () => void }) {
+const SAVE_INTERVAL_MS = 15_000;
+
+export default function FilmPlayer({
+  film,
+  onClose,
+  startPositionSeconds = 0,
+  onProgress,
+}: {
+  film: GetFilmDto | null;
+  onClose: () => void;
+  startPositionSeconds?: number;
+  onProgress?: (seconds: number) => void;
+}) {
+  const url = film?.videoUrl;
+  const ytId = youTubeId(url);
+  const isFile = !ytId && isDirectVideoFile(url);
+
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<any>(null);
+  const lastPosRef = useRef(0);
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+
+  // Flush the latest known position to the caller (ignore 0 / not-yet-started).
+  const report = () => {
+    const s = Math.floor(lastPosRef.current);
+    if (s > 0) onProgressRef.current?.(s);
+  };
+
+  // Esc closes the player.
   useEffect(() => {
     if (!film) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -16,9 +50,101 @@ export default function FilmPlayer({ film, onClose }: { film: GetFilmDto | null;
     return () => document.removeEventListener('keydown', onKey);
   }, [film, onClose]);
 
-  const url = film?.videoUrl;
-  const embed = youTubeEmbed(url, { autoplay: true, controls: true });
-  const isFile = isDirectVideoFile(url);
+  // YouTube: build a real player so we can seek + poll getCurrentTime().
+  useEffect(() => {
+    if (!film || !ytId || !wrapRef.current) return;
+    lastPosRef.current = 0;
+    let cancelled = false;
+    let player: any;
+    let interval: number | undefined;
+
+    const host = document.createElement('div');
+    host.style.width = '100%';
+    host.style.height = '100%';
+    wrapRef.current.appendChild(host);
+
+    loadYouTubeApi().then((YT) => {
+      if (cancelled) return;
+      player = new YT.Player(host, {
+        videoId: ytId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          autoplay: 1,
+          controls: 1,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          start: Math.floor(startPositionSeconds),
+        },
+        events: {
+          onReady: (e: any) => {
+            playerRef.current = e.target;
+            if (startPositionSeconds > 0) e.target.seekTo(startPositionSeconds, true);
+            e.target.playVideo();
+          },
+        },
+      });
+
+      interval = window.setInterval(() => {
+        try {
+          const t = playerRef.current?.getCurrentTime?.();
+          if (typeof t === 'number' && t > 0) {
+            lastPosRef.current = t;
+            report();
+          }
+        } catch {
+          /* player not ready */
+        }
+      }, SAVE_INTERVAL_MS);
+    });
+
+    return () => {
+      cancelled = true;
+      if (interval) window.clearInterval(interval);
+      try {
+        const t = playerRef.current?.getCurrentTime?.();
+        if (typeof t === 'number' && t > 0) lastPosRef.current = t;
+      } catch {
+        /* ignore */
+      }
+      report();
+      try {
+        player?.destroy();
+      } catch {
+        /* already torn down */
+      }
+      playerRef.current = null;
+      host.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [film?.id, ytId]);
+
+  // Direct video file: seek on load, poll currentTime, flush on close.
+  useEffect(() => {
+    if (!film || !isFile) return;
+    const v = videoRef.current;
+    if (!v) return;
+    lastPosRef.current = 0;
+
+    const onLoaded = () => {
+      if (startPositionSeconds > 0) v.currentTime = startPositionSeconds;
+    };
+    const onTime = () => {
+      lastPosRef.current = v.currentTime;
+    };
+    v.addEventListener('loadedmetadata', onLoaded);
+    v.addEventListener('timeupdate', onTime);
+    const interval = window.setInterval(report, SAVE_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(interval);
+      report();
+      v.removeEventListener('loadedmetadata', onLoaded);
+      v.removeEventListener('timeupdate', onTime);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [film?.id, isFile, startPositionSeconds]);
 
   return (
     <AnimatePresence>
@@ -40,17 +166,11 @@ export default function FilmPlayer({ film, onClose }: { film: GetFilmDto | null;
           </button>
 
           <div className="h-full w-full max-w-[100vw]">
-            {embed ? (
-              <iframe
-                src={embed}
-                title={film.title}
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-              />
+            {ytId ? (
+              <div ref={wrapRef} className="h-full w-full [&_iframe]:h-full [&_iframe]:w-full" />
             ) : isFile ? (
               // eslint-disable-next-line jsx-a11y/media-has-caption
-              <video src={url!} autoPlay controls className="h-full w-full bg-black" />
+              <video ref={videoRef} src={url!} autoPlay controls className="h-full w-full bg-black" />
             ) : (
               <div className="flex h-full w-full items-center justify-center">
                 <p className="font-mono text-xs uppercase tracking-widest text-white/40">

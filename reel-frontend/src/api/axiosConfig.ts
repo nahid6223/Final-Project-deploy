@@ -4,6 +4,14 @@ import { getToken } from './tokenStorage';
 import { authActions } from '@/store/authStore';
 import { toast } from '@/store/uiStore';
 
+// Opt a request out of the global error UX (no toast, no 401 redirect). Used by
+// silent background calls like periodic playback-position saves.
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    silent?: boolean;
+  }
+}
+
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:7048/api';
 
 export const api: AxiosInstance = axios.create({
@@ -43,6 +51,9 @@ export function extractApiError(error: unknown): ApiError {
 api.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
+    // Silent requests handle their own outcome — never toast or bounce them.
+    if (error.config?.silent) return Promise.reject(error);
+
     const status = error.response?.status;
     // Auth endpoints (login, confirm, reset, …) own their own error UX — a 401
     // there means "bad credentials", not "session expired", so don't bounce/logout.

@@ -28,6 +28,12 @@ namespace Movie.Persistence.Configurations
                 .HasForeignKey(w => w.EpisodeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Property(w => w.WatchCount)
+                .HasDefaultValue(1);
+
+            builder.Property(w => w.PositionSeconds)
+                .HasDefaultValue(0);
+
             builder.HasIndex(w => new { w.UserId, w.FilmId })
                 .IsUnique()
                 .HasFilter("[FilmId] IS NOT NULL");

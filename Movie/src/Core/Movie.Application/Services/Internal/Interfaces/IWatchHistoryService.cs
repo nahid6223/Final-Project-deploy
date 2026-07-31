@@ -15,5 +15,11 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId);
         Task<WatchSummaryDto> GetWatchSummaryAsync(Guid userId);
         Task<List<ContinueWatchingDto>> GetContinueWatchingAsync(Guid userId, int take = 20);
+
+        /// <summary>Silently save playback position (PositionSeconds only; never IsCompleted/WatchCount).</summary>
+        Task SaveProgressAsync(Guid userId, SaveProgressDto dto);
+
+        /// <summary>Un-mark watched: IsCompleted=false + WatchCount=0, keeping the row and PositionSeconds.</summary>
+        Task UnwatchAsync(Guid userId, UnwatchDto dto);
     }
 }

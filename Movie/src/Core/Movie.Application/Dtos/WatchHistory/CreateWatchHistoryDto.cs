@@ -10,6 +10,7 @@ namespace Movie.Application.Dtos.WatchHistory
          Guid? FilmId,
          Guid? EpisodeId,
          int ProgressMinutes,
-         bool IsCompleted
+         bool IsCompleted,
+         int WatchCount = 1
      );
 }

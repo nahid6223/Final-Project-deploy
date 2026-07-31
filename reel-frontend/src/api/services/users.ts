@@ -1,16 +1,57 @@
 import api from '../axiosConfig';
 import type {
   GetProfileDto,
+  PublicProfileDto,
   UpdateProfileDto,
   NotificationPreferences,
   UpdateNotificationPreferencesDto,
+  Guid,
+  WrappedStatsDto,
+  StatsScope,
+  CompletedItemDto,
+  CompletedContentType,
+  CompletedSort,
+  PagedResult,
 } from '@/types/api';
 
 export const usersService = {
   getMe: () => api.get<GetProfileDto>('/Users/me').then((r) => r.data),
+  // Public profile by id (no auth); 404 → rejects.
+  getProfile: (userId: Guid) => api.get<PublicProfileDto>(`/Users/${userId}/profile`).then((r) => r.data),
   updateMe: (dto: UpdateProfileDto) => api.put<GetProfileDto>('/Users/me', dto).then((r) => r.data),
   getNotificationPreferences: () =>
     api.get<NotificationPreferences>('/Users/me/notification-preferences').then((r) => r.data),
   updateNotificationPreferences: (dto: UpdateNotificationPreferencesDto) =>
     api.put<NotificationPreferences>('/Users/me/notification-preferences', dto).then((r) => r.data),
+  // Wrapped-style stats for ANY user (public, no auth) — shown on that user's profile.
+  getUserStats: (userId: Guid, scope: StatsScope, year?: number) =>
+    api
+      .get<WrappedStatsDto>(`/Users/${userId}/stats`, { params: { scope, year } })
+      .then((r) => r.data),
+  // Fully-completed films + series for ANY user (public), scope/filter/sort, paginated.
+  getUserCompleted: (
+    userId: Guid,
+    scope: StatsScope,
+    opts: {
+      year?: number;
+      page?: number;
+      pageSize?: number;
+      contentType?: CompletedContentType;
+      sortBy?: CompletedSort;
+      ratingFilter?: number;
+    } = {},
+  ) =>
+    api
+      .get<PagedResult<CompletedItemDto>>(`/Users/${userId}/completed`, {
+        params: {
+          scope,
+          year: opts.year,
+          page: opts.page ?? 1,
+          pageSize: opts.pageSize ?? 20,
+          contentType: opts.contentType,
+          sortBy: opts.sortBy,
+          ratingFilter: opts.ratingFilter,
+        },
+      })
+      .then((r) => r.data),
 };

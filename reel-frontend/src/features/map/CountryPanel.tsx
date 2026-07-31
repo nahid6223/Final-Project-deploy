@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PosterCard, FilterPill } from '@/components/ui';
 import EmptyState from '@/components/common/EmptyState';
-import FilmModal from '@/features/home/FilmModal';
-import { toast } from '@/store/uiStore';
+import { useContentModal } from '@/components/content/ContentModalContext';
 import { posterUrl } from '@/utils/tmdb';
 import { canonName } from './worldGeo';
 import { type CatalogItem } from './hooks';
@@ -27,14 +26,15 @@ export default function CountryPanel({
   onClose: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [selectedFilm, setSelectedFilm] = useState<GetFilmDto | null>(null);
+  const modal = useContentModal();
 
-  // Films open the shared FilmModal (from already-loaded data); series aren't
-  // browsable yet, matching the Discover Series tab.
+  // Both films and series open the shared content modal. Films use the already-
+  // loaded DTO when present; series (id only here) resolve by id in the modal.
   const openItem = (item: CatalogItem) => {
-    if (item.type !== 'Film') return toast.info('Series details are coming soon.');
+    if (item.type === 'Series') return modal.openSeriesById(item.id);
     const film = filmsById.get(item.id);
-    if (film) setSelectedFilm(film);
+    if (film) modal.openFilm(film);
+    else modal.openFilmById(item.id);
   };
 
   const items: CatalogItem[] = useMemo(
@@ -166,8 +166,6 @@ export default function CountryPanel({
         </>
       )}
       </AnimatePresence>
-
-      <FilmModal film={selectedFilm} onClose={() => setSelectedFilm(null)} />
     </>
   );
 }

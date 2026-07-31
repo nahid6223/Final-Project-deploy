@@ -2,12 +2,9 @@ import { useState } from 'react';
 import Hero from './Hero';
 import Shelf from './Shelf';
 import ContinueWatchingShelf from './ContinueWatchingShelf';
-import FilmModal from './FilmModal';
-import FilmPlayer from './FilmPlayer';
 import { useMixedShelf, type MixedShelfItem } from './hooks';
-import type { GetFilmDto } from '@/types/api';
+import { useContentModal } from '@/components/content/ContentModalContext';
 import { posterUrl } from '@/utils/tmdb';
-import { toast } from '@/store/uiStore';
 
 /** Small "Series" tag shown on series cards so mixed rows stay distinguishable. */
 const SeriesBadge = () => (
@@ -24,8 +21,7 @@ export default function HomePage() {
   const topRated = useMixedShelf('imdb');
   const newest = useMixedShelf('newest');
 
-  const [selected, setSelected] = useState<GetFilmDto | null>(null);
-  const [playing, setPlaying] = useState<GetFilmDto | null>(null);
+  const modal = useContentModal();
 
   // Feature a RANDOM film from the trending shelf (the hero is film-only — it plays a
   // trailer/video), fresh on each visit. Seed fixed once per mount so the hero is stable
@@ -38,14 +34,6 @@ export default function HomePage() {
     ? trendingFilms[Math.floor(seed * trendingFilms.length)]
     : undefined;
 
-  // Hero "Play" starts the actual film via its VideoUrl; the trailer is only the
-  // background/More-Info preview. Gracefully toast when a film has no stream.
-  const playFilm = (film: GetFilmDto) => {
-    if (!film.videoUrl) return toast.info('This film isn’t available to stream yet.');
-    setSelected(null); // close the detail modal if Play was pressed from there
-    setPlaying(film);
-  };
-
   const mixedCard = (m: MixedShelfItem) => ({
     key: m.id,
     title: m.title,
@@ -55,15 +43,15 @@ export default function HomePage() {
     badge: m.kind === 'series' ? <SeriesBadge /> : undefined,
   });
 
-  // films open the detail modal; series aren't browsable yet (no detail view)
+  // both films and series open the shared detail modal
   const openItem = (m: MixedShelfItem) => {
-    if (m.kind === 'series') return toast.info('Series details are coming soon.');
-    if (m.film) setSelected(m.film);
+    if (m.kind === 'series' && m.series) return modal.openSeries(m.series);
+    if (m.film) modal.openFilm(m.film);
   };
 
   return (
     <div>
-      <Hero film={featured} isLoading={trending.isLoading} onPlay={playFilm} onMoreInfo={setSelected} />
+      <Hero film={featured} isLoading={trending.isLoading} onPlay={modal.play} onMoreInfo={modal.openFilm} />
 
       <div className="mx-auto max-w-6xl space-y-14 px-6 pb-10">
         <ContinueWatchingShelf />
@@ -73,9 +61,6 @@ export default function HomePage() {
         <Shelf title="Top Rated" eyebrow="Recommended for you" query={topRated} toCard={mixedCard} onSelect={openItem} />
         <Shelf title="New Releases" eyebrow="Fresh on REEL" query={newest} toCard={mixedCard} onSelect={openItem} />
       </div>
-
-      <FilmModal film={selected} onClose={() => setSelected(null)} onPlay={playFilm} />
-      <FilmPlayer film={playing} onClose={() => setPlaying(null)} />
     </div>
   );
 }

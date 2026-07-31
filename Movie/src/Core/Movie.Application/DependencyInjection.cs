@@ -44,6 +44,7 @@ namespace Movie.Application
             services.AddScoped<IActorService, ActorService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<IWatchlistService, WatchlistService>();
+            services.AddScoped<IStatisticsService, StatisticsService>();
 
             return services;
         }

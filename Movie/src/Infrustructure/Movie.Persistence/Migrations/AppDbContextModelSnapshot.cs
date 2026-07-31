@@ -309,6 +309,9 @@ namespace Movie.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BackdropUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("CountryId")
                         .HasColumnType("uniqueidentifier");
 
@@ -326,6 +329,9 @@ namespace Movie.Persistence.Migrations
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PosterUrl")
                         .HasColumnType("nvarchar(max)");
@@ -355,12 +361,6 @@ namespace Movie.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CountryId");
-
-                    b.Property<string>("LogoUrl")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BackdropUrl")
-                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable("Films");
                 });
@@ -529,6 +529,9 @@ namespace Movie.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BackdropUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("CountryId")
                         .HasColumnType("uniqueidentifier");
 
@@ -569,9 +572,6 @@ namespace Movie.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CountryId");
-
-                    b.Property<string>("BackdropUrl")
-                        .HasColumnType("nvarchar(max)");
 
                     b.ToTable("Series");
                 });
@@ -680,6 +680,11 @@ namespace Movie.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int>("PositionSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<int>("ProgressMinutes")
                         .HasColumnType("int");
 
@@ -688,6 +693,11 @@ namespace Movie.Persistence.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("WatchCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<DateTime>("WatchedAt")
                         .HasColumnType("datetime2");

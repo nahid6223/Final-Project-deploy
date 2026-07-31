@@ -17,6 +17,7 @@ namespace Movie.Application.Dtos.WatchHistory
         int ProgressMinutes,
         int DurationMinutes,
         double ProgressPercentage,
+        int PositionSeconds,   // saxlanmış oxutma mövqeyi (davam etdirmək üçün)
         DateTime WatchedAt
     );
 }

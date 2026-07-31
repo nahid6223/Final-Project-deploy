@@ -22,5 +22,10 @@ namespace Movie.Domain.Models.Content
         public DateTime WatchedAt { get; set; }
         public int ProgressMinutes { get; set; }
         public bool IsCompleted { get; set; }
+        public int WatchCount { get; set; } = 1;
+
+        // Silent playback position (seconds) — tracked while playing, independent of
+        // the manual "Watched"/IsCompleted system. Drives Home "Continue Watching".
+        public int PositionSeconds { get; set; } = 0;
     }
 }

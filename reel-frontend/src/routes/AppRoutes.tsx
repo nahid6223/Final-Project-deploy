@@ -14,6 +14,8 @@ import DuelPage from '@/features/duel/DuelPage';
 import DiscoverPage from '@/features/discover/DiscoverPage';
 import GroupsPage from '@/features/groups/GroupsPage';
 import GroupDetailPage from '@/features/groups/GroupDetailPage';
+import ProfilePage from '@/features/profile/ProfilePage';
+import ActorDetailPage from '@/features/actor/ActorDetailPage';
 import { paths } from './paths';
 
 const Showcase = lazy(() => import('@/pages/Showcase'));
@@ -35,20 +37,19 @@ export default function AppRoutes() {
         {/* public */}
         <Route index element={<HomePage />} />
         <Route path={paths.discover} element={<DiscoverPage />} />
+        <Route path={paths.user()} element={<ProfilePage />} />
         <Route path={paths.pricing} element={<Placeholder title="Pricing" description="Three-tier plans (frontend-only)." />} />
-        <Route path={paths.actor()} element={<Placeholder title="Actor" eyebrow="Detail" />} />
+        <Route path={paths.actor()} element={<ActorDetailPage />} />
 
         {/* protected */}
         <Route element={<ProtectedRoute />}>
           <Route path={paths.map} element={<MapPage />} />
           <Route path={paths.duel} element={<DuelPage />} />
-          <Route path={paths.statistics} element={<Placeholder title="Statistics" />} />
-          <Route path={paths.search} element={<Placeholder title="Search" />} />
           <Route path={paths.groups} element={<GroupsPage />} />
           <Route path={paths.group()} element={<GroupDetailPage />} />
           <Route path={paths.streak} element={<Placeholder title="Streak" />} />
           <Route path={paths.store} element={<Placeholder title="Store" />} />
-          <Route path={paths.profile} element={<Placeholder title="Profile" />} />
+          <Route path={paths.profile} element={<ProfilePage />} />
           <Route path={paths.reviews} element={<Placeholder title="Reviews" />} />
           <Route path={paths.watchlist} element={<Placeholder title="Watchlist" />} />
           <Route path={paths.notifications} element={<Placeholder title="Notifications" />} />

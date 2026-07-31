@@ -1,35 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { youTubeId, isDirectVideoFile } from '@/utils/video';
-
-declare global {
-  interface Window {
-    YT?: any;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-/** Load the YouTube IFrame Player API once and resolve when `window.YT` is ready. */
-let apiPromise: Promise<any> | null = null;
-function loadYouTubeApi(): Promise<any> {
-  if (typeof window === 'undefined') return Promise.reject(new Error('no window'));
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (apiPromise) return apiPromise;
-  apiPromise = new Promise((resolve) => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      resolve(window.YT);
-    };
-    if (!document.querySelector('script[data-yt-iframe-api]')) {
-      const s = document.createElement('script');
-      s.src = 'https://www.youtube.com/iframe_api';
-      s.async = true;
-      s.dataset.ytIframeApi = 'true';
-      document.head.appendChild(s);
-    }
-  });
-  return apiPromise;
-}
+import { loadYouTubeApi } from '@/utils/youtubeApi';
 
 /**
  * Muted, auto-playing, looping trailer as the hero background. Trailers are

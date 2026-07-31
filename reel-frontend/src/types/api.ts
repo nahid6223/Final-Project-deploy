@@ -85,6 +85,17 @@ export interface UpdateProfileDto {
   profilePictureUrl?: string | null;
   bio?: string | null;
 }
+/** GET /Users/{userId}/profile — public-safe profile (no email). */
+export interface PublicProfileDto {
+  id: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  bio?: string | null;
+  joinedAt: IsoDate;
+  totalFilmsWatched: number;
+  currentStreak: number;
+  points: number;
+}
 export interface NotificationPreferences {
   notifyStreakReminder: boolean;
   notifyStreakLost: boolean;
@@ -372,7 +383,19 @@ export interface ContinueWatchingDto {
   progressMinutes: number;
   durationMinutes: number;
   progressPercentage: number;
+  positionSeconds: number;
   watchedAt: IsoDate;
+}
+/** IDOR-safe: NO userId — derived server-side from the JWT. */
+export interface SaveProgressDto {
+  filmId?: Guid | null;
+  episodeId?: Guid | null;
+  positionSeconds: number;
+}
+/** IDOR-safe: un-mark watched (keeps the row + PositionSeconds). */
+export interface UnwatchDto {
+  filmId?: Guid | null;
+  episodeId?: Guid | null;
 }
 export interface GetWatchHistoryDto {
   id: Guid;
@@ -384,6 +407,7 @@ export interface GetWatchHistoryDto {
   watchedAt: IsoDate;
   progressMinutes: number;
   isCompleted: boolean;
+  watchCount: number;
 }
 export interface WatchSummaryDto {
   totalFilmsWatched: number;
@@ -401,7 +425,73 @@ export interface CreateWatchHistoryDto {
   episodeId?: Guid | null;
   progressMinutes: number;
   isCompleted: boolean;
+  /** How many times watched; replaces the stored count (does not accumulate). */
+  watchCount?: number;
 }
+
+/* --------------------------- Statistics (Wrapped) --------------------------- */
+export type StatsScope = 'year' | 'lifetime';
+
+export interface GenreBreakdownItemDto {
+  categoryName: string;
+  count: number;
+  percentage: number;
+}
+export interface TopActorDto {
+  actorId: Guid;
+  fullName: string;
+  photoUrl?: string | null;
+  appearanceCount: number;
+}
+export interface MostWatchedCountryDto {
+  countryName: string;
+  count: number;
+}
+export interface RatingStyleDto {
+  userAverageRating?: number | null;
+}
+/** GET /Users/me/stats — scope-aware "Wrapped" style aggregates (userId from JWT). */
+export interface WrappedStatsDto {
+  scope: StatsScope;
+  year?: number | null;
+  totalFilmsWatched: number;
+  totalSeriesCompleted: number;
+  totalEpisodesWatched: number;
+  totalWatchTimeMinutes: number;
+  genreBreakdown: GenreBreakdownItemDto[];
+  topActor?: TopActorDto | null;
+  mostWatchedCountry?: MostWatchedCountryDto | null;
+  ratingStyle?: RatingStyleDto | null;
+  longestStreak: number;
+  pointsEarnedInPeriod: number;
+}
+/** GET /Users/me/in-progress-series — series with ≥1 episode watched but not all. */
+export interface InProgressSeriesDto {
+  seriesId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  currentSeasonNumber?: number | null;
+  currentEpisodeNumber?: number | null;
+  currentEpisodeTitle?: string | null;
+  episodesWatched: number;
+  totalEpisodes: number;
+  nextEpisodeId?: Guid | null;
+  nextSeasonNumber?: number | null;
+  nextEpisodeNumber?: number | null;
+  nextEpisodeTitle?: string | null;
+}
+/** GET /Users/me/completed — a fully-completed film or series (paginated, scope-filtered). */
+export interface CompletedItemDto {
+  contentType: 'Film' | 'Series';
+  contentId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  completedAt: IsoDate;
+  imdbRating?: number | null;
+  userRating?: number | null;
+}
+export type CompletedContentType = 'Film' | 'Series';
+export type CompletedSort = 'recent' | 'title' | 'imdb' | 'userRating';
 
 /* --------------------------- Store / Inventory --------------------------- */
 export interface GetStoreItemDto {

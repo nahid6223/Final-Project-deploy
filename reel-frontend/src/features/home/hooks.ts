@@ -81,12 +81,12 @@ export function useMixedShelf(sortBy: FilmSort, pageSize = SHELF_SIZE) {
   };
 }
 
-/** Continue-watching row — only for signed-in users (needs the JWT userId). */
+/** Continue-watching row — position-based (PositionSeconds>0, not completed), JWT userId. */
 export function useContinueWatching(take = 12) {
   const userId = useCurrentUserId();
   return useQuery({
     queryKey: ['continue-watching', userId, take],
-    queryFn: () => watchHistoryService.continueWatching(userId!, take),
+    queryFn: () => watchHistoryService.continueWatchingMe(take),
     enabled: !!userId,
     staleTime: 60_000,
   });

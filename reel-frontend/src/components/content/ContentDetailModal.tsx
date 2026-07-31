@@ -1,0 +1,401 @@
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import Modal from '@/components/ui/Modal';
+import { ShinyButton } from '@/components/ui';
+import Avatar from '@/components/common/Avatar';
+import { filmsService, seriesService, actorsService } from '@/api/services';
+import { useCurrentUserId } from '@/hooks/useCurrentUserId';
+import { useContentModal } from './ContentModalContext';
+import { paths } from '@/routes/paths';
+import { posterUrl, year, runtime } from '@/utils/tmdb';
+import { youTubeEmbed } from '@/utils/video';
+import { cn } from '@/utils/cn';
+import { toast } from '@/store/uiStore';
+import type { GetFilmDto, GetSeriesDto, Guid } from '@/types/api';
+import {
+  useWatchHistory,
+  findWatchRow,
+  useRecordWatch,
+  useUnwatch,
+  useFilmWatchlist,
+  useSeriesWatchlist,
+  useToggleFilmWatchlist,
+  useToggleSeriesWatchlist,
+} from './hooks';
+import WatchCountDropdown from './WatchCountDropdown';
+
+export type ContentTarget =
+  | { kind: 'film'; film?: GetFilmDto; id?: Guid }
+  | { kind: 'series'; series?: GetSeriesDto; id?: Guid };
+
+/** Secondary glass action button (Watched / Watchlist) with an active state. */
+function ActionButton({
+  active,
+  onClick,
+  icon,
+  children,
+  disabled,
+}: {
+  active?: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  children: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        'inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors',
+        active
+          ? 'border-reel-red/60 bg-reel-red/15 text-white shadow-glow-sm'
+          : 'border-white/15 bg-white/[0.04] text-white/85 hover:border-white/30 hover:text-white',
+        disabled && 'cursor-not-allowed opacity-50',
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+const CheckIcon = ({ filled }: { filled?: boolean }) =>
+  filled ? (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z" /></svg>
+  ) : (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6 9 17l-5-5" /></svg>
+  );
+
+const PlusIcon = ({ added }: { added?: boolean }) =>
+  added ? (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
+  ) : (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+  );
+
+/** Poster/trailer hero + meta shared by both film and series views. */
+function DetailBody({
+  title,
+  trailerUrl,
+  poster,
+  releaseDate,
+  durationMinutes,
+  rating,
+  countryName,
+  categoryNames,
+  description,
+  seasonsLine,
+  actions,
+  cast,
+}: {
+  title: string;
+  trailerUrl?: string | null;
+  poster?: string | null;
+  releaseDate?: string;
+  durationMinutes?: number;
+  rating?: number | null;
+  countryName?: string;
+  categoryNames?: string[];
+  description?: string | null;
+  seasonsLine?: string;
+  actions: ReactNode;
+  cast?: ReactNode;
+}) {
+  const embed = youTubeEmbed(trailerUrl, { autoplay: true });
+  return (
+    <div className="space-y-4">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-noir-300">
+        {embed ? (
+          <iframe
+            src={embed}
+            title={`${title} trailer`}
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            {poster ? (
+              <img src={posterUrl(poster, 'w780')} alt={title} className="h-full w-full object-cover opacity-70" />
+            ) : null}
+            <span className="absolute font-mono text-xs uppercase tracking-widest text-white/40">Trailer unavailable</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/60">
+        {releaseDate && year(releaseDate) && <span>{year(releaseDate)}</span>}
+        {seasonsLine && <span>· {seasonsLine}</span>}
+        {typeof durationMinutes === 'number' && runtime(durationMinutes) && <span>· {runtime(durationMinutes)}</span>}
+        {typeof rating === 'number' && rating > 0 && (
+          <span className="inline-flex items-center gap-1">· <span className="text-reel-red">★</span> {rating.toFixed(1)}</span>
+        )}
+        {countryName && <span>· {countryName}</span>}
+      </div>
+
+      {categoryNames && categoryNames.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {categoryNames.map((c) => (
+            <span key={c} className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-xs text-white/60">{c}</span>
+          ))}
+        </div>
+      )}
+
+      {description && <p className="text-sm leading-relaxed text-white/70">{description}</p>}
+
+      {actions}
+
+      {cast}
+    </div>
+  );
+}
+
+/** Cast list for a film/series — actor photo + name + character, up to 10 then a
+ *  "Show more" toggle. Clicking a member opens their actor detail page. */
+function CastSection({ kind, id }: { kind: 'film' | 'series'; id: Guid }) {
+  const navigate = useNavigate();
+  const modal = useContentModal();
+  const [expanded, setExpanded] = useState(false);
+
+  const { data } = useQuery({
+    queryKey: ['cast', kind, id],
+    queryFn: () => (kind === 'film' ? actorsService.filmCast(id) : actorsService.seriesCast(id)),
+    staleTime: 5 * 60_000,
+  });
+
+  const cast = [...(data ?? [])].sort((a, b) => a.order - b.order);
+  if (cast.length === 0) return null;
+
+  const shown = expanded ? cast : cast.slice(0, 10);
+
+  const openActor = (actorId: Guid) => {
+    modal.close(); // close the modal so we land cleanly on the actor page
+    navigate(paths.actor(actorId));
+  };
+
+  return (
+    <div className="border-t border-white/5 pt-4">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/40">Cast</h3>
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {shown.map((c) => (
+          <button
+            key={c.actorId}
+            type="button"
+            onClick={() => openActor(c.actorId)}
+            className="flex items-center gap-3 rounded-lg p-1.5 text-left transition-colors hover:bg-white/5"
+          >
+            <Avatar name={c.actorName} src={c.photoUrl} size="md" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-white/90">{c.actorName}</span>
+              {c.characterName && <span className="block truncate text-xs text-white/45">as {c.characterName}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {cast.length > 10 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          className="mt-2 text-xs font-medium text-reel-red transition-colors hover:text-reel-red-soft"
+        >
+          {expanded ? 'Show less' : `Show all ${cast.length}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) => void }) {
+  const userId = useCurrentUserId();
+  const history = useWatchHistory();
+  const record = useRecordWatch();
+  const unwatch = useUnwatch();
+  const filmWl = useFilmWatchlist();
+  const toggleWl = useToggleFilmWatchlist();
+
+  const row = findWatchRow(history.data, { filmId: film.id });
+  const watched = !!row?.isCompleted;
+  const savedCount = row?.watchCount ?? 1;
+  const inWatchlist = !!filmWl.data?.some((w) => w.filmId === film.id);
+  const watchPending = record.isPending || unwatch.isPending;
+
+  const requireAuth = () => {
+    if (!userId) {
+      toast.info('Sign in to track your watches.');
+      return false;
+    }
+    return true;
+  };
+
+  // Toggle: mark watched when not, un-mark when already watched.
+  const toggleWatched = () => {
+    if (!requireAuth()) return;
+    if (watched) {
+      unwatch.mutate(
+        { filmId: film.id },
+        { onSuccess: () => toast.success(`Removed “${film.title}” from watched.`) },
+      );
+    } else {
+      record.mutate(
+        { filmId: film.id, durationMinutes: film.durationMinutes, watchCount: 1 },
+        { onSuccess: () => toast.success(`Marked “${film.title}” as watched.`) },
+      );
+    }
+  };
+
+  const setCount = (n: number) => {
+    if (!requireAuth()) return;
+    record.mutate({ filmId: film.id, durationMinutes: film.durationMinutes, watchCount: n });
+  };
+
+  const toggleWatchlist = () => {
+    if (!requireAuth()) return;
+    toggleWl.mutate(
+      { filmId: film.id, inList: inWatchlist },
+      { onSuccess: () => toast.success(inWatchlist ? 'Removed from watchlist.' : 'Added to watchlist.') },
+    );
+  };
+
+  const rating = film.imdbRating ?? film.reelRating;
+
+  return (
+    <DetailBody
+      title={film.title}
+      trailerUrl={film.trailerUrl}
+      poster={film.posterUrl}
+      releaseDate={film.releaseDate}
+      durationMinutes={film.durationMinutes}
+      rating={rating}
+      countryName={film.countryName}
+      categoryNames={film.categoryNames}
+      description={film.description}
+      actions={
+        <div className="space-y-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <ShinyButton
+              onClick={() => onPlay(film)}
+              leftIcon={<svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path d="M8 5v14l11-7z" /></svg>}
+            >
+              Play
+            </ShinyButton>
+
+            <ActionButton active={watched} onClick={toggleWatched} disabled={watchPending} icon={<CheckIcon filled={watched} />}>
+              {watched ? 'Watched' : 'Mark watched'}
+            </ActionButton>
+
+            {/* Hide watchlist once watched — no need to watchlist something already seen. */}
+            {!watched && (
+              <ActionButton active={inWatchlist} onClick={toggleWatchlist} disabled={toggleWl.isPending} icon={<PlusIcon added={inWatchlist} />}>
+                {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
+              </ActionButton>
+            )}
+          </div>
+
+          {/* WatchCount selector — only after the film is marked watched */}
+          {watched && (
+            <WatchCountDropdown value={savedCount} onChange={setCount} disabled={record.isPending} />
+          )}
+        </div>
+      }
+      cast={<CastSection kind="film" id={film.id} />}
+    />
+  );
+}
+
+function SeriesView({ series }: { series: GetSeriesDto }) {
+  const userId = useCurrentUserId();
+  const seriesWl = useSeriesWatchlist();
+  const toggleWl = useToggleSeriesWatchlist();
+  const inWatchlist = !!seriesWl.data?.some((w) => w.seriesId === series.id);
+
+  const toggleWatchlist = () => {
+    if (!userId) {
+      toast.info('Sign in to track your watches.');
+      return;
+    }
+    toggleWl.mutate(
+      { seriesId: series.id, inList: inWatchlist },
+      { onSuccess: () => toast.success(inWatchlist ? 'Removed from watchlist.' : 'Added to watchlist.') },
+    );
+  };
+
+  const rating = series.imdbRating ?? series.reelRating;
+  const seasonsLine = `${series.seasonsCount} season${series.seasonsCount === 1 ? '' : 's'}`;
+
+  return (
+    <DetailBody
+      title={series.title}
+      trailerUrl={series.trailerUrl}
+      poster={series.posterUrl}
+      releaseDate={series.releaseDate}
+      rating={rating}
+      countryName={series.countryName}
+      categoryNames={series.categoryNames}
+      description={series.description}
+      seasonsLine={seasonsLine}
+      actions={
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <ActionButton active={inWatchlist} onClick={toggleWatchlist} disabled={toggleWl.isPending} icon={<PlusIcon added={inWatchlist} />}>
+            {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
+          </ActionButton>
+          <span className="text-xs text-white/40">Per-episode tracking is coming soon.</span>
+        </div>
+      }
+      cast={<CastSection kind="series" id={series.id} />}
+    />
+  );
+}
+
+/**
+ * The app-wide film/series detail modal. Opened from any poster card via the
+ * ContentModal context. Films get Play + Watched + Watchlist + WatchCount; series
+ * get details + Watchlist (the backend can't mark a whole series watched).
+ */
+export default function ContentDetailModal({
+  target,
+  onClose,
+  onPlay,
+}: {
+  target: ContentTarget | null;
+  onClose: () => void;
+  onPlay: (film: GetFilmDto) => void;
+}) {
+  const isFilm = target?.kind === 'film';
+  const isSeries = target?.kind === 'series';
+
+  const filmId = isFilm ? target.film?.id ?? target.id : undefined;
+  const seriesId = isSeries ? target.series?.id ?? target.id : undefined;
+
+  const filmQuery = useQuery({
+    queryKey: ['film', filmId],
+    queryFn: () => filmsService.get(filmId!),
+    enabled: isFilm && !target.film && !!filmId,
+  });
+  const seriesQuery = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: () => seriesService.get(seriesId!),
+    enabled: isSeries && !target.series && !!seriesId,
+  });
+
+  const film = isFilm ? target.film ?? filmQuery.data : undefined;
+  const series = isSeries ? target.series ?? seriesQuery.data : undefined;
+  const loading = (isFilm && !film) || (isSeries && !series);
+  const title = film?.title ?? series?.title;
+
+  return (
+    <Modal open={!!target} onClose={onClose} size="lg" title={title}>
+      {loading ? (
+        <div className="flex h-64 items-center justify-center">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-reel-red shadow-glow-sm" />
+        </div>
+      ) : film ? (
+        <FilmView film={film} onPlay={onPlay} />
+      ) : series ? (
+        <SeriesView series={series} />
+      ) : null}
+    </Modal>
+  );
+}

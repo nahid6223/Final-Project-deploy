@@ -10,6 +10,10 @@ namespace Movie.Application.Services.Internal.Interfaces
     public interface IUserProfileService
     {
         Task<GetProfileDto> GetProfileAsync(Guid userId);
+
+        /// <summary>Public-safe profile by id, or null if the user doesn't exist (→ 404).</summary>
+        Task<PublicProfileDto?> GetPublicProfileAsync(Guid userId);
+
         Task UpdateProfileAsync(Guid userId, UpdateProfileDto dto);
         Task<GetNotificationPreferencesDto> GetNotificationPreferencesAsync(Guid userId);
         Task UpdateNotificationPreferencesAsync(Guid userId, UpdateNotificationPreferencesDto dto);
