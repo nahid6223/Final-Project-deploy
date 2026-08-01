@@ -15,11 +15,13 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly IDuelRepository _duelRepository;
         private readonly IDuelVoteRepository _duelVoteRepository;
+        private readonly IFilmRepository _filmRepository;
 
-        public DuelService(IDuelRepository duelRepository, IDuelVoteRepository duelVoteRepository)
+        public DuelService(IDuelRepository duelRepository, IDuelVoteRepository duelVoteRepository, IFilmRepository filmRepository)
         {
             _duelRepository = duelRepository;
             _duelVoteRepository = duelVoteRepository;
+            _filmRepository = filmRepository;
         }
 
         public async Task<List<GetDuelDto>> GetByTournamentAsync(Guid tournamentId)
@@ -97,6 +99,98 @@ namespace Movie.Application.Services.Internal.Implementations
             await _duelVoteRepository.AddAsync(vote);
             await _duelVoteRepository.SaveChangesAsync();
         }
+
+        public async Task<List<Guid>> GetMyVotedDuelIdsAsync(Guid userId, Guid tournamentId)
+        {
+            var votes = await _duelVoteRepository.GetAllAsync(
+                predicate: v => v.UserId == userId && v.Duel.TournamentId == tournamentId);
+
+            return votes.Select(v => v.DuelId).Distinct().ToList();
+        }
+
+        public async Task<GetDuelDto> UpdateMatchupAsync(Guid duelId, UpdateDuelMatchupDto dto)
+        {
+            var target = await _duelRepository.GetByIdAsync(
+                duelId,
+                include: q => q.Include(d => d.Votes),
+                enableTracking: true);
+
+            if (target == null)
+                throw new KeyNotFoundException("Duel tapılmadı.");
+
+            EnsureMatchupEditable(target);
+
+            var originalA = target.FilmAId;
+            var originalB = target.FilmBId;
+            var newAId = dto.FilmAId ?? originalA;
+            var newBId = dto.FilmBId ?? originalB;
+
+            if (newAId == newBId)
+                throw new InvalidOperationException("Bir film özü ilə qarşılaşa bilməz.");
+
+            // Nothing actually changed.
+            if (newAId == originalA && newBId == originalB)
+                return MapToDto((await ReloadWithFilms(duelId))!);
+
+            // The rest of Round 1 (tracked). If a chosen film is already placed in one of these,
+            // we SWAP positions — the film currently in the target slot moves into the vacated
+            // slot — rather than rejecting it as a duplicate.
+            var otherRound1 = await _duelRepository.GetAllAsync(
+                predicate: d => d.TournamentId == target.TournamentId && d.RoundNumber == 1 && d.Id != duelId,
+                include: q => q.Include(d => d.Votes),
+                enableTracking: true);
+
+            if (newAId != originalA)
+                await PlaceOrSwapAsync(target, isSideA: true, newFilmId: newAId, displacedFilmId: originalA, otherRound1);
+            if (newBId != originalB)
+                await PlaceOrSwapAsync(target, isSideA: false, newFilmId: newBId, displacedFilmId: originalB, otherRound1);
+
+            _duelRepository.Update(target);
+            await _duelRepository.SaveChangesAsync();
+
+            return MapToDto((await ReloadWithFilms(duelId))!);
+        }
+
+        // Set the target's chosen side to `newFilmId`. If that film is already placed in another
+        // Round 1 matchup, swap: move the displaced film (the one currently in the target slot)
+        // into that source slot. Otherwise it's a brand-new film — just validate it exists.
+        private async Task PlaceOrSwapAsync(Duel target, bool isSideA, Guid newFilmId, Guid displacedFilmId, List<Duel> otherRound1)
+        {
+            var source = otherRound1.FirstOrDefault(d => d.FilmAId == newFilmId || d.FilmBId == newFilmId);
+
+            if (source != null)
+            {
+                // Swapping touches the source matchup too — it must also be editable.
+                EnsureMatchupEditable(source);
+
+                if (source.FilmAId == newFilmId) source.FilmAId = displacedFilmId;
+                else source.FilmBId = displacedFilmId;
+
+                _duelRepository.Update(source);
+            }
+            else if (!await _filmRepository.AnyAsync(f => f.Id == newFilmId))
+            {
+                throw new KeyNotFoundException("Seçilən film tapılmadı.");
+            }
+
+            if (isSideA) target.FilmAId = newFilmId;
+            else target.FilmBId = newFilmId;
+        }
+
+        private static void EnsureMatchupEditable(Duel duel)
+        {
+            if (duel.RoundNumber != 1)
+                throw new InvalidOperationException("Yalnız 1-ci raundun cütləşmələri dəyişdirilə bilər.");
+            if (duel.WinnerFilmId != null)
+                throw new InvalidOperationException("Bu duel artıq bitib.");
+            if (duel.Votes != null && duel.Votes.Any())
+                throw new InvalidOperationException("Səsvermə başlayıb — bu cütləşmə artıq dəyişdirilə bilməz.");
+        }
+
+        private Task<Duel?> ReloadWithFilms(Guid duelId) =>
+            _duelRepository.GetByIdAsync(
+                duelId,
+                include: q => q.Include(d => d.FilmA).Include(d => d.FilmB).Include(d => d.Votes));
 
         private static GetDuelDto MapToDto(Duel duel)
         {

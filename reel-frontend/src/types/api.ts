@@ -80,10 +80,12 @@ export interface GetProfileDto {
   tokens: number;
   currentStreak: number;
   longestStreak: number;
+  isPrivate: boolean;
 }
 export interface UpdateProfileDto {
   profilePictureUrl?: string | null;
   bio?: string | null;
+  isPrivate?: boolean;
 }
 /** GET /Users/{userId}/profile — public-safe profile (no email). */
 export interface PublicProfileDto {
@@ -95,6 +97,7 @@ export interface PublicProfileDto {
   totalFilmsWatched: number;
   currentStreak: number;
   points: number;
+  isPrivate: boolean;
 }
 export interface NotificationPreferences {
   notifyStreakReminder: boolean;
@@ -107,6 +110,17 @@ export interface NotificationPreferences {
 }
 /** PUT accepts partial (all fields nullable server-side). */
 export type UpdateNotificationPreferencesDto = Partial<NotificationPreferences>;
+
+/* ----------------------------- Admin: users ----------------------------- */
+export interface AdminUserListItemDto {
+  id: Guid;
+  username: string;
+  email: string;
+  /** Highest role: 'Admin' | 'Moderator' | 'User'. */
+  role: string;
+  /** true = deactivated. */
+  isDeleted: boolean;
+}
 
 /* ----------------------------- Films ----------------------------- */
 export interface GetFilmDto {
@@ -355,6 +369,17 @@ export interface CreateTournamentDto {
   startDate: IsoDate;
   endDate: IsoDate;
   totalFilms: number;
+}
+/** Admin "start tournament" — all optional (defaults: 100 films, 24h/round, auto name). */
+export interface StartTournamentDto {
+  name?: string;
+  totalFilms?: number;
+  roundDurationHours?: number;
+}
+/** Admin Round 1 matchup edit — swap either side (null keeps the current film). */
+export interface UpdateDuelMatchupDto {
+  filmAId?: Guid | null;
+  filmBId?: Guid | null;
 }
 export interface CreateDuelDto {
   tournamentId: Guid;

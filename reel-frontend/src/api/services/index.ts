@@ -19,3 +19,4 @@ export { groupsService, groupMembersService, groupPostsService, groupCommentsSer
 export { reactionsService } from './reactions';
 export { notificationsService } from './notifications';
 export { searchService } from './search';
+export { adminUsersService } from './adminUsers';

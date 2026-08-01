@@ -30,10 +30,14 @@ namespace Movie.API.Controllers
             return Ok(profile);
         }
 
-        // Public profile by id (no auth). Returns only public-safe fields; 404 if not found.
+        // Public profile by id (no auth). Returns only public-safe fields; 404 if not found,
+        // 403 if the profile is private and the viewer isn't the owner.
         [HttpGet("{userId}/profile")]
         public async Task<IActionResult> GetPublicProfile(Guid userId)
         {
+            var gate = await PrivacyGateAsync(userId);
+            if (gate != null) return gate;
+
             var profile = await _userProfileService.GetPublicProfileAsync(userId);
             if (profile == null) return NotFound();
             return Ok(profile);
@@ -43,6 +47,9 @@ namespace Movie.API.Controllers
         [HttpGet("{userId}/stats")]
         public async Task<IActionResult> GetUserStats(Guid userId, [FromQuery] string scope = "year", [FromQuery] int? year = null)
         {
+            var gate = await PrivacyGateAsync(userId);
+            if (gate != null) return gate;
+
             var stats = await _statisticsService.GetWrappedStatsAsync(userId, scope, year);
             return Ok(stats);
         }
@@ -59,6 +66,9 @@ namespace Movie.API.Controllers
             [FromQuery] string? sortBy = null,
             [FromQuery] int? ratingFilter = null)
         {
+            var gate = await PrivacyGateAsync(userId);
+            if (gate != null) return gate;
+
             var result = await _statisticsService.GetCompletedAsync(userId, scope, year, page, pageSize, contentType, sortBy, ratingFilter);
             return Ok(result);
         }
@@ -67,6 +77,9 @@ namespace Movie.API.Controllers
         [HttpGet("{userId}/reviews")]
         public async Task<IActionResult> GetUserReviews(Guid userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
         {
+            var gate = await PrivacyGateAsync(userId);
+            if (gate != null) return gate;
+
             var result = await _reviewService.GetByUserAsync(userId, page, pageSize);
             return Ok(result);
         }
@@ -136,6 +149,24 @@ namespace Movie.API.Controllers
                 throw new UnauthorizedAccessException("İstifadəçi müəyyən edilmədi");
 
             return userId;
+        }
+
+        // Viewer id from the JWT if one was sent, else null (these endpoints allow anonymous).
+        private Guid? GetOptionalUserId()
+        {
+            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return Guid.TryParse(claim, out var id) ? id : (Guid?)null;
+        }
+
+        // 403 if the target profile is private and the viewer isn't its owner; otherwise null (allowed).
+        private async Task<IActionResult?> PrivacyGateAsync(Guid targetUserId)
+        {
+            if (GetOptionalUserId() == targetUserId) return null;
+
+            if (await _userProfileService.IsProfilePrivateAsync(targetUserId))
+                return StatusCode(StatusCodes.Status403Forbidden, new { isPrivate = true, message = "Bu profil gizlidir." });
+
+            return null;
         }
     }
 }

@@ -110,6 +110,69 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.AdminUsersController",
+    "Method": "List",
+    "RelativePath": "api/admin/users",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "search",
+        "Type": "System.String",
+        "IsRequired": false
+      },
+      {
+        "Name": "page",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "pageSize",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.AdminUsersController",
+    "Method": "Deactivate",
+    "RelativePath": "api/admin/users/{userId}/deactivate",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.AdminUsersController",
+    "Method": "SetModerator",
+    "RelativePath": "api/admin/users/{userId}/moderator",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.Admin.SetModeratorDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.AuthController",
     "Method": "ConfirmEmailChange",
     "RelativePath": "api/Auth/change-email/confirm",
@@ -514,6 +577,27 @@
   },
   {
     "ContainingType": "Movie.API.Controllers.DuelsController",
+    "Method": "UpdateMatchup",
+    "RelativePath": "api/Duels/{duelId}/matchup",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "duelId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.Duel.UpdateDuelMatchupDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.DuelsController",
     "Method": "GetByTournament",
     "RelativePath": "api/Duels/tournament/{tournamentId}",
     "HttpMethod": "GET",
@@ -532,6 +616,22 @@
     "ContainingType": "Movie.API.Controllers.DuelsController",
     "Method": "GetActiveToday",
     "RelativePath": "api/Duels/tournament/{tournamentId}/active-today",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "tournamentId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.DuelsController",
+    "Method": "GetMyVotes",
+    "RelativePath": "api/Duels/tournament/{tournamentId}/my-votes",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -1772,12 +1872,44 @@
   },
   {
     "ContainingType": "Movie.API.Controllers.TournamentsController",
+    "Method": "Cancel",
+    "RelativePath": "api/Tournaments/{id}/cancel",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.TournamentsController",
     "Method": "GetActive",
     "RelativePath": "api/Tournaments/active",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
     "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.TournamentsController",
+    "Method": "Start",
+    "RelativePath": "api/Tournaments/start",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.Tournament.StartTournamentDto",
+        "IsRequired": false
+      }
+    ],
     "ReturnTypes": []
   },
   {

@@ -46,8 +46,15 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.CreatedAt,
                 stats.TotalFilmsWatched,
                 user.CurrentStreak,
-                user.Points
+                user.Points,
+                user.IsPrivate
             );
+        }
+
+        public async Task<bool> IsProfilePrivateAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            return user != null && !user.IsDeleted && user.IsPrivate;
         }
 
         public async Task UpdateProfileAsync(Guid userId, UpdateProfileDto dto)
@@ -57,6 +64,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             if (dto.ProfilePictureUrl != null) user.ProfilePictureUrl = dto.ProfilePictureUrl;
             if (dto.Bio != null) user.Bio = dto.Bio;
+            if (dto.IsPrivate != null) user.IsPrivate = dto.IsPrivate.Value;
 
             user.UpdatedAt = DateTime.UtcNow;
 
@@ -119,7 +127,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.Points,
                 user.Tokens,
                 user.CurrentStreak,
-                user.LongestStreak
+                user.LongestStreak,
+                user.IsPrivate
             );
         }
     }

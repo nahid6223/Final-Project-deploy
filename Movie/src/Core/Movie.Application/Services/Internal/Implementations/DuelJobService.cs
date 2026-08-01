@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Duel;
@@ -93,14 +94,19 @@ namespace Movie.Application.Services.Internal.Implementations
 
             var newDuels = new List<Duel>();
             var lastDuel = orderedDuels.Last();
-            var duration = lastDuel.EndDate - lastDuel.StartDate;
-            var newStartDate = DateTime.UtcNow;
-            var newEndDate = newStartDate.Add(duration);
+            // Keep the same per-duel voting window as the round that just finished.
+            var window = lastDuel.EndDate - lastDuel.StartDate;
+            var roundStart = DateTime.UtcNow;
 
             for (int i = 0; i < orderedDuels.Count; i += 2)
             {
                 var duelA = orderedDuels[i];
                 var duelB = orderedDuels[i + 1];
+                var position = (i / 2) + 1;
+
+                // Pace the new round exactly like Round 1: release DuelsPerBatch matchups per
+                // window, the rest stay queued (future StartDate) until their turn.
+                var (start, end) = DuelReleaseSchedule.WindowFor(roundStart, position, window);
 
                 newDuels.Add(new Duel
                 {
@@ -108,9 +114,9 @@ namespace Movie.Application.Services.Internal.Implementations
                     FilmAId = duelA.WinnerFilmId!.Value,
                     FilmBId = duelB.WinnerFilmId!.Value,
                     RoundNumber = currentRound + 1,
-                    PositionInRound = (i / 2) + 1,
-                    StartDate = newStartDate,
-                    EndDate = newEndDate
+                    PositionInRound = position,
+                    StartDate = start,
+                    EndDate = end
                 });
             }
 

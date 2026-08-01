@@ -3,8 +3,7 @@ import { motion } from 'framer-motion';
 import DuelVoteCard from './DuelVoteCard';
 import Bracket from './Bracket';
 import WeeklyVoteSection from './WeeklyVoteSection';
-import { useActiveTournament, useTournamentDuels, useActiveDuels, useFilmPosterMap, useVoteDuel } from './hooks';
-import { loadVotedDuels, saveVotedDuels } from './votedStore';
+import { useActiveTournament, useTournamentDuels, useActiveDuels, useFilmPosterMap, useVoteDuel, useMyDuelVotes } from './hooks';
 import { toast } from '@/store/uiStore';
 import { extractApiError } from '@/api/axiosConfig';
 import type { Guid } from '@/types/api';
@@ -18,28 +17,28 @@ export default function DuelPage() {
   const tournament = active.data ?? undefined;
   const tournamentId = tournament?.id;
 
-  const [votedDuels, setVotedDuels] = useState<Set<string>>(() => loadVotedDuels());
-  const persistVoted = (updater: (prev: Set<string>) => Set<string>) =>
-    setVotedDuels((prev) => {
-      const next = updater(prev);
-      saveVotedDuels(next);
-      return next;
-    });
+  // Server-backed, userId-scoped voted set (DB is the source of truth). A small
+  // local overlay gives an instant lock on click before the refetch lands.
+  const serverVoted = useMyDuelVotes(tournamentId);
+  const [optimisticVoted, setOptimisticVoted] = useState<Set<string>>(new Set());
+  const hasVoted = (duelId: string) => serverVoted.has(duelId) || optimisticVoted.has(duelId);
 
   const activeDuels = useActiveDuels(tournamentId);
   const allDuels = useTournamentDuels(tournamentId);
 
   const handleVote = (duelId: Guid, filmId: Guid) => {
-    persistVoted((prev) => new Set(prev).add(duelId)); // optimistic + persisted
+    setOptimisticVoted((prev) => new Set(prev).add(duelId)); // optimistic lock
     voteDuel.mutate(
       { duelId, votedFilmId: filmId },
       {
+        // success → the ['duels'] invalidation refetches the DB voted-set, which
+        // then carries the lock; the optimistic overlay just covers the gap.
         onSuccess: () => toast.success('Vote counted!'),
         onError: (e) => {
           const status = extractApiError(e).status;
           // 400/409 => already voted (keep it locked). transient/network/5xx => allow retry.
           if (status !== 400 && status !== 409) {
-            persistVoted((prev) => {
+            setOptimisticVoted((prev) => {
               const n = new Set(prev);
               n.delete(duelId);
               return n;
@@ -106,7 +105,7 @@ export default function DuelPage() {
                     duel={d}
                     posterMap={posterMap}
                     onVote={handleVote}
-                    voted={votedDuels.has(d.id)}
+                    voted={hasVoted(d.id)}
                     pending={voteDuel.isPending}
                   />
                 ))}

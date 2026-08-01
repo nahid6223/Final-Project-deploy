@@ -40,6 +40,9 @@ namespace Movie.Domain.Models.Identity
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;
 
+        /// <summary>When true, non-owners can't view this profile or its stats/completed/reviews.</summary>
+        public bool IsPrivate { get; set; } = false;
+
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     }
 

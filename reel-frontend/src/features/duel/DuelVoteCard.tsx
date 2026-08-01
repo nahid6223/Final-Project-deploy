@@ -32,7 +32,7 @@ export default function DuelVoteCard({ duel, posterMap, onVote, voted, pending }
         disabled={!canVote}
         onClick={() => canVote && onVote(duel.id, filmId)}
         className={cn(
-          'group/side relative flex flex-1 flex-col items-center gap-3 rounded-xl border p-4 transition-all',
+          'group/side relative flex min-w-0 flex-1 flex-col items-center gap-3 rounded-xl border p-4 transition-all',
           isWinner ? 'border-reel-red/60 bg-reel-red/10 shadow-glow-sm' : 'border-white/10 bg-noir-200/50',
           canVote && 'hover:border-reel-red/50 hover:bg-reel-red/5 cursor-pointer',
           !canVote && 'cursor-default',
@@ -50,7 +50,7 @@ export default function DuelVoteCard({ duel, posterMap, onVote, voted, pending }
             <div className="flex h-full w-full items-center justify-center text-[10px] text-white/25">No art</div>
           )}
         </div>
-        <p className="line-clamp-2 text-center text-sm font-semibold text-white">{title}</p>
+        <p className="w-full truncate text-center text-sm font-semibold text-white" title={title}>{title}</p>
         <div className="text-center">
           <p className={cn('font-display text-2xl font-extrabold', isWinner ? 'text-reel-red-soft' : 'text-white')}>{pct}%</p>
           <p className="text-[11px] text-white/40">{votes} votes</p>

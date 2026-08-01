@@ -16,6 +16,9 @@ import GroupsPage from '@/features/groups/GroupsPage';
 import GroupDetailPage from '@/features/groups/GroupDetailPage';
 import ProfilePage from '@/features/profile/ProfilePage';
 import WatchlistPage from '@/features/watchlist/WatchlistPage';
+import SettingsPage from '@/features/settings/SettingsPage';
+import AdminTournamentsPage from '@/features/admin/AdminTournamentsPage';
+import AdminUsersPage from '@/features/admin/AdminUsersPage';
 import ActorDetailPage from '@/features/actor/ActorDetailPage';
 import { paths } from './paths';
 
@@ -54,22 +57,27 @@ export default function AppRoutes() {
           <Route path={paths.reviews} element={<Placeholder title="Reviews" />} />
           <Route path={paths.watchlist} element={<WatchlistPage />} />
           <Route path={paths.notifications} element={<Placeholder title="Notifications" />} />
-          <Route path={paths.settings} element={<Placeholder title="Settings" />} />
+          <Route path={paths.settings} element={<SettingsPage />} />
         </Route>
       </Route>
 
-      {/* --- Admin (role-gated) --- */}
-      <Route element={<RoleRoute role="Admin" />}>
+      {/* --- Admin shell: Admin + Moderator (Moderators only reach User Management) --- */}
+      <Route element={<RoleRoute role={['Admin', 'Moderator']} />}>
         <Route element={<AdminLayout />}>
-          <Route path={paths.admin} element={<Placeholder title="Dashboard" eyebrow="Admin" />} />
-          <Route path={paths.adminFilms} element={<Placeholder title="Films" eyebrow="Admin" />} />
-          <Route path={paths.adminSeries} element={<Placeholder title="Series" eyebrow="Admin" />} />
-          <Route path={paths.adminActors} element={<Placeholder title="Actors" eyebrow="Admin" />} />
-          <Route path={paths.adminCategories} element={<Placeholder title="Categories" eyebrow="Admin" />} />
-          <Route path={paths.adminCountries} element={<Placeholder title="Countries" eyebrow="Admin" />} />
-          <Route path={paths.adminStore} element={<Placeholder title="Store Items" eyebrow="Admin" />} />
-          <Route path={paths.adminTournaments} element={<Placeholder title="Tournaments" eyebrow="Admin" />} />
-          <Route path={paths.adminUsers} element={<Placeholder title="Users" eyebrow="Admin" />} />
+          {/* User management — Admin + Moderator */}
+          <Route path={paths.adminUsers} element={<AdminUsersPage />} />
+
+          {/* Everything else — Admin only */}
+          <Route element={<RoleRoute role="Admin" />}>
+            <Route path={paths.admin} element={<Placeholder title="Dashboard" eyebrow="Admin" />} />
+            <Route path={paths.adminFilms} element={<Placeholder title="Films" eyebrow="Admin" />} />
+            <Route path={paths.adminSeries} element={<Placeholder title="Series" eyebrow="Admin" />} />
+            <Route path={paths.adminActors} element={<Placeholder title="Actors" eyebrow="Admin" />} />
+            <Route path={paths.adminCategories} element={<Placeholder title="Categories" eyebrow="Admin" />} />
+            <Route path={paths.adminCountries} element={<Placeholder title="Countries" eyebrow="Admin" />} />
+            <Route path={paths.adminStore} element={<Placeholder title="Store Items" eyebrow="Admin" />} />
+            <Route path={paths.adminTournaments} element={<AdminTournamentsPage />} />
+          </Route>
         </Route>
       </Route>
 

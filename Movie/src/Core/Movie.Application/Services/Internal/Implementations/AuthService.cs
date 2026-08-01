@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Movie.Application.Common;
 using Movie.Application.Dtos.Auth;
 using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
@@ -233,13 +234,7 @@ namespace Movie.Application.Services.Internal.Implementations
             if (!isPasswordValid)
                 throw new UnauthorizedAccessException("Şifrə yanlışdır.");
 
-            var anonymizedEmail = $"deleted_{Guid.NewGuid():N}@reel.deactivated";
-
-            user.Email = anonymizedEmail;
-            user.NormalizedEmail = anonymizedEmail.ToUpper();
-            user.EmailConfirmed = false;
-            user.IsDeleted = true;
-            user.UpdatedAt = DateTime.UtcNow;
+            UserDeactivation.Apply(user);
 
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)

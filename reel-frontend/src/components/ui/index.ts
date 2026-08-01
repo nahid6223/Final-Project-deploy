@@ -14,4 +14,5 @@ export { default as TextField } from './TextField';
 export { default as CodeInput } from './CodeInput';
 export { default as FilterPill } from './FilterPill';
 export { default as RatingStars } from './RatingStars';
+export { default as Toggle } from './Toggle';
 export { default as ProgressBar } from './ProgressBar';

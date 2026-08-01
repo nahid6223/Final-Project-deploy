@@ -40,6 +40,15 @@ namespace Movie.API.Controllers
             return Ok(created);
         }
 
+        // Admin: swap a film in a Round 1 matchup (only before it has received votes).
+        [Authorize(Roles = "Admin")]
+        [HttpPut("{duelId}/matchup")]
+        public async Task<IActionResult> UpdateMatchup(Guid duelId, [FromBody] UpdateDuelMatchupDto dto)
+        {
+            var updated = await _duelService.UpdateMatchupAsync(duelId, dto);
+            return Ok(updated);
+        }
+
         [Authorize]
         [HttpPost("vote")]
         public async Task<IActionResult> Vote([FromBody] CreateDuelVoteDto dto)
@@ -47,6 +56,18 @@ namespace Movie.API.Controllers
             var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             await _duelService.VoteAsync(userId, dto);
             return Ok();
+        }
+
+        // The duels in a tournament the signed-in user has already voted on. Source of
+        // truth for the voted/locked UI — scoped to the JWT user, so it never leaks
+        // between accounts on a shared browser.
+        [Authorize]
+        [HttpGet("tournament/{tournamentId}/my-votes")]
+        public async Task<IActionResult> GetMyVotes(Guid tournamentId)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var duelIds = await _duelService.GetMyVotedDuelIdsAsync(userId, tournamentId);
+            return Ok(duelIds);
         }
     }
 }

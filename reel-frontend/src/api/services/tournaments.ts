@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 import api from '../axiosConfig';
-import type { GetTournamentDto, CreateTournamentDto } from '@/types/api';
+import type { GetTournamentDto, CreateTournamentDto, StartTournamentDto, Guid } from '@/types/api';
 
 export const tournamentsService = {
   list: () => api.get<GetTournamentDto[]>('/Tournaments').then((r) => r.data),
@@ -18,4 +18,8 @@ export const tournamentsService = {
         throw err;
       }),
   create: (dto: CreateTournamentDto) => api.post<GetTournamentDto>('/Tournaments', dto).then((r) => r.data),
+  // Admin: auto-build a new tournament (top films → shuffled Round 1). Body optional.
+  start: (dto: StartTournamentDto = {}) => api.post<GetTournamentDto>('/Tournaments/start', dto).then((r) => r.data),
+  // Admin: end/deactivate a tournament so a new one can be started.
+  cancel: (id: Guid) => api.post(`/Tournaments/${id}/cancel`).then((r) => r.data),
 };

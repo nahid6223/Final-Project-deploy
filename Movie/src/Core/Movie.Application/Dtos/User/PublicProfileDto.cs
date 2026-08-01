@@ -19,6 +19,7 @@ namespace Movie.Application.Dtos.User
         DateTime JoinedAt,
         int TotalFilmsWatched,
         int CurrentStreak,
-        int Points
+        int Points,
+        bool IsPrivate
     );
 }

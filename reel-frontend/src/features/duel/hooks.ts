@@ -58,9 +58,30 @@ export function useFilmPosterMap() {
   }, [q.data]);
 }
 
+/**
+ * The signed-in user's voted duel ids for a tournament (as a Set). SOLE source of
+ * truth for the voted/locked state — keyed by userId and always refetched on mount,
+ * so switching accounts on the same browser never inherits the previous user's
+ * locks, and the state survives refreshes / cleared local storage. Mirrors
+ * useMyWeeklyVote.
+ */
+export function useMyDuelVotes(tournamentId?: string) {
+  const userId = useCurrentUserId();
+  const q = useQuery({
+    queryKey: ['duels', 'mine', userId, tournamentId],
+    queryFn: () => duelsService.myVotes(tournamentId!),
+    enabled: !!userId && !!tournamentId,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
+  return useMemo(() => new Set(q.data ?? []), [q.data]);
+}
+
 export function useVoteDuel() {
   return useMutation({
     mutationFn: (dto: CreateDuelVoteDto) => duelsService.vote(dto),
+    // Refresh public duel data AND the user's own voted-set from the DB.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['duels'] }),
   });
 }

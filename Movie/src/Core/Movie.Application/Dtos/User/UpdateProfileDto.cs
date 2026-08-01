@@ -8,6 +8,7 @@ namespace Movie.Application.Dtos.User
 {
     public record UpdateProfileDto(
         string? ProfilePictureUrl,
-        string? Bio
+        string? Bio,
+        bool? IsPrivate
     );
 }

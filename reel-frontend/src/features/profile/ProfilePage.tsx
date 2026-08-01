@@ -6,6 +6,7 @@ import { ShinyButton } from '@/components/ui';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import { usersService } from '@/api/services';
+import { extractApiError } from '@/api/axiosConfig';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { paths } from '@/routes/paths';
 import { posterUrl } from '@/utils/tmdb';
@@ -55,17 +56,33 @@ export default function ProfilePage() {
   const isOwn = !!userId && userId === currentUserId;
   const navigate = useNavigate();
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['profile', userId],
     queryFn: () => usersService.getProfile(userId!),
     enabled: !!userId,
     retry: false,
   });
 
+  // A private profile viewed by a non-owner returns 403 — show a private notice
+  // rather than the "not found" state. The owner always gets 200 (never 403).
+  const isPrivate = extractApiError(error).status === 403;
+
   return (
     <div className="mx-auto max-w-6xl px-6 pb-16">
       {isLoading ? (
         <ProfileSkeleton />
+      ) : isPrivate ? (
+        <div className="pt-10">
+          <EmptyState
+            title="This profile is private"
+            description="This user has chosen to keep their profile private."
+            icon={
+              <svg width="24" height="24" viewBox="0 0 24 24" className="fill-current">
+                <path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm3 8H9V6a3 3 0 0 1 6 0v3z" />
+              </svg>
+            }
+          />
+        </div>
       ) : isError || !data ? (
         <div className="pt-10">
           <EmptyState title="Profile not found" description="This user doesn’t exist or is no longer available." />

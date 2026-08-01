@@ -892,6 +892,9 @@ namespace Movie.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsPrivate")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("LastWatchDate")
                         .HasColumnType("datetime2");
 

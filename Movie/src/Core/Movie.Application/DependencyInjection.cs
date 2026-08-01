@@ -17,6 +17,7 @@ namespace Movie.Application
         {
             services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
 
+            services.AddScoped<IAdminUserService, AdminUserService>();
             services.AddScoped<IFilmService, FilmService>();
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<ICountryService, CountryService>();

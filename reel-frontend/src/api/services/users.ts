@@ -16,8 +16,10 @@ import type {
 
 export const usersService = {
   getMe: () => api.get<GetProfileDto>('/Users/me').then((r) => r.data),
-  // Public profile by id (no auth); 404 → rejects.
-  getProfile: (userId: Guid) => api.get<PublicProfileDto>(`/Users/${userId}/profile`).then((r) => r.data),
+  // Public profile by id (no auth); 404 → rejects, 403 → private (owns its own UX,
+  // so `silent` keeps the global 403 toast away — ProfilePage handles it).
+  getProfile: (userId: Guid) =>
+    api.get<PublicProfileDto>(`/Users/${userId}/profile`, { silent: true }).then((r) => r.data),
   updateMe: (dto: UpdateProfileDto) => api.put<GetProfileDto>('/Users/me', dto).then((r) => r.data),
   getNotificationPreferences: () =>
     api.get<NotificationPreferences>('/Users/me/notification-preferences').then((r) => r.data),

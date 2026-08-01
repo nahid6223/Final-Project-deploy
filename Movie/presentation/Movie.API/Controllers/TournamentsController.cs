@@ -39,5 +39,23 @@ namespace Movie.API.Controllers
             var created = await _tournamentService.CreateAsync(dto);
             return Ok(created);
         }
+
+        // Admin: auto-build a new tournament (top-N films → shuffled Round 1). Body optional.
+        [Authorize(Roles = "Admin")]
+        [HttpPost("start")]
+        public async Task<IActionResult> Start([FromBody] StartTournamentDto? dto)
+        {
+            var created = await _tournamentService.StartNewTournamentAsync(dto ?? new StartTournamentDto(null, null, null));
+            return Ok(created);
+        }
+
+        // Admin: end/deactivate a tournament so a new one can be started.
+        [Authorize(Roles = "Admin")]
+        [HttpPost("{id}/cancel")]
+        public async Task<IActionResult> Cancel(Guid id)
+        {
+            await _tournamentService.CancelAsync(id);
+            return NoContent();
+        }
     }
 }

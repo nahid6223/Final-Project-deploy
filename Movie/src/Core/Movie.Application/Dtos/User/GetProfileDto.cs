@@ -15,6 +15,7 @@ namespace Movie.Application.Dtos.User
         int Points,
         int Tokens,
         int CurrentStreak,
-        int LongestStreak
+        int LongestStreak,
+        bool IsPrivate
     );
 }

@@ -3,15 +3,16 @@ import { useAuth } from '@/hooks/useAuth';
 import { paths } from '@/routes/paths';
 import { cn } from '@/utils/cn';
 
+// `adminOnly` items are hidden from Moderators, who may only use User Management.
 const NAV = [
-  { to: paths.admin, label: 'Dashboard', end: true },
-  { to: paths.adminFilms, label: 'Films' },
-  { to: paths.adminSeries, label: 'Series' },
-  { to: paths.adminActors, label: 'Actors' },
-  { to: paths.adminCategories, label: 'Categories' },
-  { to: paths.adminCountries, label: 'Countries' },
-  { to: paths.adminStore, label: 'Store Items' },
-  { to: paths.adminTournaments, label: 'Tournaments' },
+  { to: paths.admin, label: 'Dashboard', end: true, adminOnly: true },
+  { to: paths.adminFilms, label: 'Films', adminOnly: true },
+  { to: paths.adminSeries, label: 'Series', adminOnly: true },
+  { to: paths.adminActors, label: 'Actors', adminOnly: true },
+  { to: paths.adminCategories, label: 'Categories', adminOnly: true },
+  { to: paths.adminCountries, label: 'Countries', adminOnly: true },
+  { to: paths.adminStore, label: 'Store Items', adminOnly: true },
+  { to: paths.adminTournaments, label: 'Tournaments', adminOnly: true },
   { to: paths.adminUsers, label: 'Users' },
 ];
 
@@ -20,8 +21,9 @@ const NAV = [
  * dark dashboard (lower visual priority than the client side), not full red-noir.
  */
 export default function AdminLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const nav = NAV.filter((item) => isAdmin || !item.adminOnly);
 
   return (
     <div className="flex min-h-screen bg-noir-100 text-white/85">
@@ -36,7 +38,7 @@ export default function AdminLayout() {
         </div>
 
         <nav className="flex-1 space-y-0.5 px-3 py-2">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
