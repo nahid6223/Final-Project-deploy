@@ -15,6 +15,7 @@ namespace Movie.Application.Dtos.Review
         string? FilmTitle,
         Guid? SeriesId,
         string? SeriesTitle,
+        string? PosterUrl,
         int? Rating,
         string? Comment,
         DateTime CreatedAt

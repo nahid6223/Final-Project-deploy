@@ -28,6 +28,15 @@ namespace Movie.API.Controllers
             return Ok(result);
         }
 
+        // The signed-in user's own review for a single film/series (or null) — for
+        // pre-filling the "Your Review" editor. Only ever returns the caller's review.
+        [HttpGet("mine")]
+        public async Task<IActionResult> GetMine([FromQuery] Guid? filmId, [FromQuery] Guid? seriesId)
+        {
+            var result = await _reviewService.GetMineForContentAsync(GetUserId(), filmId, seriesId);
+            return Ok(result);
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {

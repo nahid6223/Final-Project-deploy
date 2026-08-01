@@ -3,6 +3,10 @@
   "WorkspaceRootPath": "C:\\Users\\user\\Desktop\\Movie\\Movie\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\controllers\\actorscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\controllers\\actorscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\controllers\\episodescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\controllers\\episodescontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -89,10 +93,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\movie.api.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
       "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\movie.api.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\controllers\\actorscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\controllers\\actorscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{5305291E-E9D9-6C23-6084-85652DEFBCE0}|src\\Core\\Movie.Application\\Movie.Application.csproj|c:\\users\\user\\desktop\\movie\\movie\\src\\core\\movie.application\\services\\internal\\implementations\\actorservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -1199,18 +1199,6 @@
             {
               "$type": "Document",
               "DocumentIndex": 5,
-              "Title": "WeeklyMovieVotesController.cs",
-              "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
-              "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
-              "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
-              "RelativeToolTip": "presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
-              "ViewState": "AgIAABcAAAAAAAAAAAAIwBsAAAAJAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-24T13:14:38.15Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
               "Title": "IDuelService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\IDuelService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\IDuelService.cs",
@@ -1222,7 +1210,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 4,
               "Title": "DuelService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\DuelService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\DuelService.cs",
@@ -1234,7 +1222,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "DuelsController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\DuelsController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\DuelsController.cs",
@@ -1246,7 +1234,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "SearchController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\SearchController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\SearchController.cs",
@@ -1258,20 +1246,45 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "EpisodesController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\EpisodesController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\EpisodesController.cs",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\EpisodesController.cs",
               "RelativeToolTip": "presentation\\Movie.API\\Controllers\\EpisodesController.cs",
-              "ViewState": "AgIAACAAAAAAAAAAAAAgwCMAAAAxAAAAAAAAAA==",
+              "ViewState": "AgIAACUAAAAAAAAAAAAkwCoAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-10T09:10:51.988Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ActorsController.cs",
+              "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\ActorsController.cs",
+              "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\ActorsController.cs",
+              "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\ActorsController.cs",
+              "RelativeToolTip": "presentation\\Movie.API\\Controllers\\ActorsController.cs",
+              "ViewState": "AgIAAFgAAAAAAAAAAAAIwEcAAABAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-20T08:15:42.296Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 6,
+              "Title": "WeeklyMovieVotesController.cs",
+              "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
+              "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
+              "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
+              "RelativeToolTip": "presentation\\Movie.API\\Controllers\\WeeklyMovieVotesController.cs",
+              "ViewState": "AgIAABcAAAAAAAAAAAAIwBsAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-24T13:14:38.15Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
               "Title": "WeeklyMovieVoteService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteService.cs",
@@ -1283,7 +1296,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 8,
               "Title": "IWeeklyMovieVoteService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\IWeeklyMovieVoteService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\IWeeklyMovieVoteService.cs",
@@ -1295,7 +1308,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 9,
               "Title": "WatchHistoriesController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\WatchHistoriesController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\WatchHistoriesController.cs",
@@ -1307,7 +1320,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 10,
               "Title": "WatchHistoryService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WatchHistoryService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WatchHistoryService.cs",
@@ -1319,7 +1332,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 10,
+              "DocumentIndex": 11,
               "Title": "IWatchHistoryService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\IWatchHistoryService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\IWatchHistoryService.cs",
@@ -1331,7 +1344,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 11,
+              "DocumentIndex": 12,
               "Title": "UserInventoriesController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\UserInventoriesController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\UserInventoriesController.cs",
@@ -1343,7 +1356,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 12,
+              "DocumentIndex": 13,
               "Title": "UserInventoryService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\UserInventoryService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Interfaces\\UserInventoryService.cs",
@@ -1355,7 +1368,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 13,
+              "DocumentIndex": 14,
               "Title": "UserInventoryService.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\UserInventoryService.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\UserInventoryService.cs",
@@ -1367,7 +1380,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 14,
+              "DocumentIndex": 15,
               "Title": "CreateWeeklyMovieVoteDto.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Dtos\\WeeklyMovieVote\\CreateWeeklyMovieVoteDto.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Dtos\\WeeklyMovieVote\\CreateWeeklyMovieVoteDto.cs",
@@ -1379,7 +1392,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 17,
+              "DocumentIndex": 18,
               "Title": "EquipItemDto.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Dtos\\UserInventory\\EquipItemDto.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Dtos\\UserInventory\\EquipItemDto.cs",
@@ -1391,7 +1404,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 18,
+              "DocumentIndex": 19,
               "Title": "PurchaseItemDto.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Dtos\\UserInventory\\PurchaseItemDto.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Dtos\\UserInventory\\PurchaseItemDto.cs",
@@ -1403,7 +1416,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 16,
+              "DocumentIndex": 17,
               "Title": "CreateWatchHistoryDto.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Dtos\\WatchHistory\\CreateWatchHistoryDto.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Dtos\\WatchHistory\\CreateWatchHistoryDto.cs",
@@ -1415,7 +1428,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 15,
+              "DocumentIndex": 16,
               "Title": "CreateDuelVoteDto.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Dtos\\Duel\\CreateDuelVoteDto.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Dtos\\Duel\\CreateDuelVoteDto.cs",
@@ -1427,7 +1440,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 19,
+              "DocumentIndex": 20,
               "Title": "GroupsController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\GroupsController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\GroupsController.cs",
@@ -1439,7 +1452,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 20,
+              "DocumentIndex": 21,
               "Title": "GroupMembersController.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\GroupMembersController.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\GroupMembersController.cs",
@@ -1451,7 +1464,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 21,
+              "DocumentIndex": 22,
               "Title": "Movie.API.csproj",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Movie.API.csproj",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Movie.API.csproj",
@@ -1460,18 +1473,6 @@
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
               "WhenOpened": "2026-07-09T11:32:56.716Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 22,
-              "Title": "ActorsController.cs",
-              "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\ActorsController.cs",
-              "RelativeDocumentMoniker": "presentation\\Movie.API\\Controllers\\ActorsController.cs",
-              "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Controllers\\ActorsController.cs",
-              "RelativeToolTip": "presentation\\Movie.API\\Controllers\\ActorsController.cs",
-              "ViewState": "AgIAADwAAAAAAAAAAAAswEcAAABAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-20T08:15:42.296Z"
             },
             {
               "$type": "Document",

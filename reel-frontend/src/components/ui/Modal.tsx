@@ -38,10 +38,13 @@ export default function Modal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className={cn('glass relative z-10 w-full rounded-2xl p-6 shadow-2xl', widths[size])}
+            className={cn(
+              'glass relative z-10 flex max-h-[calc(100vh-2rem)] w-full flex-col rounded-2xl p-6 shadow-2xl',
+              widths[size],
+            )}
           >
             {title && (
-              <div className="mb-4 flex items-center justify-between gap-4">
+              <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
                 <h3 className="text-lg font-bold text-white">{title}</h3>
                 <button
                   onClick={onClose}
@@ -54,8 +57,12 @@ export default function Modal({
                 </button>
               </div>
             )}
-            <div className="text-sm text-white/75">{children}</div>
-            {footer && <div className="mt-6 flex justify-end gap-3">{footer}</div>}
+            {/* Only the body scrolls; the -mx-6/px-6 keeps content flush with the
+                panel padding while giving the scrollbar breathing room. */}
+            <div className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6 text-sm text-white/75">
+              {children}
+            </div>
+            {footer && <div className="mt-6 flex shrink-0 justify-end gap-3">{footer}</div>}
           </motion.div>
         </motion.div>
       )}

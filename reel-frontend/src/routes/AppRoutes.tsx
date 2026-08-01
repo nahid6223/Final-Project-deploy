@@ -15,6 +15,7 @@ import DiscoverPage from '@/features/discover/DiscoverPage';
 import GroupsPage from '@/features/groups/GroupsPage';
 import GroupDetailPage from '@/features/groups/GroupDetailPage';
 import ProfilePage from '@/features/profile/ProfilePage';
+import WatchlistPage from '@/features/watchlist/WatchlistPage';
 import ActorDetailPage from '@/features/actor/ActorDetailPage';
 import { paths } from './paths';
 
@@ -51,7 +52,7 @@ export default function AppRoutes() {
           <Route path={paths.store} element={<Placeholder title="Store" />} />
           <Route path={paths.profile} element={<ProfilePage />} />
           <Route path={paths.reviews} element={<Placeholder title="Reviews" />} />
-          <Route path={paths.watchlist} element={<Placeholder title="Watchlist" />} />
+          <Route path={paths.watchlist} element={<WatchlistPage />} />
           <Route path={paths.notifications} element={<Placeholder title="Notifications" />} />
           <Route path={paths.settings} element={<Placeholder title="Settings" />} />
         </Route>

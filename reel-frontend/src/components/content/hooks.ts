@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { watchHistoryService, watchlistService } from '@/api/services';
+import { watchHistoryService, watchlistService, reviewsService } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
-import type { Guid, GetWatchHistoryDto } from '@/types/api';
+import type { Guid, GetWatchHistoryDto, CreateReviewDto } from '@/types/api';
 
 /* ------------------------------ Watch history ------------------------------ */
 
@@ -112,5 +112,40 @@ export function useToggleSeriesWatchlist() {
     mutationFn: ({ seriesId, inList }: { seriesId: Guid; inList: boolean }) =>
       inList ? watchlistService.removeSeries(seriesId) : watchlistService.addSeries(seriesId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['series-watchlist', userId] }),
+  });
+}
+
+/* --------------------------------- Reviews --------------------------------- */
+
+/** The signed-in user's own review for a single title (or null), for pre-filling
+ *  the "Your Review" editor. Keyed by content so it refreshes per title. */
+export function useMyReview(target: { filmId?: Guid; seriesId?: Guid }) {
+  const userId = useCurrentUserId();
+  const contentId = target.filmId ?? target.seriesId;
+  return useQuery({
+    queryKey: ['my-review', userId, contentId],
+    queryFn: () => reviewsService.mineForContent(target),
+    enabled: !!userId && !!contentId,
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * Create-or-update the caller's review (backend upserts on the unique
+ * user+content constraint). Refreshes the pre-fill query, the profile reviews
+ * list, and the affected title so its recalculated ReelRating shows through.
+ */
+export function useSaveReview() {
+  const qc = useQueryClient();
+  const userId = useCurrentUserId();
+  return useMutation({
+    mutationFn: (dto: CreateReviewDto) => reviewsService.save(dto),
+    onSuccess: (_data, dto) => {
+      const contentId = dto.filmId ?? dto.seriesId;
+      qc.invalidateQueries({ queryKey: ['my-review', userId, contentId] });
+      qc.invalidateQueries({ queryKey: ['user-reviews'] });
+      if (dto.filmId) qc.invalidateQueries({ queryKey: ['film', dto.filmId] });
+      if (dto.seriesId) qc.invalidateQueries({ queryKey: ['series', dto.seriesId] });
+    },
   });
 }

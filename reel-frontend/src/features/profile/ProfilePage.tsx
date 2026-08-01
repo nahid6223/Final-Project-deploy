@@ -16,6 +16,7 @@ import OverviewCards from '@/features/statistics/OverviewCards';
 import GenreBreakdownCard from '@/features/statistics/GenreBreakdownCard';
 import HighlightsGrid from '@/features/statistics/HighlightsGrid';
 import CompletedGridSection from '@/features/statistics/CompletedGridSection';
+import ReviewsSection from './ReviewsSection';
 
 function ProfileAvatar({ name, src }: { name: string; src?: string | null }) {
   const url = posterUrl(src);
@@ -73,6 +74,12 @@ export default function ProfilePage() {
         <>
           <Header profile={data} isOwn={isOwn} onEdit={() => navigate(paths.settings)} />
           <ProfileStats userId={userId} isOwn={isOwn} />
+          <section className="mt-14">
+            <h2 className="mb-6 font-display text-3xl font-extrabold tracking-tightest text-white">
+              {isOwn ? 'Your reviews' : 'Reviews'}
+            </h2>
+            <ReviewsSection userId={userId} isOwn={isOwn} />
+          </section>
         </>
       )}
     </div>

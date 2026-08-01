@@ -116,6 +116,24 @@ namespace Movie.Application.Services.Internal.Implementations
                 await RecalculateSeriesRatingAsync(seriesId.Value);
         }
 
+        // The signed-in user's own review for a single title (or null) — used to
+        // pre-fill the "Your Review" editor in the content modal without paging.
+        public async Task<GetReviewDto?> GetMineForContentAsync(Guid userId, Guid? filmId, Guid? seriesId)
+        {
+            if (filmId == null && seriesId == null)
+                throw new InvalidOperationException("FilmId və ya SeriesId-dən biri mütləq göndərilməlidir.");
+
+            var review = filmId != null
+                ? await _reviewRepository.GetAsync(
+                    r => r.UserId == userId && r.FilmId == filmId,
+                    include: q => q.Include(r => r.User).Include(r => r.Film).Include(r => r.Series))
+                : await _reviewRepository.GetAsync(
+                    r => r.UserId == userId && r.SeriesId == seriesId,
+                    include: q => q.Include(r => r.User).Include(r => r.Film).Include(r => r.Series));
+
+            return review == null ? null : MapToDto(review);
+        }
+
         public async Task<PagedResultDto<GetReviewDto>> GetByFilmAsync(Guid filmId, int page = 1, int pageSize = 10)
         {
             var reviews = await _reviewRepository.GetAllAsync(
@@ -201,6 +219,7 @@ namespace Movie.Application.Services.Internal.Implementations
             r.Film?.Title,
             r.SeriesId,
             r.Series?.Title,
+            r.Film?.PosterUrl ?? r.Series?.PosterUrl,
             r.Rating,
             r.Comment,
             r.CreatedAt

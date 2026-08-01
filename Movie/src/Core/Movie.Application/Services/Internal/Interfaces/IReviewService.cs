@@ -13,6 +13,7 @@ namespace Movie.Application.Services.Internal.Interfaces
     {
         Task<GetReviewDto> CreateOrUpdateAsync(Guid userId, CreateReviewDto dto);
         Task DeleteAsync(Guid reviewId, Guid userId);
+        Task<GetReviewDto?> GetMineForContentAsync(Guid userId, Guid? filmId, Guid? seriesId);
         Task<PagedResultDto<GetReviewDto>> GetByFilmAsync(Guid filmId, int page = 1, int pageSize = 10);
         Task<PagedResultDto<GetReviewDto>> GetBySeriesAsync(Guid seriesId, int page = 1, int pageSize = 10);
         Task<PagedResultDto<GetReviewDto>> GetByUserAsync(Guid userId, int page = 1, int pageSize = 10);

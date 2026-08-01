@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/Modal';
 import { ShinyButton } from '@/components/ui';
-import Avatar from '@/components/common/Avatar';
+import RatingStars from '@/components/ui/RatingStars';
 import { filmsService, seriesService, actorsService } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useContentModal } from './ContentModalContext';
@@ -22,6 +22,8 @@ import {
   useSeriesWatchlist,
   useToggleFilmWatchlist,
   useToggleSeriesWatchlist,
+  useMyReview,
+  useSaveReview,
 } from './hooks';
 import WatchCountDropdown from './WatchCountDropdown';
 
@@ -90,6 +92,7 @@ function DetailBody({
   seasonsLine,
   actions,
   cast,
+  review,
 }: {
   title: string;
   trailerUrl?: string | null;
@@ -103,6 +106,7 @@ function DetailBody({
   seasonsLine?: string;
   actions: ReactNode;
   cast?: ReactNode;
+  review?: ReactNode;
 }) {
   const embed = youTubeEmbed(trailerUrl, { autoplay: true });
   return (
@@ -149,12 +153,52 @@ function DetailBody({
       {actions}
 
       {cast}
+
+      {review}
     </div>
   );
 }
 
-/** Cast list for a film/series — actor photo + name + character, up to 10 then a
- *  "Show more" toggle. Clicking a member opens their actor detail page. */
+/** A single cast portrait: a 2:3 poster-style photo with an initial-letter
+ *  underlay that shows through when the image is missing or fails to load
+ *  (backend seed data stores junk like `"string"` for photo URLs). */
+function CastCard({ name, photoUrl, characterName, onClick }: {
+  name: string;
+  photoUrl?: string | null;
+  characterName?: string | null;
+  onClick: () => void;
+}) {
+  const initial = (name.trim().charAt(0) || '?').toUpperCase();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex flex-col text-left"
+    >
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-red-sheen ring-1 ring-white/10 transition-transform group-hover:-translate-y-0.5 group-hover:ring-white/25">
+        <div className="absolute inset-0 flex items-center justify-center text-xl font-semibold text-white/90">
+          {initial}
+        </div>
+        {photoUrl && (
+          <img
+            src={posterUrl(photoUrl, 'w342')}
+            alt=""
+            className="relative h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          />
+        )}
+      </div>
+      <span className="mt-2 block truncate text-sm font-medium text-white/90">{name}</span>
+      {characterName && (
+        <span className="block truncate text-xs text-white/45">as {characterName}</span>
+      )}
+    </button>
+  );
+}
+
+/** Cast grid for a film/series — portrait photos with name + character below,
+ *  arranged poster-style, up to 12 then a "Show more" toggle. Clicking a member
+ *  opens their actor detail page. */
 function CastSection({ kind, id }: { kind: 'film' | 'series'; id: Guid }) {
   const navigate = useNavigate();
   const modal = useContentModal();
@@ -169,7 +213,7 @@ function CastSection({ kind, id }: { kind: 'film' | 'series'; id: Guid }) {
   const cast = [...(data ?? [])].sort((a, b) => a.order - b.order);
   if (cast.length === 0) return null;
 
-  const shown = expanded ? cast : cast.slice(0, 10);
+  const shown = expanded ? cast : cast.slice(0, 12);
 
   const openActor = (actorId: Guid) => {
     modal.close(); // close the modal so we land cleanly on the actor page
@@ -179,30 +223,107 @@ function CastSection({ kind, id }: { kind: 'film' | 'series'; id: Guid }) {
   return (
     <div className="border-t border-white/5 pt-4">
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/40">Cast</h3>
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
         {shown.map((c) => (
-          <button
+          <CastCard
             key={c.actorId}
-            type="button"
+            name={c.actorName}
+            photoUrl={c.photoUrl}
+            characterName={c.characterName}
             onClick={() => openActor(c.actorId)}
-            className="flex items-center gap-3 rounded-lg p-1.5 text-left transition-colors hover:bg-white/5"
-          >
-            <Avatar name={c.actorName} src={c.photoUrl} size="md" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-white/90">{c.actorName}</span>
-              {c.characterName && <span className="block truncate text-xs text-white/45">as {c.characterName}</span>}
-            </span>
-          </button>
+          />
         ))}
       </div>
-      {cast.length > 10 && (
+      {cast.length > 12 && (
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
-          className="mt-2 text-xs font-medium text-reel-red transition-colors hover:text-reel-red-soft"
+          className="mt-3 text-xs font-medium text-reel-red transition-colors hover:text-reel-red-soft"
         >
           {expanded ? 'Show less' : `Show all ${cast.length}`}
         </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * "Your Review" editor — the current user's own rating (1–10) + text for this
+ * title, pre-filled if one exists (create-or-update via the unique user+content
+ * path). Shows ONLY the caller's review; there is no public feed in the modal.
+ */
+function YourReview({ target }: { target: { filmId?: Guid; seriesId?: Guid } }) {
+  const userId = useCurrentUserId();
+  const { data, isLoading } = useMyReview(target);
+  const save = useSaveReview();
+
+  const [rating, setRating] = useState(0); // 0 = unset
+  const [comment, setComment] = useState('');
+
+  // Sync local editor state whenever the loaded review (or title) changes.
+  useEffect(() => {
+    setRating(data?.rating ?? 0);
+    setComment(data?.comment ?? '');
+  }, [data]);
+
+  if (!userId) {
+    return (
+      <div className="border-t border-white/5 pt-4">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/40">Your Review</h3>
+        <p className="text-sm text-white/50">Sign in to rate and review this title.</p>
+      </div>
+    );
+  }
+
+  const hasExisting = !!data;
+  const dirty = rating !== (data?.rating ?? 0) || comment.trim() !== (data?.comment ?? '').trim();
+  const canSave = (rating > 0 || comment.trim().length > 0) && dirty && !save.isPending;
+
+  const onSave = () => {
+    if (!canSave) return;
+    save.mutate(
+      { ...target, rating: rating > 0 ? rating : null, comment: comment.trim() || null },
+      { onSuccess: () => toast.success(hasExisting ? 'Review updated.' : 'Review saved.') },
+    );
+  };
+
+  return (
+    <div className="border-t border-white/5 pt-4">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/40">Your Review</h3>
+
+      {isLoading ? (
+        <div className="h-24 animate-pulse rounded-xl bg-white/5" />
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <RatingStars value={rating} max={10} size={22} onChange={setRating} />
+            <span className="text-sm text-white/50">{rating > 0 ? `${rating}/10` : 'Not rated'}</span>
+            {rating > 0 && (
+              <button
+                type="button"
+                onClick={() => setRating(0)}
+                className="text-xs text-white/40 transition-colors hover:text-white/70"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={3}
+            placeholder="Share your thoughts on this title…"
+            className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-white/85 placeholder:text-white/30 focus:border-reel-red/50 focus:outline-none focus:ring-1 focus:ring-reel-red/40"
+          />
+
+          <div className="flex items-center gap-3">
+            <ShinyButton onClick={onSave} disabled={!canSave}>
+              {save.isPending ? 'Saving…' : hasExisting ? 'Update Review' : 'Save Review'}
+            </ShinyButton>
+            {hasExisting && !dirty && <span className="text-xs text-white/40">Your review is saved.</span>}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -301,6 +422,7 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
         </div>
       }
       cast={<CastSection kind="film" id={film.id} />}
+      review={<YourReview target={{ filmId: film.id }} />}
     />
   );
 }
@@ -345,6 +467,7 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
         </div>
       }
       cast={<CastSection kind="series" id={series.id} />}
+      review={<YourReview target={{ seriesId: series.id }} />}
     />
   );
 }

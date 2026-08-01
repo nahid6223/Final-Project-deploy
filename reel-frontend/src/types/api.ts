@@ -581,6 +581,7 @@ export interface GetReviewDto {
   filmTitle?: string | null;
   seriesId?: Guid | null;
   seriesTitle?: string | null;
+  posterUrl?: string | null;
   rating?: number | null;
   comment?: string | null;
   createdAt: IsoDate;

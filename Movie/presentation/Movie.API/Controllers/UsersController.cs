@@ -13,11 +13,13 @@ namespace Movie.API.Controllers
     {
         private readonly IUserProfileService _userProfileService;
         private readonly IStatisticsService _statisticsService;
+        private readonly IReviewService _reviewService;
 
-        public UsersController(IUserProfileService userProfileService, IStatisticsService statisticsService)
+        public UsersController(IUserProfileService userProfileService, IStatisticsService statisticsService, IReviewService reviewService)
         {
             _userProfileService = userProfileService;
             _statisticsService = statisticsService;
+            _reviewService = reviewService;
         }
 
         [HttpGet("me")]
@@ -58,6 +60,14 @@ namespace Movie.API.Controllers
             [FromQuery] int? ratingFilter = null)
         {
             var result = await _statisticsService.GetCompletedAsync(userId, scope, year, page, pageSize, contentType, sortBy, ratingFilter);
+            return Ok(result);
+        }
+
+        // Public per-user reviews (no auth) — that user's written reviews, for their profile.
+        [HttpGet("{userId}/reviews")]
+        public async Task<IActionResult> GetUserReviews(Guid userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        {
+            var result = await _reviewService.GetByUserAsync(userId, page, pageSize);
             return Ok(result);
         }
 
