@@ -4,7 +4,7 @@
  * response shapes here come from reading the actual source. Dates arrive as ISO
  * strings over JSON.
  */
-import type { Gender, ReactionType, StoreItemType, NotificationType, MediaType, GroupMemberRole } from './enums';
+import type { Gender, StoreItemType, NotificationType, GroupMemberRole, GroupVisibility, ChannelStatus } from './enums';
 
 export type Guid = string;
 export type IsoDate = string;
@@ -98,6 +98,58 @@ export interface PublicProfileDto {
   currentStreak: number;
   points: number;
   isPrivate: boolean;
+  followersCount: number;
+  followingCount: number;
+  /** Whether the acting viewer follows this profile's owner. */
+  isFollowedByMe: boolean;
+}
+/** One row in a followers/following list. */
+export interface FollowUserDto {
+  id: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  isFollowedByMe: boolean;
+}
+/** Bare identity shown on a private profile (not privacy-gated). */
+export interface MinimalProfileDto {
+  id: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  isFollowedByMe: boolean;
+}
+
+/* ----------------------------- Channels ----------------------------- */
+export interface GetChannelDto {
+  id: Guid;
+  name: string;
+  description?: string | null;
+  status: ChannelStatus;
+  isRecommended: boolean;
+  createdByUserId: Guid;
+  createdByUsername: string;
+  subscribersCount: number;
+  isSubscribedByMe: boolean;
+  createdAt: IsoDate;
+}
+export interface CreateChannelDto {
+  name: string;
+  description?: string | null;
+}
+export interface GetChannelPostDto {
+  id: Guid;
+  channelId: Guid;
+  authorUserId: Guid;
+  authorUsername: string;
+  authorAvatarUrl?: string | null;
+  content: string;
+  imageUrl?: string | null;
+  reactionsCount: number;
+  isReactedByMe: boolean;
+  createdAt: IsoDate;
+}
+export interface CreateChannelPostDto {
+  content: string;
+  imageUrl?: string | null;
 }
 export interface NotificationPreferences {
   notifyStreakReminder: boolean;
@@ -639,23 +691,27 @@ export interface GetGroupDto {
   id: Guid;
   name: string;
   description?: string | null;
-  iconUrl?: string | null;
-  createdByUserId: Guid;
-  createdByUsername: string;
+  avatarUrl?: string | null;
+  visibility: GroupVisibility;
+  ownerId: Guid;
+  ownerUsername: string;
   memberCount: number;
+  /** The viewer's role in this group, or null if not a member. */
+  myRole?: GroupMemberRole | null;
+  isMember: boolean;
   createdAt: IsoDate;
 }
-/** createdByUserId is still expected in the body — supply it from the JWT. */
 export interface CreateGroupDto {
   name: string;
   description?: string | null;
-  iconUrl?: string | null;
-  createdByUserId: Guid;
+  avatarUrl?: string | null;
+  visibility: GroupVisibility;
 }
 export interface UpdateGroupDto {
   name?: string | null;
   description?: string | null;
-  iconUrl?: string | null;
+  avatarUrl?: string | null;
+  visibility?: GroupVisibility | null;
 }
 export interface GetGroupMemberDto {
   id: Guid;
@@ -669,46 +725,27 @@ export interface GetGroupMemberDto {
 export interface UpdateGroupMemberRoleDto {
   newRole: GroupMemberRole;
 }
-export interface GetGroupPostDto {
+export interface GroupInviteDto {
+  code: string;
+}
+export interface GetGroupMessageDto {
   id: Guid;
   groupId: Guid;
-  userId: Guid;
-  username: string;
-  profilePictureUrl?: string | null;
+  senderId: Guid;
+  senderUsername: string;
+  senderAvatarUrl?: string | null;
   content?: string | null;
-  mediaUrl?: string | null;
-  mediaType?: MediaType | null;
-  commentCount: number;
-  reactionCount: number;
+  imageUrl?: string | null;
+  videoUrl?: string | null;
+  isDeleted: boolean;
+  /** Who deleted the message (set when isDeleted). */
+  deletedByUsername?: string | null;
   createdAt: IsoDate;
 }
-export interface CreateGroupPostDto {
+export interface SendGroupMessageDto {
   content?: string | null;
-  mediaUrl?: string | null;
-  mediaType?: MediaType;
-}
-export type UpdateGroupPostDto = CreateGroupPostDto;
-export interface GetGroupCommentDto {
-  id: Guid;
-  groupPostId: Guid;
-  userId: Guid;
-  username: string;
-  profilePictureUrl?: string | null;
-  content: string;
-  reactionCount: number;
-  createdAt: IsoDate;
-}
-export interface CreateGroupCommentDto {
-  content?: string | null;
-}
-
-/* ----------------------------- Reactions ----------------------------- */
-export interface GetReactionSummaryDto {
-  counts: Record<ReactionType, number>;
-  myReaction?: ReactionType | null;
-}
-export interface AddReactionDto {
-  type: ReactionType;
+  imageUrl?: string | null;
+  videoUrl?: string | null;
 }
 
 /* --------------------------- Notifications --------------------------- */

@@ -14,12 +14,18 @@ namespace Movie.API.Controllers
         private readonly IUserProfileService _userProfileService;
         private readonly IStatisticsService _statisticsService;
         private readonly IReviewService _reviewService;
+        private readonly IFollowService _followService;
 
-        public UsersController(IUserProfileService userProfileService, IStatisticsService statisticsService, IReviewService reviewService)
+        public UsersController(
+            IUserProfileService userProfileService,
+            IStatisticsService statisticsService,
+            IReviewService reviewService,
+            IFollowService followService)
         {
             _userProfileService = userProfileService;
             _statisticsService = statisticsService;
             _reviewService = reviewService;
+            _followService = followService;
         }
 
         [HttpGet("me")]
@@ -38,7 +44,18 @@ namespace Movie.API.Controllers
             var gate = await PrivacyGateAsync(userId);
             if (gate != null) return gate;
 
-            var profile = await _userProfileService.GetPublicProfileAsync(userId);
+            var profile = await _userProfileService.GetPublicProfileAsync(userId, GetOptionalUserId());
+            if (profile == null) return NotFound();
+            return Ok(profile);
+        }
+
+        // Minimal public identity — deliberately NOT privacy-gated. Returns only
+        // username, avatar, and IsFollowedByMe so a private profile can still be
+        // recognized and followed (the full profile stays gated).
+        [HttpGet("{userId}/minimal-profile")]
+        public async Task<IActionResult> GetMinimalProfile(Guid userId)
+        {
+            var profile = await _userProfileService.GetMinimalProfileAsync(userId, GetOptionalUserId());
             if (profile == null) return NotFound();
             return Ok(profile);
         }
@@ -81,6 +98,46 @@ namespace Movie.API.Controllers
             if (gate != null) return gate;
 
             var result = await _reviewService.GetByUserAsync(userId, page, pageSize);
+            return Ok(result);
+        }
+
+        // Follow a user (JWT-scoped: the follower is always the caller).
+        [Authorize]
+        [HttpPost("{userId}/follow")]
+        public async Task<IActionResult> Follow(Guid userId)
+        {
+            await _followService.FollowAsync(GetCurrentUserId(), userId);
+            return NoContent();
+        }
+
+        // Unfollow a user.
+        [Authorize]
+        [HttpDelete("{userId}/follow")]
+        public async Task<IActionResult> Unfollow(Guid userId)
+        {
+            await _followService.UnfollowAsync(GetCurrentUserId(), userId);
+            return NoContent();
+        }
+
+        // Users who follow {userId} (privacy-gated like the rest of the profile).
+        [HttpGet("{userId}/followers")]
+        public async Task<IActionResult> GetFollowers(Guid userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        {
+            var gate = await PrivacyGateAsync(userId);
+            if (gate != null) return gate;
+
+            var result = await _followService.GetFollowersAsync(userId, GetOptionalUserId(), page, pageSize);
+            return Ok(result);
+        }
+
+        // Users {userId} follows.
+        [HttpGet("{userId}/following")]
+        public async Task<IActionResult> GetFollowing(Guid userId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        {
+            var gate = await PrivacyGateAsync(userId);
+            if (gate != null) return gate;
+
+            var result = await _followService.GetFollowingAsync(userId, GetOptionalUserId(), page, pageSize);
             return Ok(result);
         }
 
@@ -158,15 +215,21 @@ namespace Movie.API.Controllers
             return Guid.TryParse(claim, out var id) ? id : (Guid?)null;
         }
 
-        // 403 if the target profile is private and the viewer isn't its owner; otherwise null (allowed).
+        // 403 if the target profile is private and the viewer is neither its owner nor a
+        // follower; otherwise null (allowed). Public profiles are always allowed.
         private async Task<IActionResult?> PrivacyGateAsync(Guid targetUserId)
         {
-            if (GetOptionalUserId() == targetUserId) return null;
+            var viewerId = GetOptionalUserId();
+            if (viewerId == targetUserId) return null; // owner
 
-            if (await _userProfileService.IsProfilePrivateAsync(targetUserId))
-                return StatusCode(StatusCodes.Status403Forbidden, new { isPrivate = true, message = "Bu profil gizlidir." });
+            if (!await _userProfileService.IsProfilePrivateAsync(targetUserId))
+                return null; // public
 
-            return null;
+            // Private: followers may still view it.
+            if (viewerId != null && await _followService.IsFollowingAsync(viewerId.Value, targetUserId))
+                return null;
+
+            return StatusCode(StatusCodes.Status403Forbidden, new { isPrivate = true, message = "Bu profil gizlidir." });
         }
     }
 }

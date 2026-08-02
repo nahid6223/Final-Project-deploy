@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Movie.Domain.Enums;
 
 namespace Movie.Application.Dtos.Group
 {
+    // IDOR-safe: the owner is the JWT user, never sent in the body.
     public record CreateGroupDto(
-    string Name,
-    string? Description,
-    string? IconUrl,
-    Guid CreatedByUserId
-);
+        string Name,
+        string? Description,
+        string? AvatarUrl,
+        GroupVisibility Visibility
+    );
 }

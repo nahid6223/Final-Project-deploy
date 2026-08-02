@@ -30,6 +30,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [confirmUser, setConfirmUser] = useState<AdminUserListItemDto | null>(null);
+  const [confirmModerator, setConfirmModerator] = useState<AdminUserListItemDto | null>(null);
 
   // Debounce the search box and reset to page 1 on a new query.
   useEffect(() => {
@@ -51,6 +52,7 @@ export default function AdminUsersPage() {
       adminUsersService.setModerator(userId, isModerator),
     onSuccess: (_r, v) => {
       toast.success(v.isModerator ? 'Moderator role granted.' : 'Moderator role removed.');
+      setConfirmModerator(null);
       qc.invalidateQueries({ queryKey: ['admin-users'] });
     },
     onError: (e) => toast.error(extractApiError(e).message ?? 'Could not update role.'),
@@ -126,7 +128,7 @@ export default function AdminUsersPage() {
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => moderatorMutation.mutate({ userId: u.id, isModerator: !isModerator })}
+                              onClick={() => setConfirmModerator(u)}
                               className="rounded-md border border-white/15 px-2.5 py-1 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
                             >
                               {isModerator ? 'Remove Moderator' : 'Make Moderator'}
@@ -186,6 +188,59 @@ export default function AdminUsersPage() {
           This will deactivate{' '}
           <span className="font-semibold text-white">{confirmUser?.username}</span>’s account — continue? Their email is
           anonymized and they can no longer sign in.
+        </p>
+      </Modal>
+
+      {/* Confirm moderator role change */}
+      <Modal
+        open={!!confirmModerator}
+        onClose={() => !moderatorMutation.isPending && setConfirmModerator(null)}
+        title={confirmModerator?.role === 'Moderator' ? 'Remove Moderator role' : 'Grant Moderator role'}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmModerator(null)}
+              disabled={moderatorMutation.isPending}
+              className="rounded-full border border-white/15 px-5 py-2 text-sm font-medium text-white/80 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                confirmModerator &&
+                moderatorMutation.mutate({
+                  userId: confirmModerator.id,
+                  isModerator: confirmModerator.role !== 'Moderator',
+                })
+              }
+              disabled={moderatorMutation.isPending}
+              className="rounded-full border border-reel-red/60 bg-reel-red/20 px-5 py-2 text-sm font-semibold text-white shadow-glow-sm transition-colors hover:bg-reel-red/30 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {moderatorMutation.isPending
+                ? 'Saving…'
+                : confirmModerator?.role === 'Moderator'
+                  ? 'Remove Moderator'
+                  : 'Make Moderator'}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-white/70">
+          {confirmModerator?.role === 'Moderator' ? (
+            <>
+              Remove the Moderator role from{' '}
+              <span className="font-semibold text-white">{confirmModerator?.username}</span>? They’ll be notified to log
+              out and back in for it to take effect.
+            </>
+          ) : (
+            <>
+              Grant the Moderator role to{' '}
+              <span className="font-semibold text-white">{confirmModerator?.username}</span>? They’ll be notified to log
+              out and back in for it to take effect.
+            </>
+          )}
         </p>
       </Modal>
     </div>

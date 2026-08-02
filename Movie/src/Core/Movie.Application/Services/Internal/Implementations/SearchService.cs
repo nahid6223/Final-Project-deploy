@@ -103,13 +103,14 @@ namespace Movie.Application.Services.Internal.Implementations
             if (string.IsNullOrWhiteSpace(query))
                 return PaginationHelper.ToPaged(new List<GroupSearchItemDto>(), page, pageSize);
 
+            // Only Public groups are discoverable via search; Private ones are invite-only.
             var groups = await _groupRepository.GetAllAsync(
-                predicate: g => g.Name.Contains(query),
+                predicate: g => g.Name.Contains(query) && g.Visibility == Movie.Domain.Enums.GroupVisibility.Public,
                 include: q => q.Include(g => g.GroupMembers));
 
             var items = groups
                 .OrderBy(g => g.Name)
-                .Select(g => new GroupSearchItemDto(g.Id, g.Name, g.IconUrl, g.GroupMembers.Count))
+                .Select(g => new GroupSearchItemDto(g.Id, g.Name, g.AvatarUrl, g.GroupMembers.Count))
                 .ToList();
 
             return PaginationHelper.ToPaged(items, page, pageSize);

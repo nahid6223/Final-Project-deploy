@@ -57,5 +57,14 @@ namespace Movie.API.Controllers
             await _tournamentService.CancelAsync(id);
             return NoContent();
         }
+
+        // Admin: permanently delete a non-active tournament (and its duels/votes).
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            await _tournamentService.DeleteAsync(id);
+            return NoContent();
+        }
     }
 }

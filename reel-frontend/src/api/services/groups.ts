@@ -6,47 +6,36 @@ import type {
   UpdateGroupDto,
   GetGroupMemberDto,
   UpdateGroupMemberRoleDto,
-  GetGroupPostDto,
-  CreateGroupPostDto,
-  UpdateGroupPostDto,
-  GetGroupCommentDto,
-  CreateGroupCommentDto,
+  GroupInviteDto,
+  GetGroupMessageDto,
   Guid,
 } from '@/types/api';
 
 export const groupsService = {
-  list: (params: { page?: number; pageSize?: number } = {}) =>
+  list: (params: { search?: string; page?: number; pageSize?: number } = {}) =>
     api.get<PagedResult<GetGroupDto>>('/Groups', { params }).then((r) => r.data),
   get: (id: Guid) => api.get<GetGroupDto>(`/Groups/${id}`).then((r) => r.data),
-  // createdByUserId must be supplied from the JWT by the caller
+  // IDOR-safe: owner is the JWT user (no id in the body).
   create: (dto: CreateGroupDto) => api.post<GetGroupDto>('/Groups', dto).then((r) => r.data),
   update: (id: Guid, dto: UpdateGroupDto) => api.put<GetGroupDto>(`/Groups/${id}`, dto).then((r) => r.data),
   remove: (id: Guid) => api.delete(`/Groups/${id}`).then((r) => r.data),
+  join: (id: Guid) => api.post(`/Groups/${id}/join`).then((r) => r.data),
+  joinByInvite: (code: string) => api.post<GetGroupDto>(`/Groups/invite/${code}`).then((r) => r.data),
+  getInvite: (id: Guid) => api.get<GroupInviteDto>(`/Groups/${id}/invite`).then((r) => r.data),
+  regenerateInvite: (id: Guid) => api.post<GroupInviteDto>(`/Groups/${id}/invite/regenerate`).then((r) => r.data),
 };
 
 export const groupMembersService = {
-  list: (groupId: Guid) => api.get<GetGroupMemberDto[]>('/GroupMembers', { params: { groupId } }).then((r) => r.data),
-  join: (groupId: Guid) => api.post('/GroupMembers/join', null, { params: { groupId } }).then((r) => r.data),
-  leave: (groupId: Guid) => api.delete('/GroupMembers/leave', { params: { groupId } }).then((r) => r.data),
+  list: (groupId: Guid) => api.get<GetGroupMemberDto[]>(`/Groups/${groupId}/members`).then((r) => r.data),
+  leave: (groupId: Guid) => api.delete(`/Groups/${groupId}/members/me`).then((r) => r.data),
   updateRole: (groupId: Guid, targetUserId: Guid, dto: UpdateGroupMemberRoleDto) =>
-    api.put(`/GroupMembers/${targetUserId}/role`, dto, { params: { groupId } }).then((r) => r.data),
+    api.put(`/Groups/${groupId}/members/${targetUserId}/role`, dto).then((r) => r.data),
+  remove: (groupId: Guid, targetUserId: Guid) =>
+    api.delete(`/Groups/${groupId}/members/${targetUserId}`).then((r) => r.data),
 };
 
-export const groupPostsService = {
-  list: (groupId: Guid) => api.get<GetGroupPostDto[]>(`/groups/${groupId}/posts`).then((r) => r.data),
-  get: (groupId: Guid, postId: Guid) =>
-    api.get<GetGroupPostDto>(`/groups/${groupId}/posts/${postId}`).then((r) => r.data),
-  create: (groupId: Guid, dto: CreateGroupPostDto) =>
-    api.post<GetGroupPostDto>(`/groups/${groupId}/posts`, dto).then((r) => r.data),
-  update: (groupId: Guid, postId: Guid, dto: UpdateGroupPostDto) =>
-    api.put<GetGroupPostDto>(`/groups/${groupId}/posts/${postId}`, dto).then((r) => r.data),
-  remove: (groupId: Guid, postId: Guid) => api.delete(`/groups/${groupId}/posts/${postId}`).then((r) => r.data),
-};
-
-export const groupCommentsService = {
-  list: (postId: Guid) => api.get<GetGroupCommentDto[]>(`/posts/${postId}/comments`).then((r) => r.data),
-  create: (postId: Guid, dto: CreateGroupCommentDto) =>
-    api.post<GetGroupCommentDto>(`/posts/${postId}/comments`, dto).then((r) => r.data),
-  remove: (postId: Guid, commentId: Guid) =>
-    api.delete(`/posts/${postId}/comments/${commentId}`).then((r) => r.data),
+export const groupMessagesService = {
+  // Paginated history, newest first (sending/deleting go through the SignalR hub).
+  history: (groupId: Guid, params: { page?: number; pageSize?: number } = {}) =>
+    api.get<PagedResult<GetGroupMessageDto>>(`/Groups/${groupId}/messages`, { params }).then((r) => r.data),
 };

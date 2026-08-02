@@ -157,6 +157,32 @@ namespace Movie.Application.Services.Internal.Implementations
             await _tournamentRepository.SaveChangesAsync();
         }
 
+        public async Task DeleteAsync(Guid tournamentId)
+        {
+            var now = DateTime.UtcNow;
+
+            var tournament = await _tournamentRepository.GetByIdAsync(tournamentId, enableTracking: true);
+            if (tournament == null)
+                throw new KeyNotFoundException("Turnir tapılmadı.");
+
+            // A live tournament must be cancelled first — don't delete an in-progress bracket.
+            if (tournament.WinnerFilmId == null && tournament.StartDate <= now && tournament.EndDate >= now)
+                throw new InvalidOperationException("Aktiv turniri silmək olmaz. Əvvəlcə onu ləğv edin.");
+
+            // Delete the duels explicitly first (their votes cascade via DuelVote → Duel),
+            // then the tournament — so this doesn't depend on the Tournament → Duel cascade.
+            var duels = await _duelRepository.GetAllAsync(
+                predicate: d => d.TournamentId == tournamentId, enableTracking: true);
+            if (duels.Any())
+            {
+                _duelRepository.DeleteRange(duels);
+                await _duelRepository.SaveChangesAsync();
+            }
+
+            _tournamentRepository.Delete(tournament);
+            await _tournamentRepository.SaveChangesAsync();
+        }
+
         private static GetTournamentDto MapToDto(Tournament tournament)
         {
             return new GetTournamentDto(

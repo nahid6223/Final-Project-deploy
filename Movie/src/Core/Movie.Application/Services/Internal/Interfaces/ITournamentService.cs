@@ -26,5 +26,11 @@ namespace Movie.Application.Services.Internal.Interfaces
         /// (the paced bracket simply freezes — the auto-round job never advances it).
         /// </summary>
         Task CancelAsync(Guid tournamentId);
+
+        /// <summary>
+        /// Permanently delete a tournament and its duels (duel votes cascade). Only allowed
+        /// for non-active tournaments — a live one must be cancelled first.
+        /// </summary>
+        Task DeleteAsync(Guid tournamentId);
     }
 }

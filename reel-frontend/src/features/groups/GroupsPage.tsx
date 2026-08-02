@@ -4,15 +4,18 @@ import { ShinyButton } from '@/components/ui';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import PaginationBar from '@/components/common/PaginationBar';
+import { TextField } from '@/components/ui';
 import { useGroups } from './hooks';
 import GroupCard from './GroupCard';
 import CreateGroupModal from './CreateGroupModal';
 
-/** Browse all groups (server-paginated) with a create-group entry point. */
+/** Browse public groups (server-paginated, searchable) with a create-group entry point. */
 export default function GroupsPage() {
   const [page, setPage] = useState(1);
+  const [term, setTerm] = useState('');
+  const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
-  const q = useGroups(page);
+  const q = useGroups(search, page);
   const groups = q.data?.items ?? [];
 
   return (
@@ -27,13 +30,20 @@ export default function GroupsPage() {
           <p className="eyebrow mb-2">Community</p>
           <h1 className="font-display text-5xl font-extrabold tracking-tightest text-white sm:text-6xl">Groups</h1>
           <p className="mt-3 max-w-xl text-white/50">
-            Find your people. Join a group to share posts, react, and talk films.
+            Find your people. Public groups are open to join; private ones are invite-only.
           </p>
         </div>
         <ShinyButton variant="solid" onClick={() => setCreating(true)} leftIcon={<PlusIcon />}>
           Create Group
         </ShinyButton>
       </motion.header>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); setSearch(term.trim()); setPage(1); }}
+        className="mb-6 max-w-sm"
+      >
+        <TextField placeholder="Search public groups…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search groups" />
+      </form>
 
       {q.isLoading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

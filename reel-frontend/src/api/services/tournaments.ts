@@ -22,4 +22,6 @@ export const tournamentsService = {
   start: (dto: StartTournamentDto = {}) => api.post<GetTournamentDto>('/Tournaments/start', dto).then((r) => r.data),
   // Admin: end/deactivate a tournament so a new one can be started.
   cancel: (id: Guid) => api.post(`/Tournaments/${id}/cancel`).then((r) => r.data),
+  // Admin: permanently delete a non-active tournament (and its duels/votes).
+  remove: (id: Guid) => api.delete(`/Tournaments/${id}`).then((r) => r.data),
 };

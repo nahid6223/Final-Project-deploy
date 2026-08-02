@@ -68,10 +68,21 @@ export enum MediaType {
   Video = 1,
 }
 
+export enum ChannelStatus {
+  Pending = 0,
+  Approved = 1,
+  Rejected = 2,
+}
+
 export enum GroupMemberRole {
   Member = 0,
   Moderator = 1,
   Owner = 2,
+}
+
+export enum GroupVisibility {
+  Public = 0,
+  Private = 1,
 }
 export const GroupMemberRoleLabel: Record<GroupMemberRole, string> = {
   [GroupMemberRole.Member]: 'Member',

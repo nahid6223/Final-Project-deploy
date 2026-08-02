@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShinyButton } from '@/components/ui';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
-import { usersService } from '@/api/services';
+import { usersService, reviewsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
+import { toast } from '@/store/uiStore';
 import { paths } from '@/routes/paths';
 import { posterUrl } from '@/utils/tmdb';
+import { cn } from '@/utils/cn';
 import type { Guid, PublicProfileDto, StatsScope } from '@/types/api';
 import { useWrappedStats } from '@/features/statistics/hooks';
 import PeriodToggle from '@/features/statistics/PeriodToggle';
@@ -17,7 +19,7 @@ import OverviewCards from '@/features/statistics/OverviewCards';
 import GenreBreakdownCard from '@/features/statistics/GenreBreakdownCard';
 import HighlightsGrid from '@/features/statistics/HighlightsGrid';
 import CompletedGridSection from '@/features/statistics/CompletedGridSection';
-import ReviewsSection from './ReviewsSection';
+import FollowListModal from './FollowListModal';
 
 function ProfileAvatar({ name, src }: { name: string; src?: string | null }) {
   const url = posterUrl(src);
@@ -55,6 +57,9 @@ export default function ProfilePage() {
   const userId = id ?? currentUserId ?? undefined;
   const isOwn = !!userId && userId === currentUserId;
   const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const [followModal, setFollowModal] = useState<'followers' | 'following' | null>(null);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['profile', userId],
@@ -67,21 +72,73 @@ export default function ProfilePage() {
   // rather than the "not found" state. The owner always gets 200 (never 403).
   const isPrivate = extractApiError(error).status === 403;
 
+  // Reviews count for the header — shares the page-1 cache key with ReviewsSection.
+  const reviewsCountQuery = useQuery({
+    queryKey: ['user-reviews', userId, 1],
+    queryFn: () => reviewsService.byUser(userId!, { page: 1, pageSize: 10 }),
+    enabled: !!userId && !isPrivate,
+  });
+  const reviewsCount = reviewsCountQuery.data?.totalCount ?? 0;
+
+  // For a private profile (403), fetch the bare identity so we can still show a
+  // name/avatar and a Follow button. Once followed, invalidating ['profile'] refetches
+  // and the now-permitted full profile replaces this screen.
+  const minimalQuery = useQuery({
+    queryKey: ['minimal-profile', userId],
+    queryFn: () => usersService.minimalProfile(userId!),
+    enabled: !!userId && isPrivate,
+  });
+
+  const followMutation = useMutation({
+    mutationFn: (following: boolean) => (following ? usersService.unfollow(userId!) : usersService.follow(userId!)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['profile', userId] });
+      qc.invalidateQueries({ queryKey: ['minimal-profile', userId] });
+    },
+    onError: (e) => toast.error(extractApiError(e).message ?? 'Could not update follow.'),
+  });
+
+  const goToReviews = () => navigate(isOwn ? paths.reviews : paths.userReviews(userId!));
+
   return (
     <div className="mx-auto max-w-6xl px-6 pb-16">
       {isLoading ? (
         <ProfileSkeleton />
       ) : isPrivate ? (
-        <div className="pt-10">
-          <EmptyState
-            title="This profile is private"
-            description="This user has chosen to keep their profile private."
-            icon={
-              <svg width="24" height="24" viewBox="0 0 24 24" className="fill-current">
-                <path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm3 8H9V6a3 3 0 0 1 6 0v3z" />
-              </svg>
-            }
-          />
+        <div className="flex flex-col items-center gap-4 pt-16 text-center">
+          <ProfileAvatar name={minimalQuery.data?.username ?? '?'} src={minimalQuery.data?.profilePictureUrl} />
+          {minimalQuery.data && (
+            <h1 className="font-display text-3xl font-extrabold tracking-tightest text-white sm:text-4xl">
+              {minimalQuery.data.username}
+            </h1>
+          )}
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-1.5 text-sm text-white/50">
+            <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current text-white/40">
+              <path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm3 8H9V6a3 3 0 0 1 6 0v3z" />
+            </svg>
+            This profile is private
+          </div>
+          <p className="max-w-sm text-sm text-white/45">
+            Follow {minimalQuery.data?.username ?? 'this user'} to see their stats, reviews, and activity.
+          </p>
+          {currentUserId && minimalQuery.data && (
+            <div className="mt-1">
+              {minimalQuery.data.isFollowedByMe ? (
+                <button
+                  type="button"
+                  onClick={() => followMutation.mutate(true)}
+                  disabled={followMutation.isPending}
+                  className="rounded-full border border-white/20 px-6 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:border-white/40 hover:text-white disabled:opacity-50"
+                >
+                  Following
+                </button>
+              ) : (
+                <ShinyButton onClick={() => followMutation.mutate(false)} disabled={followMutation.isPending}>
+                  Follow
+                </ShinyButton>
+              )}
+            </div>
+          )}
         </div>
       ) : isError || !data ? (
         <div className="pt-10">
@@ -89,35 +146,102 @@ export default function ProfilePage() {
         </div>
       ) : (
         <>
-          <Header profile={data} isOwn={isOwn} onEdit={() => navigate(paths.settings)} />
+          <Header
+            profile={data}
+            isOwn={isOwn}
+            canFollow={!isOwn && !!currentUserId}
+            reviewsCount={reviewsCount}
+            followPending={followMutation.isPending}
+            onEdit={() => navigate(paths.settings)}
+            onToggleFollow={() => followMutation.mutate(data.isFollowedByMe)}
+            onReviewsClick={goToReviews}
+            onFollowersClick={() => setFollowModal('followers')}
+            onFollowingClick={() => setFollowModal('following')}
+          />
           <ProfileStats userId={userId} isOwn={isOwn} />
-          <section className="mt-14">
-            <h2 className="mb-6 font-display text-3xl font-extrabold tracking-tightest text-white">
-              {isOwn ? 'Your reviews' : 'Reviews'}
-            </h2>
-            <ReviewsSection userId={userId} isOwn={isOwn} />
-          </section>
+
+          {userId && followModal && (
+            <FollowListModal open mode={followModal} userId={userId} onClose={() => setFollowModal(null)} />
+          )}
         </>
       )}
     </div>
   );
 }
 
-function Header({ profile, isOwn, onEdit }: { profile: PublicProfileDto; isOwn: boolean; onEdit: () => void }) {
+/** A single clickable count in the Instagram-style stat row. */
+function CountStat({ value, label, onClick }: { value: number; label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="group inline-flex items-baseline gap-1.5 transition-colors">
+      <span className="font-display text-lg font-bold text-white">{value}</span>
+      <span className="text-xs uppercase tracking-wide text-white/45 transition-colors group-hover:text-white/70">{label}</span>
+    </button>
+  );
+}
+
+function Header({
+  profile,
+  isOwn,
+  canFollow,
+  reviewsCount,
+  followPending,
+  onEdit,
+  onToggleFollow,
+  onReviewsClick,
+  onFollowersClick,
+  onFollowingClick,
+}: {
+  profile: PublicProfileDto;
+  isOwn: boolean;
+  canFollow: boolean;
+  reviewsCount: number;
+  followPending: boolean;
+  onEdit: () => void;
+  onToggleFollow: () => void;
+  onReviewsClick: () => void;
+  onFollowersClick: () => void;
+  onFollowingClick: () => void;
+}) {
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pt-6">
       <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
         <ProfileAvatar name={profile.username} src={profile.profilePictureUrl} />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">{profile.username}</h1>
-          <p className="mt-1 text-sm text-white/40">{joinedLabel(profile.joinedAt)}</p>
+          {/* Username with the Instagram-style counts inline to its right */}
+          <div className="flex flex-col items-center gap-x-8 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">{profile.username}</h1>
+            <div className="flex items-center gap-6">
+              <CountStat value={reviewsCount} label="Reviews" onClick={onReviewsClick} />
+              <CountStat value={profile.followersCount} label="Followers" onClick={onFollowersClick} />
+              <CountStat value={profile.followingCount} label="Following" onClick={onFollowingClick} />
+            </div>
+          </div>
+          <p className="mt-2 text-sm text-white/40">{joinedLabel(profile.joinedAt)}</p>
           {profile.bio && <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/70">{profile.bio}</p>}
         </div>
-        {isOwn && (
-          <div className="shrink-0">
+
+        <div className="shrink-0">
+          {isOwn ? (
             <ShinyButton onClick={onEdit}>Edit Profile</ShinyButton>
-          </div>
-        )}
+          ) : canFollow ? (
+            profile.isFollowedByMe ? (
+              <button
+                type="button"
+                onClick={onToggleFollow}
+                disabled={followPending}
+                className={cn(
+                  'rounded-full border border-white/20 px-6 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:border-white/40 hover:text-white disabled:opacity-50',
+                )}
+              >
+                Following
+              </button>
+            ) : (
+              <ShinyButton onClick={onToggleFollow} disabled={followPending}>
+                Follow
+              </ShinyButton>
+            )
+          ) : null}
+        </div>
       </div>
     </motion.div>
   );

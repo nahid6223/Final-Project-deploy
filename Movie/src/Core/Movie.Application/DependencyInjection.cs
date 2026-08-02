@@ -18,6 +18,8 @@ namespace Movie.Application
             services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
 
             services.AddScoped<IAdminUserService, AdminUserService>();
+            services.AddScoped<IFollowService, FollowService>();
+            services.AddScoped<IChannelService, ChannelService>();
             services.AddScoped<IFilmService, FilmService>();
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<ICountryService, CountryService>();
@@ -35,9 +37,7 @@ namespace Movie.Application
             services.AddScoped<ISearchService, SearchService>();
             services.AddScoped<IGroupService, GroupService>();
             services.AddScoped<IGroupMemberService, GroupMemberService>();
-            services.AddScoped<IGroupPostService, GroupPostService>();
-            services.AddScoped<IGroupCommentService, GroupCommentService>();
-            services.AddScoped<IReactionService, ReactionService>();
+            services.AddScoped<IGroupMessageService, GroupMessageService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IDuelJobService, DuelJobService>();
             services.AddScoped<IStreakJobService, StreakJobService>();

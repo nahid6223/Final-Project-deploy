@@ -14,11 +14,13 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly UserManager<AppUser> _userManager;
         private readonly IStatisticsService _statisticsService;
+        private readonly IFollowService _followService;
 
-        public UserProfileService(UserManager<AppUser> userManager, IStatisticsService statisticsService)
+        public UserProfileService(UserManager<AppUser> userManager, IStatisticsService statisticsService, IFollowService followService)
         {
             _userManager = userManager;
             _statisticsService = statisticsService;
+            _followService = followService;
         }
 
         public async Task<GetProfileDto> GetProfileAsync(Guid userId)
@@ -29,7 +31,7 @@ namespace Movie.Application.Services.Internal.Implementations
             return MapToDto(user);
         }
 
-        public async Task<PublicProfileDto?> GetPublicProfileAsync(Guid userId)
+        public async Task<PublicProfileDto?> GetPublicProfileAsync(Guid userId, Guid? viewerId = null)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null || user.IsDeleted)
@@ -37,6 +39,11 @@ namespace Movie.Application.Services.Internal.Implementations
 
             // Reuse the existing lifetime-stats logic for films watched; streak/points from AppUser.
             var stats = await _statisticsService.GetWrappedStatsAsync(userId, "lifetime", null);
+
+            var followersCount = await _followService.GetFollowersCountAsync(userId);
+            var followingCount = await _followService.GetFollowingCountAsync(userId);
+            var isFollowedByMe = viewerId != null && viewerId.Value != userId
+                && await _followService.IsFollowingAsync(viewerId.Value, userId);
 
             return new PublicProfileDto(
                 user.Id,
@@ -47,8 +54,23 @@ namespace Movie.Application.Services.Internal.Implementations
                 stats.TotalFilmsWatched,
                 user.CurrentStreak,
                 user.Points,
-                user.IsPrivate
+                user.IsPrivate,
+                followersCount,
+                followingCount,
+                isFollowedByMe
             );
+        }
+
+        public async Task<MinimalProfileDto?> GetMinimalProfileAsync(Guid userId, Guid? viewerId = null)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null || user.IsDeleted)
+                return null;
+
+            var isFollowedByMe = viewerId != null && viewerId.Value != userId
+                && await _followService.IsFollowingAsync(viewerId.Value, userId);
+
+            return new MinimalProfileDto(user.Id, user.UserName ?? string.Empty, user.ProfilePictureUrl, isFollowedByMe);
         }
 
         public async Task<bool> IsProfilePrivateAsync(Guid userId)

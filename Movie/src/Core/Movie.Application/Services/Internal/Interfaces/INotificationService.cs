@@ -14,5 +14,8 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task MarkAsReadAsync(Guid notificationId, Guid userId);
         Task MarkAllAsReadAsync(Guid userId);
         Task CreateAsync(CreateNotificationDto dto);
+
+        /// <summary>Fan-out: persist many notifications in one round-trip, then push each.</summary>
+        Task CreateManyAsync(IEnumerable<CreateNotificationDto> dtos);
     }
 }

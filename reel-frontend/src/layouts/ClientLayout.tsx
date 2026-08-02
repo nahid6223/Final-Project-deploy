@@ -6,6 +6,7 @@ import UserMenu from '@/components/common/UserMenu';
 import PageTransition from '@/components/common/PageTransition';
 import { ContentModalProvider } from '@/components/content/ContentModalContext';
 import NavSearch from '@/features/search/NavSearch';
+import NotificationBell from '@/features/notifications/NotificationBell';
 import { GlassNavbar, ShinyButton } from '@/components/ui';
 import type { NavItem } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
@@ -17,6 +18,7 @@ const NAV: NavItem[] = [
   { key: paths.map, label: 'Map' },
   { key: paths.duel, label: 'Duel' },
   { key: paths.groups, label: 'Groups' },
+  { key: paths.channels, label: 'Channels' },
   { key: paths.store, label: 'Store' },
 ];
 
@@ -56,11 +58,7 @@ export default function ClientLayout() {
               <NavSearch />
               {isAuthenticated ? (
                 <>
-                  <IconButton label="Notifications" onClick={() => navigate(paths.notifications)}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" />
-                    </svg>
-                  </IconButton>
+                  <NotificationBell />
                   <UserMenu />
                 </>
               ) : (
@@ -83,25 +81,5 @@ export default function ClientLayout() {
         <Footer />
       </ContentModalProvider>
     </div>
-  );
-}
-
-function IconButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/5 hover:text-white"
-    >
-      {children}
-    </button>
   );
 }

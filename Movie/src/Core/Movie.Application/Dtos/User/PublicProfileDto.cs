@@ -20,6 +20,9 @@ namespace Movie.Application.Dtos.User
         int TotalFilmsWatched,
         int CurrentStreak,
         int Points,
-        bool IsPrivate
+        bool IsPrivate,
+        int FollowersCount,
+        int FollowingCount,
+        bool IsFollowedByMe   // whether the acting viewer follows this profile's owner
     );
 }

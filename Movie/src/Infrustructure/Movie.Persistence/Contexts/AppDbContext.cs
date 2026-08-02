@@ -42,9 +42,13 @@ namespace Movie.Persistence.Contexts
         // Social
         public DbSet<Group> Groups { get; set; }
         public DbSet<GroupMember> GroupMembers { get; set; }
-        public DbSet<GroupPost> GroupPosts { get; set; }
-        public DbSet<GroupComment> GroupComments { get; set; }
+        public DbSet<GroupMessage> GroupMessages { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<UserFollow> UserFollows { get; set; }
+        public DbSet<Channel> Channels { get; set; }
+        public DbSet<ChannelPost> ChannelPosts { get; set; }
+        public DbSet<ChannelReaction> ChannelReactions { get; set; }
+        public DbSet<ChannelSubscription> ChannelSubscriptions { get; set; }
 
         // Duel
         public DbSet<Tournament> Tournaments { get; set; }

@@ -108,6 +108,33 @@ namespace Movie.Application.Services.Internal.Implementations
             }
         }
 
+        public async Task CreateManyAsync(IEnumerable<CreateNotificationDto> dtos)
+        {
+            var list = dtos.ToList();
+            if (list.Count == 0) return;
+
+            var notifications = list.Select(dto => new Notification
+            {
+                UserId = dto.UserId,
+                Type = dto.Type,
+                Title = dto.Title,
+                Message = dto.Message,
+                ActionUrl = dto.ActionUrl,
+                RelatedEntityId = dto.RelatedEntityId,
+                IsRead = false
+            }).ToList();
+
+            await _notificationRepository.AddRangeAsync(notifications);
+            await _notificationRepository.SaveChangesAsync();
+
+            // Live push to each recipient who allows this type (DB write already happened).
+            foreach (var notification in notifications)
+            {
+                if (await IsNotificationAllowedAsync(notification.UserId, notification.Type))
+                    await _notificationPusher.PushToUserAsync(notification.UserId, MapToDto(notification));
+            }
+        }
+
         private async Task<bool> IsNotificationAllowedAsync(Guid userId, NotificationType type)
         {
             // System bildirişləri həmişə göndərilir, bağlana bilməz

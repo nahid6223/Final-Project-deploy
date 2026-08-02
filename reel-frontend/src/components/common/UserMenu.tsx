@@ -6,7 +6,10 @@ import { paths } from '@/routes/paths';
 
 /** Avatar button + dropdown for authenticated users. */
 export default function UserMenu() {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, roles, logout } = useAuth();
+  // Moderators have access to a subset of the admin panel (Users, Channels), so they
+  // see the link too. Server + route guards still enforce the per-section access.
+  const canAccessAdmin = isAdmin || roles.includes('Moderator');
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -60,7 +63,7 @@ export default function UserMenu() {
             </div>
             <div className="py-1">
               {items
-                .filter((it) => !it.admin || isAdmin)
+                .filter((it) => !it.admin || canAccessAdmin)
                 .map((it) => (
                   <button
                     key={it.label}

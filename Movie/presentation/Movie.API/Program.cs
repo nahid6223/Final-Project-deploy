@@ -92,6 +92,7 @@ namespace Movie.API
             app.MapControllers();
 
             app.MapHub<NotificationHub>("/hubs/notifications");
+            app.MapHub<GroupChatHub>("/hubs/group-chat");
 
             app.UseHangfireDashboard("/hangfire");
 

@@ -396,56 +396,214 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "Movie.API.Controllers.ReactionsController",
-    "Method": "GetCommentReactions",
-    "RelativePath": "api/comments/{commentId}/reactions",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "commentId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.ReactionsController",
-    "Method": "ReactToComment",
-    "RelativePath": "api/comments/{commentId}/reactions",
+    "ContainingType": "Movie.API.Controllers.ChannelPostsController",
+    "Method": "React",
+    "RelativePath": "api/ChannelPosts/{id}/react",
     "HttpMethod": "POST",
     "IsController": true,
     "Order": 0,
     "Parameters": [
       {
-        "Name": "commentId",
+        "Name": "id",
         "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "dto",
-        "Type": "Movie.Application.Dtos.Reaction.AddReactionDto",
         "IsRequired": true
       }
     ],
     "ReturnTypes": []
   },
   {
-    "ContainingType": "Movie.API.Controllers.ReactionsController",
-    "Method": "RemoveCommentReaction",
-    "RelativePath": "api/comments/{commentId}/reactions",
+    "ContainingType": "Movie.API.Controllers.ChannelPostsController",
+    "Method": "Unreact",
+    "RelativePath": "api/ChannelPosts/{id}/react",
     "HttpMethod": "DELETE",
     "IsController": true,
     "Order": 0,
     "Parameters": [
       {
-        "Name": "commentId",
+        "Name": "id",
         "Type": "System.Guid",
         "IsRequired": true
       }
     ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "GetApproved",
+    "RelativePath": "api/Channels",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "Propose",
+    "RelativePath": "api/Channels",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.Channel.CreateChannelDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "GetById",
+    "RelativePath": "api/Channels/{id}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "Approve",
+    "RelativePath": "api/Channels/{id}/approve",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "GetPosts",
+    "RelativePath": "api/Channels/{id}/posts",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "page",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "pageSize",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "CreatePost",
+    "RelativePath": "api/Channels/{id}/posts",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.Channel.CreateChannelPostDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "Recommend",
+    "RelativePath": "api/Channels/{id}/recommend",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "Reject",
+    "RelativePath": "api/Channels/{id}/reject",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "Subscribe",
+    "RelativePath": "api/Channels/{id}/subscribe",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "Unsubscribe",
+    "RelativePath": "api/Channels/{id}/subscribe",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "GetPending",
+    "RelativePath": "api/Channels/pending",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {
@@ -924,87 +1082,18 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "Movie.API.Controllers.GroupMembersController",
-    "Method": "GetMembers",
-    "RelativePath": "api/GroupMembers",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": false
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupMembersController",
-    "Method": "ChangeRole",
-    "RelativePath": "api/GroupMembers/{targetUserId}/role",
-    "HttpMethod": "PUT",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": false
-      },
-      {
-        "Name": "targetUserId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "dto",
-        "Type": "Movie.Application.Dtos.GroupMember.UpdateGroupMemberRoleDto",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupMembersController",
-    "Method": "Join",
-    "RelativePath": "api/GroupMembers/join",
-    "HttpMethod": "POST",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": false
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupMembersController",
-    "Method": "Leave",
-    "RelativePath": "api/GroupMembers/leave",
-    "HttpMethod": "DELETE",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": false
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
     "ContainingType": "Movie.API.Controllers.GroupsController",
-    "Method": "GetAll",
+    "Method": "GetPublic",
     "RelativePath": "api/Groups",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
     "Parameters": [
+      {
+        "Name": "search",
+        "Type": "System.String",
+        "IsRequired": false
+      },
       {
         "Name": "page",
         "Type": "System.Int32",
@@ -1035,9 +1124,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "Movie.API.Controllers.GroupPostsController",
-    "Method": "GetByGroup",
-    "RelativePath": "api/groups/{groupId}/posts",
+    "ContainingType": "Movie.API.Controllers.GroupMembersController",
+    "Method": "GetMembers",
+    "RelativePath": "api/Groups/{groupId}/members",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -1051,77 +1140,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "Movie.API.Controllers.GroupPostsController",
-    "Method": "Create",
-    "RelativePath": "api/groups/{groupId}/posts",
-    "HttpMethod": "POST",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "dto",
-        "Type": "Movie.Application.Dtos.GroupPost.CreateGroupPostDto",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupPostsController",
-    "Method": "GetById",
-    "RelativePath": "api/groups/{groupId}/posts/{postId}",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupPostsController",
-    "Method": "Update",
-    "RelativePath": "api/groups/{groupId}/posts/{postId}",
-    "HttpMethod": "PUT",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "groupId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "dto",
-        "Type": "Movie.Application.Dtos.GroupPost.UpdateGroupPostDto",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupPostsController",
-    "Method": "Delete",
-    "RelativePath": "api/groups/{groupId}/posts/{postId}",
+    "ContainingType": "Movie.API.Controllers.GroupMembersController",
+    "Method": "Remove",
+    "RelativePath": "api/Groups/{groupId}/members/{targetUserId}",
     "HttpMethod": "DELETE",
     "IsController": true,
     "Order": 0,
@@ -1132,9 +1153,77 @@
         "IsRequired": true
       },
       {
-        "Name": "postId",
+        "Name": "targetUserId",
         "Type": "System.Guid",
         "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupMembersController",
+    "Method": "ChangeRole",
+    "RelativePath": "api/Groups/{groupId}/members/{targetUserId}/role",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "groupId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "targetUserId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.GroupMember.UpdateGroupMemberRoleDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupMembersController",
+    "Method": "Leave",
+    "RelativePath": "api/Groups/{groupId}/members/me",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "groupId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupMessagesController",
+    "Method": "GetHistory",
+    "RelativePath": "api/Groups/{groupId}/messages",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "groupId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "page",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "pageSize",
+        "Type": "System.Int32",
+        "IsRequired": false
       }
     ],
     "ReturnTypes": []
@@ -1193,6 +1282,70 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.GroupsController",
+    "Method": "GetInvite",
+    "RelativePath": "api/Groups/{id}/invite",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupsController",
+    "Method": "RegenerateInvite",
+    "RelativePath": "api/Groups/{id}/invite/regenerate",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupsController",
+    "Method": "Join",
+    "RelativePath": "api/Groups/{id}/join",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupsController",
+    "Method": "JoinByInvite",
+    "RelativePath": "api/Groups/invite/{code}",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "code",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.NotificationsController",
     "Method": "GetMy",
     "RelativePath": "api/Notifications",
@@ -1236,117 +1389,6 @@
     "IsController": true,
     "Order": 0,
     "Parameters": [],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupCommentsController",
-    "Method": "GetByPost",
-    "RelativePath": "api/posts/{postId}/comments",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupCommentsController",
-    "Method": "Create",
-    "RelativePath": "api/posts/{postId}/comments",
-    "HttpMethod": "POST",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "dto",
-        "Type": "Movie.Application.Dtos.GroupComment.CreateGroupCommentDto",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.GroupCommentsController",
-    "Method": "Delete",
-    "RelativePath": "api/posts/{postId}/comments/{commentId}",
-    "HttpMethod": "DELETE",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "commentId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.ReactionsController",
-    "Method": "GetPostReactions",
-    "RelativePath": "api/posts/{postId}/reactions",
-    "HttpMethod": "GET",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.ReactionsController",
-    "Method": "ReactToPost",
-    "RelativePath": "api/posts/{postId}/reactions",
-    "HttpMethod": "POST",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      },
-      {
-        "Name": "dto",
-        "Type": "Movie.Application.Dtos.Reaction.AddReactionDto",
-        "IsRequired": true
-      }
-    ],
-    "ReturnTypes": []
-  },
-  {
-    "ContainingType": "Movie.API.Controllers.ReactionsController",
-    "Method": "RemovePostReaction",
-    "RelativePath": "api/posts/{postId}/reactions",
-    "HttpMethod": "DELETE",
-    "IsController": true,
-    "Order": 0,
-    "Parameters": [
-      {
-        "Name": "postId",
-        "Type": "System.Guid",
-        "IsRequired": true
-      }
-    ],
     "ReturnTypes": []
   },
   {
@@ -1872,6 +1914,22 @@
   },
   {
     "ContainingType": "Movie.API.Controllers.TournamentsController",
+    "Method": "Delete",
+    "RelativePath": "api/Tournaments/{id}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.TournamentsController",
     "Method": "Cancel",
     "RelativePath": "api/Tournaments/{id}/cancel",
     "HttpMethod": "POST",
@@ -2007,6 +2065,106 @@
         "Name": "ratingFilter",
         "Type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
         "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "Follow",
+    "RelativePath": "api/Users/{userId}/follow",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "Unfollow",
+    "RelativePath": "api/Users/{userId}/follow",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "GetFollowers",
+    "RelativePath": "api/Users/{userId}/followers",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "page",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "pageSize",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "GetFollowing",
+    "RelativePath": "api/Users/{userId}/following",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "page",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "pageSize",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "GetMinimalProfile",
+    "RelativePath": "api/Users/{userId}/minimal-profile",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "userId",
+        "Type": "System.Guid",
+        "IsRequired": true
       }
     ],
     "ReturnTypes": []

@@ -13,7 +13,7 @@ export default function GroupCard({ group }: { group: GetGroupDto }) {
         className="group flex h-full flex-col rounded-2xl border border-white/10 bg-noir-100/60 p-5 transition-colors hover:border-reel-red/50 hover:shadow-glow-sm"
       >
         <div className="flex items-center gap-3">
-          <Avatar name={group.name} src={group.iconUrl} size="md" />
+          <Avatar name={group.name} src={group.avatarUrl} size="md" />
           <div className="min-w-0">
             <h3 className="truncate font-display text-lg font-bold text-white group-hover:text-white">
               {group.name}
@@ -27,8 +27,9 @@ export default function GroupCard({ group }: { group: GetGroupDto }) {
           {group.description || 'No description yet.'}
         </p>
         <p className="mt-4 flex items-center gap-1.5 text-xs text-white/35">
-          <span className="text-white/50">Created by</span>
-          <span className="font-medium text-white/70">{group.createdByUsername}</span>
+          <span className="text-white/50">By</span>
+          <span className="font-medium text-white/70">{group.ownerUsername}</span>
+          {group.isMember && <span className="ml-auto rounded-full bg-reel-red/15 px-2 py-0.5 text-[10px] font-semibold text-reel-red-soft">Joined</span>}
         </p>
       </Link>
     </motion.div>

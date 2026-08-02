@@ -150,6 +150,7 @@ export default function AdminTournamentsPage() {
   const [selectedId, setSelectedId] = useState<Guid | null>(null);
   const [confirmStart, setConfirmStart] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [picker, setPicker] = useState<{ duelId: Guid; side: 'A' | 'B' } | null>(null);
 
   const tournamentsQuery = useQuery({
@@ -221,6 +222,18 @@ export default function AdminTournamentsPage() {
     onError: (e) => toast.error(extractApiError(e).message ?? 'Could not cancel tournament.'),
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: Guid) => tournamentsService.remove(id),
+    onSuccess: () => {
+      toast.success('Tournament deleted.');
+      setConfirmDelete(false);
+      setSelectedId(null); // fall back to the newest remaining tournament
+      qc.invalidateQueries({ queryKey: ['tournaments'] });
+      qc.invalidateQueries({ queryKey: ['duels'] });
+    },
+    onError: (e) => toast.error(extractApiError(e).message ?? 'Could not delete tournament.'),
+  });
+
   const replaceMutation = useMutation({
     mutationFn: ({ duelId, side, filmId }: { duelId: Guid; side: 'A' | 'B'; filmId: Guid }) =>
       duelsService.updateMatchup(duelId, side === 'A' ? { filmAId: filmId } : { filmBId: filmId }),
@@ -279,7 +292,7 @@ export default function AdminTournamentsPage() {
                 <span className="text-reel-red">Winner: {selected.winnerFilmTitle}</span>
               )}
             </div>
-            {selectedIsActive && (
+            {selectedIsActive ? (
               <button
                 type="button"
                 onClick={() => setConfirmCancel(true)}
@@ -287,6 +300,15 @@ export default function AdminTournamentsPage() {
                 className="ml-auto rounded-full border border-reel-red/50 bg-reel-red/10 px-4 py-1.5 text-xs font-semibold text-reel-red-soft transition-colors hover:bg-reel-red/20 disabled:opacity-50"
               >
                 {cancelMutation.isPending ? 'Ending…' : 'Cancel Tournament'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                disabled={deleteMutation.isPending}
+                className="ml-auto rounded-full border border-reel-red/50 bg-reel-red/10 px-4 py-1.5 text-xs font-semibold text-reel-red-soft transition-colors hover:bg-reel-red/20 disabled:opacity-50"
+              >
+                {deleteMutation.isPending ? 'Deleting…' : 'Delete Tournament'}
               </button>
             )}
           </div>
@@ -361,6 +383,39 @@ export default function AdminTournamentsPage() {
         <p className="text-sm text-white/70">
           This will end the current tournament — continue? Any unresolved matchups are abandoned, and you’ll be able to
           start a new tournament.
+        </p>
+      </Modal>
+
+      {/* Confirm delete */}
+      <Modal
+        open={confirmDelete}
+        onClose={() => !deleteMutation.isPending && setConfirmDelete(false)}
+        title="Delete tournament"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              disabled={deleteMutation.isPending}
+              className="rounded-full border border-white/15 px-5 py-2 text-sm font-medium text-white/80 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => selectedId && deleteMutation.mutate(selectedId)}
+              disabled={deleteMutation.isPending || !selectedId}
+              className="rounded-full border border-reel-red/60 bg-reel-red/20 px-5 py-2 text-sm font-semibold text-white shadow-glow-sm transition-colors hover:bg-reel-red/30 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {deleteMutation.isPending ? 'Deleting…' : 'Delete Permanently'}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-white/70">
+          This <span className="font-semibold text-reel-red-soft">permanently deletes</span>{' '}
+          <span className="font-semibold text-white">{selected?.name}</span> and all of its matchups and votes. This
+          can’t be undone.
         </p>
       </Modal>
 

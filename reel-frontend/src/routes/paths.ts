@@ -7,14 +7,17 @@ export const paths = {
   duel: '/duel',
   groups: '/groups',
   group: (id = ':id') => `/groups/${id}`,
+  groupInvite: (code = ':code') => `/groups/join/${code}`,
+  channels: '/channels',
+  channel: (id = ':id') => `/channels/${id}`,
   streak: '/streak',
   store: '/store',
   profile: '/profile',
   user: (id = ':id') => `/users/${id}`,
   actor: (id = ':id') => `/actors/${id}`,
   reviews: '/reviews',
+  userReviews: (id = ':id') => `/users/${id}/reviews`,
   watchlist: '/watchlist',
-  notifications: '/notifications',
   settings: '/settings',
   // auth
   login: '/login',
@@ -32,6 +35,7 @@ export const paths = {
   adminStore: '/admin/store',
   adminTournaments: '/admin/tournaments',
   adminUsers: '/admin/users',
+  adminChannels: '/admin/channels',
   // dev
   showcase: '/showcase',
 } as const;

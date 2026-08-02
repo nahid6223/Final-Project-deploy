@@ -51,16 +51,18 @@ namespace Movie.Persistence
             services.AddScoped<IWeeklyMovieResultRepository, WeeklyMovieResultRepository>();
             services.AddScoped<IGroupRepository, GroupRepository>();
             services.AddScoped<IGroupMemberRepository, GroupMemberRepository>();
-            services.AddScoped<IGroupPostRepository, GroupPostRepository>();
-            services.AddScoped<IGroupCommentRepository, GroupCommentRepository>();
-            services.AddScoped<IPostReactionRepository, PostReactionRepository>();
-            services.AddScoped<ICommentReactionRepository, CommentReactionRepository>();
+            services.AddScoped<IGroupMessageRepository, GroupMessageRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IActorRepository, ActorRepository>();
             services.AddScoped<IFilmCastRepository, FilmCastRepository>();
             services.AddScoped<ISeriesCastRepository, SeriesCastRepository>();
             services.AddScoped<IReviewRepository, ReviewRepository>();
             services.AddScoped<IFilmWatchlistRepository, FilmWatchlistRepository>();
+            services.AddScoped<IUserFollowRepository, UserFollowRepository>();
+            services.AddScoped<IChannelRepository, ChannelRepository>();
+            services.AddScoped<IChannelPostRepository, ChannelPostRepository>();
+            services.AddScoped<IChannelReactionRepository, ChannelReactionRepository>();
+            services.AddScoped<IChannelSubscriptionRepository, ChannelSubscriptionRepository>();
             services.AddScoped<ISeriesWatchlistRepository, SeriesWatchlistRepository>();
 
             return services;

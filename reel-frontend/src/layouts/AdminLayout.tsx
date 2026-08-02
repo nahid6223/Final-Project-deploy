@@ -14,6 +14,7 @@ const NAV = [
   { to: paths.adminStore, label: 'Store Items', adminOnly: true },
   { to: paths.adminTournaments, label: 'Tournaments', adminOnly: true },
   { to: paths.adminUsers, label: 'Users' },
+  { to: paths.adminChannels, label: 'Channels' },
 ];
 
 /**
@@ -79,12 +80,18 @@ export default function AdminLayout() {
       <div className="flex min-h-screen flex-1 flex-col pl-60">
         <header className="flex items-center justify-between border-b border-white/10 px-8 py-4">
           <h1 className="text-sm font-medium text-white/70">Admin Console</h1>
-          <div className="flex items-center gap-2 text-sm text-white/50">
+          <button
+            type="button"
+            onClick={() => navigate(paths.home)}
+            title="Back to site"
+            aria-label="Back to site"
+            className="flex items-center gap-2 rounded-full px-1 py-1 text-sm text-white/50 transition-colors hover:text-white"
+          >
             <span className="hidden sm:inline">{user?.username}</span>
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-sheen text-xs font-bold text-white">
               {(user?.username || '?').charAt(0).toUpperCase()}
             </span>
-          </div>
+          </button>
         </header>
         <main className="flex-1 p-8">
           <Outlet />
