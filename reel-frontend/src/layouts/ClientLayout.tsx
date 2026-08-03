@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { key: paths.groups, label: 'Groups' },
   { key: paths.channels, label: 'Channels' },
   { key: paths.store, label: 'Store' },
+  { key: paths.pricing, label: 'Pricing' },
 ];
 
 /** The primary client shell: shared backdrop, floating pill navbar, animated

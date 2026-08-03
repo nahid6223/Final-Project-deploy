@@ -5,14 +5,17 @@ import { PosterSkeleton } from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import { useContentModal } from '@/components/content/ContentModalContext';
 import { useFilmWatchlist, useSeriesWatchlist } from '@/components/content/hooks';
+import { useMyLists } from '@/features/lists/hooks';
+import MyListsSection from '@/features/lists/MyListsSection';
 import { posterUrl } from '@/utils/tmdb';
 import { cn } from '@/utils/cn';
 
-type Tab = 'films' | 'series';
+type Tab = 'films' | 'series' | 'lists';
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'films', label: 'Films' },
   { key: 'series', label: 'Series' },
+  { key: 'lists', label: 'My Lists' },
 ];
 
 /** Poster grid of the signed-in user's watchlist. Removing stays in the shared
@@ -23,9 +26,13 @@ export default function WatchlistPage() {
 
   const films = useFilmWatchlist();
   const series = useSeriesWatchlist();
+  const lists = useMyLists();
 
-  const active = tab === 'films' ? films : series;
+  const active = tab === 'series' ? series : films;
   const count = tab === 'films' ? films.data?.length : series.data?.length;
+
+  const tabCount = (key: Tab) =>
+    key === 'films' ? films.data?.length : key === 'series' ? series.data?.length : lists.data?.length;
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-16">
@@ -43,7 +50,7 @@ export default function WatchlistPage() {
       {/* tabs */}
       <div className="mb-6 mt-8 inline-flex rounded-full border border-white/10 bg-noir-100/60 p-1">
         {TABS.map((t) => {
-          const n = t.key === 'films' ? films.data?.length : series.data?.length;
+          const n = tabCount(t.key);
           return (
             <button
               key={t.key}
@@ -69,7 +76,9 @@ export default function WatchlistPage() {
         })}
       </div>
 
-      {active.isLoading ? (
+      {tab === 'lists' ? (
+        <MyListsSection showTitle={false} />
+      ) : active.isLoading ? (
         <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <PosterSkeleton key={i} />

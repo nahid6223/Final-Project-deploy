@@ -14,6 +14,8 @@ namespace Movie.Application.Dtos.GroupMember
     string Username,
     string? ProfilePictureUrl,
     GroupMemberRole Role,
-    DateTime JoinedAt
+    bool IsBannable,   // false for group Owner/Mod and site Admin/Mod
+    DateTime JoinedAt,
+    SubscriptionTier SubscriptionTier
 );
 }

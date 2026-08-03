@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { ShinyButton } from '@/components/ui';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
+import TierBadge from '@/components/common/TierBadge';
 import { usersService, reviewsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
@@ -209,7 +210,10 @@ function Header({
         <div className="min-w-0 flex-1">
           {/* Username with the Instagram-style counts inline to its right */}
           <div className="flex flex-col items-center gap-x-8 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">{profile.username}</h1>
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">{profile.username}</h1>
+              <TierBadge tier={profile.subscriptionTier} />
+            </div>
             <div className="flex items-center gap-6">
               <CountStat value={reviewsCount} label="Reviews" onClick={onReviewsClick} />
               <CountStat value={profile.followersCount} label="Followers" onClick={onFollowersClick} />

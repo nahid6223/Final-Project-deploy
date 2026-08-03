@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Movie.Domain.Enums;
 using Movie.Domain.Models.Common;
 using Movie.Domain.Models.Social;
 using System;
@@ -42,6 +43,12 @@ namespace Movie.Domain.Models.Identity
 
         /// <summary>When true, non-owners can't view this profile or its stats/completed/reviews.</summary>
         public bool IsPrivate { get; set; } = false;
+
+        /* ------------------------------ Subscription (Stripe) ------------------------------ */
+        public SubscriptionTier SubscriptionTier { get; set; } = SubscriptionTier.Standard;
+        public string? StripeCustomerId { get; set; }
+        public string? StripeSubscriptionId { get; set; }
+        public DateTime? SubscriptionExpiresAt { get; set; }
 
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     }

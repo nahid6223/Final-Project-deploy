@@ -19,6 +19,7 @@ namespace Movie.Application.Services.Internal.Implementations
     public class ChannelService : IChannelService
     {
         private const string AdminRole = "Admin";
+        private const string ModeratorRole = "Moderator";
 
         private readonly IChannelRepository _channelRepository;
         private readonly IChannelPostRepository _postRepository;
@@ -213,7 +214,7 @@ namespace Movie.Application.Services.Internal.Implementations
         {
             var posts = await _postRepository.GetAllAsync(
                 predicate: p => p.ChannelId == channelId,
-                include: q => q.Include(p => p.AuthorUser).Include(p => p.Reactions));
+                include: q => q.Include(p => p.AuthorUser).Include(p => p.DeletedByUser).Include(p => p.Reactions));
 
             var dtos = posts
                 .OrderByDescending(p => p.CreatedAt)
@@ -223,15 +224,61 @@ namespace Movie.Application.Services.Internal.Implementations
             return PaginationHelper.ToPaged(dtos, page, pageSize);
         }
 
-        public async Task ReactAsync(Guid channelPostId, Guid userId)
+        public async Task<GetChannelPostDto> DeletePostAsync(Guid channelPostId, Guid userId)
+        {
+            var post = await _postRepository.GetByIdAsync(
+                channelPostId, include: q => q.Include(p => p.AuthorUser).Include(p => p.Reactions), enableTracking: true);
+            if (post == null) throw new KeyNotFoundException("Post tapılmadı.");
+
+            if (post.AuthorUserId != userId)
+            {
+                // Not the author — must be an Admin or Moderator (moderation).
+                var user = await _userManager.FindByIdAsync(userId.ToString());
+                var canModerate = user != null
+                    && (await _userManager.IsInRoleAsync(user, AdminRole)
+                        || await _userManager.IsInRoleAsync(user, ModeratorRole));
+                if (!canModerate)
+                    throw new UnauthorizedAccessException("Bu postu silmək icazəniz yoxdur.");
+            }
+
+            post.IsDeleted = true;
+            post.DeletedByUserId = userId;
+            post.UpdatedAt = DateTime.UtcNow;
+            _postRepository.Update(post);
+            await _postRepository.SaveChangesAsync();
+
+            // Reload with the deleter's user so the DTO carries their name.
+            var deleted = await _postRepository.GetByIdAsync(
+                channelPostId, include: q => q.Include(p => p.AuthorUser).Include(p => p.DeletedByUser).Include(p => p.Reactions));
+            return MapPost(deleted!, userId);
+        }
+
+        public async Task ReactAsync(Guid channelPostId, Guid userId, ReactionType type)
         {
             var post = await _postRepository.GetByIdAsync(channelPostId);
             if (post == null) throw new KeyNotFoundException("Post tapılmadı.");
 
-            var exists = await _reactionRepository.AnyAsync(r => r.ChannelPostId == channelPostId && r.UserId == userId);
-            if (exists) return; // idempotent
+            // One reaction per user+post — picking a new type replaces the previous choice.
+            var existing = await _reactionRepository.GetAsync(
+                r => r.ChannelPostId == channelPostId && r.UserId == userId, enableTracking: true);
 
-            await _reactionRepository.AddAsync(new ChannelReaction { ChannelPostId = channelPostId, UserId = userId });
+            if (existing != null)
+            {
+                if (existing.Type == type) return; // already set — nothing to change
+                existing.Type = type;
+                existing.UpdatedAt = DateTime.UtcNow;
+                _reactionRepository.Update(existing);
+            }
+            else
+            {
+                await _reactionRepository.AddAsync(new ChannelReaction
+                {
+                    ChannelPostId = channelPostId,
+                    UserId = userId,
+                    Type = type
+                });
+            }
+
             await _reactionRepository.SaveChangesAsync();
         }
 
@@ -284,16 +331,31 @@ namespace Movie.Application.Services.Internal.Implementations
         private static GetChannelPostDto MapPost(ChannelPost p, Guid? viewerId)
         {
             var reactions = p.Reactions ?? new List<ChannelReaction>();
+
+            var counts = reactions
+                .GroupBy(r => r.Type)
+                .Select(g => new ReactionCountDto(g.Key, g.Count()))
+                .OrderBy(c => c.Type)
+                .ToList();
+
+            var myReaction = viewerId != null
+                ? reactions.FirstOrDefault(r => r.UserId == viewerId.Value)?.Type
+                : null;
+
             return new GetChannelPostDto(
                 p.Id,
                 p.ChannelId,
                 p.AuthorUserId,
                 p.AuthorUser?.UserName ?? string.Empty,
                 p.AuthorUser?.ProfilePictureUrl,
-                p.Content,
-                p.ImageUrl,
+                // Deleted posts carry no content — the client shows a placeholder.
+                p.IsDeleted ? null : p.Content,
+                p.IsDeleted ? null : p.ImageUrl,
                 reactions.Count,
-                viewerId != null && reactions.Any(r => r.UserId == viewerId.Value),
+                counts,
+                myReaction,
+                p.IsDeleted,
+                p.IsDeleted ? p.DeletedByUser?.UserName : null,
                 p.CreatedAt);
         }
     }

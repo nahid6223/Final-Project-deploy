@@ -20,6 +20,8 @@ import ChannelFeedPage from '@/features/channels/ChannelFeedPage';
 import ProfilePage from '@/features/profile/ProfilePage';
 import ReviewsPage from '@/features/profile/ReviewsPage';
 import WatchlistPage from '@/features/watchlist/WatchlistPage';
+import ListDetailPage from '@/features/lists/ListDetailPage';
+import PricingPage from '@/features/pricing/PricingPage';
 import SettingsPage from '@/features/settings/SettingsPage';
 import AdminTournamentsPage from '@/features/admin/AdminTournamentsPage';
 import AdminUsersPage from '@/features/admin/AdminUsersPage';
@@ -50,8 +52,9 @@ export default function AppRoutes() {
         <Route path={paths.userReviews()} element={<ReviewsPage />} />
         <Route path={paths.channels} element={<ChannelsPage />} />
         <Route path={paths.channel()} element={<ChannelFeedPage />} />
-        <Route path={paths.pricing} element={<Placeholder title="Pricing" description="Three-tier plans (frontend-only)." />} />
+        <Route path={paths.pricing} element={<PricingPage />} />
         <Route path={paths.actor()} element={<ActorDetailPage />} />
+        <Route path={paths.list()} element={<ListDetailPage />} />
 
         {/* protected */}
         <Route element={<ProtectedRoute />}>

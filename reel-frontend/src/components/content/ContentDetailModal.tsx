@@ -26,6 +26,7 @@ import {
   useSaveReview,
 } from './hooks';
 import WatchCountDropdown from './WatchCountDropdown';
+import AddToListButton from './AddToListButton';
 
 export type ContentTarget =
   | { kind: 'film'; film?: GetFilmDto; id?: Guid }
@@ -413,6 +414,8 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
                 {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
               </ActionButton>
             )}
+
+            <AddToListButton filmId={film.id} />
           </div>
 
           {/* WatchCount selector — only after the film is marked watched */}
@@ -463,6 +466,7 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
           <ActionButton active={inWatchlist} onClick={toggleWatchlist} disabled={toggleWl.isPending} icon={<PlusIcon added={inWatchlist} />}>
             {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
           </ActionButton>
+          <AddToListButton seriesId={series.id} />
           <span className="text-xs text-white/40">Per-episode tracking is coming soon.</span>
         </div>
       }

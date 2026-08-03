@@ -131,6 +131,13 @@ namespace Movie.API
                     "calculate-weekly-movie-result",
                     service => service.CalculateWeeklyResultAsync(),
                     Cron.Weekly(DayOfWeek.Sunday));
+
+                // Notify users whose group bans have naturally expired (checked every minute
+                // so short/test bans are announced promptly).
+                RecurringJob.AddOrUpdate<IGroupBanJobService>(
+                    "notify-expired-group-bans",
+                    service => service.NotifyExpiredBansAsync(),
+                    Cron.Minutely());
             }
 
             app.Run();

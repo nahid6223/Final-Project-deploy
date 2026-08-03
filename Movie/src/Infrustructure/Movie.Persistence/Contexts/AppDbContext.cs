@@ -38,11 +38,16 @@ namespace Movie.Persistence.Contexts
         public DbSet<Review> Reviews { get; set; }
         public DbSet<FilmWatchlist> FilmWatchlists { get; set; }
         public DbSet<SeriesWatchlist> SeriesWatchlists { get; set; }
+        public DbSet<UserList> UserLists { get; set; }
+        public DbSet<UserListItem> UserListItems { get; set; }
 
         // Social
         public DbSet<Group> Groups { get; set; }
         public DbSet<GroupMember> GroupMembers { get; set; }
         public DbSet<GroupMessage> GroupMessages { get; set; }
+        public DbSet<GroupReport> GroupReports { get; set; }
+        public DbSet<GroupWarning> GroupWarnings { get; set; }
+        public DbSet<GroupBan> GroupBans { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<UserFollow> UserFollows { get; set; }
         public DbSet<Channel> Channels { get; set; }

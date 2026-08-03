@@ -35,6 +35,7 @@ namespace Movie.Infrustructure.Realtime
             if (role is null)
                 throw new HubException("Bu qrupun üzvü deyilsiniz.");
 
+            // Banned members may still join to READ live messages; SendMessage blocks them.
             await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(groupId));
         }
 

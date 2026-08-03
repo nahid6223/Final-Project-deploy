@@ -8,6 +8,7 @@ import { extractApiError } from '@/api/axiosConfig';
 import { authActions } from '@/store/authStore';
 import { toast } from '@/store/uiStore';
 import { paths } from '@/routes/paths';
+import SubscriptionSection from '@/features/subscription/SubscriptionSection';
 import type { NotificationPreferences } from '@/types/api';
 
 /* ------------------------------- Layout bits ------------------------------- */
@@ -309,6 +310,10 @@ export default function SettingsPage() {
       </motion.div>
 
       <div className="mt-10 space-y-6">
+        <Section title="Subscription" description="Your plan and billing.">
+          <SubscriptionSection />
+        </Section>
+
         <Section title="Account">
           <div className="space-y-8">
             <ChangePasswordForm />

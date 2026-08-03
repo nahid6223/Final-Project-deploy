@@ -57,7 +57,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.IsPrivate,
                 followersCount,
                 followingCount,
-                isFollowedByMe
+                isFollowedByMe,
+                user.SubscriptionTier
             );
         }
 

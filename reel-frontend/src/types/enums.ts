@@ -12,30 +12,24 @@ export const GenderLabel: Record<Gender, string> = {
   [Gender.Female]: 'Female',
 };
 
+/** Reactions on a channel post (one per user per post). Mirrors the backend enum. */
 export enum ReactionType {
   Like = 0,
-  Love = 1,
-  Haha = 2,
-  Wow = 3,
-  Sad = 4,
-  Angry = 5,
+  Dislike = 1,
+  Love = 2,
+  Laugh = 3,
+  Wow = 4,
+  Sad = 5,
 }
-export const ReactionEmoji: Record<ReactionType, string> = {
-  [ReactionType.Like]: '👍',
-  [ReactionType.Love]: '❤️',
-  [ReactionType.Haha]: '😂',
-  [ReactionType.Wow]: '😮',
-  [ReactionType.Sad]: '😢',
-  [ReactionType.Angry]: '😡',
-};
-export const ReactionLabel: Record<ReactionType, string> = {
-  [ReactionType.Like]: 'Like',
-  [ReactionType.Love]: 'Love',
-  [ReactionType.Haha]: 'Haha',
-  [ReactionType.Wow]: 'Wow',
-  [ReactionType.Sad]: 'Sad',
-  [ReactionType.Angry]: 'Angry',
-};
+/** Display metadata for the reaction picker/summary, in canonical order. */
+export const REACTIONS: { type: ReactionType; emoji: string; label: string }[] = [
+  { type: ReactionType.Like, emoji: '👍', label: 'Like' },
+  { type: ReactionType.Dislike, emoji: '👎', label: 'Dislike' },
+  { type: ReactionType.Love, emoji: '❤️', label: 'Love' },
+  { type: ReactionType.Laugh, emoji: '😂', label: 'Laugh' },
+  { type: ReactionType.Wow, emoji: '😮', label: 'Wow' },
+  { type: ReactionType.Sad, emoji: '😢', label: 'Sad' },
+];
 
 export enum StoreItemType {
   ProfileFrame = 0,
@@ -84,11 +78,31 @@ export enum GroupVisibility {
   Public = 0,
   Private = 1,
 }
+
+export enum GroupReportStatus {
+  Pending = 0,
+  Resolved = 1,
+  Dismissed = 2,
+}
 export const GroupMemberRoleLabel: Record<GroupMemberRole, string> = {
   [GroupMemberRole.Member]: 'Member',
   [GroupMemberRole.Moderator]: 'Moderator',
   [GroupMemberRole.Owner]: 'Owner',
 };
+
+/** Paid subscription tiers. Mirrors the backend enum. */
+export enum SubscriptionTier {
+  Standard = 0,
+  Pro = 1,
+  ProPlus = 2,
+}
+
+/** Short uppercase badge label for a paid tier, or null for Standard (no badge). */
+export function tierBadgeLabel(tier: SubscriptionTier): string | null {
+  if (tier === SubscriptionTier.Pro) return 'PRO';
+  if (tier === SubscriptionTier.ProPlus) return 'PRO PLUS';
+  return null;
+}
 
 /** Application (Identity) roles carried in the JWT. */
 export type AppRole = 'Admin' | 'Moderator' | 'User';

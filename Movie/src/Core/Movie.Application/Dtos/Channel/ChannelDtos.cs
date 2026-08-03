@@ -1,9 +1,16 @@
 using System;
+using System.Collections.Generic;
 using Movie.Domain.Enums;
 
 namespace Movie.Application.Dtos.Channel
 {
     public record CreateChannelDto(string Name, string? Description);
+
+    /// <summary>Aggregate count for a single reaction type on a post.</summary>
+    public record ReactionCountDto(ReactionType Type, int Count);
+
+    /// <summary>Body for reacting to a post — the chosen reaction type.</summary>
+    public record ReactToPostDto(ReactionType Type);
 
     public record GetChannelDto(
         Guid Id,
@@ -26,10 +33,13 @@ namespace Movie.Application.Dtos.Channel
         Guid AuthorUserId,
         string AuthorUsername,
         string? AuthorAvatarUrl,
-        string Content,
+        string? Content,
         string? ImageUrl,
-        int ReactionsCount,
-        bool IsReactedByMe,
+        int ReactionsCount,                        // total across all types
+        IReadOnlyList<ReactionCountDto> ReactionCounts, // per-type breakdown (only non-zero)
+        ReactionType? MyReaction,                  // the viewer's chosen reaction, if any
+        bool IsDeleted,
+        string? DeletedByUsername,   // who deleted it (when IsDeleted)
         DateTime CreatedAt
     );
 }

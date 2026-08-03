@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Movie.Domain.Enums;
 
 namespace Movie.Application.Dtos.User
 {
@@ -23,6 +24,7 @@ namespace Movie.Application.Dtos.User
         bool IsPrivate,
         int FollowersCount,
         int FollowingCount,
-        bool IsFollowedByMe   // whether the acting viewer follows this profile's owner
+        bool IsFollowedByMe,  // whether the acting viewer follows this profile's owner
+        SubscriptionTier SubscriptionTier
     );
 }

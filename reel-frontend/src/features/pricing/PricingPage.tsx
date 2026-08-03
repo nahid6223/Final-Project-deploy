@@ -1,0 +1,125 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { PricingCard } from '@/components/ui';
+import type { PricingTier } from '@/components/ui/PricingCard';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/store/uiStore';
+import { extractApiError } from '@/api/axiosConfig';
+import { paths } from '@/routes/paths';
+import { SubscriptionTier } from '@/types/enums';
+import type { SubscriptionPlanDto } from '@/types/api';
+import { usePlans, useSubscription, useStartCheckout, useOpenPortal } from '@/features/subscription/hooks';
+
+/** Static plan copy — real feature sets actually implemented in the app. Prices come
+ *  live from Stripe (see below), with these as the fallback when the API is unreachable. */
+const PLANS: { name: string; tier: SubscriptionTier; tagline: string; featured?: boolean; fallbackPrice: string; perks: string[] }[] = [
+  {
+    name: 'Standard',
+    tier: SubscriptionTier.Standard,
+    tagline: 'The free tier',
+    fallbackPrice: '$0',
+    perks: [
+      'Streaming, watchlist & reviews',
+      'Duels, tournaments & the country map',
+      'Up to 2 groups',
+      'Up to 5 custom lists',
+    ],
+  },
+  {
+    name: 'Pro',
+    tier: SubscriptionTier.Pro,
+    tagline: 'For cinephiles',
+    featured: true,
+    fallbackPrice: '$4.99',
+    perks: [
+      'Everything in Standard',
+      'Unlimited groups',
+      'Unlimited custom lists',
+      'Gold “PRO” badge on your profile',
+    ],
+  },
+  {
+    name: 'Pro Plus',
+    tier: SubscriptionTier.ProPlus,
+    tagline: 'The full reel',
+    fallbackPrice: '$9.99',
+    perks: [
+      'Everything in Pro',
+      'Distinct gold “PRO PLUS” badge',
+    ],
+  },
+];
+
+/** Format a Stripe amount (minor units, e.g. cents) as a display price. */
+function formatPrice(plan: SubscriptionPlanDto | undefined, fallback: string): string {
+  if (!plan) return fallback;
+  const symbol = plan.currency?.toLowerCase() === 'usd' ? '$' : `${plan.currency.toUpperCase()} `;
+  return `${symbol}${(plan.unitAmount / 100).toFixed(2)}`;
+}
+
+export default function PricingPage() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { data: plans } = usePlans();
+  const { data: sub } = useSubscription();
+  const checkout = useStartCheckout();
+  const portal = useOpenPortal();
+
+  const currentTier = sub?.tier ?? SubscriptionTier.Standard;
+  const busy = checkout.isPending || portal.isPending;
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('subscription') === 'cancelled')
+      toast.info('Checkout cancelled — no changes made.');
+  }, []);
+
+  const priceFor = (tier: SubscriptionTier, fallback: string) =>
+    tier === SubscriptionTier.Standard ? '$0' : formatPrice(plans?.find((p) => p.tier === tier), fallback);
+
+  const ctaFor = (tier: SubscriptionTier): string => {
+    if (tier === currentTier && tier !== SubscriptionTier.Standard) return 'Manage plan';
+    if (tier === currentTier) return 'Current plan';
+    return tier === SubscriptionTier.Standard ? 'Free plan' : `Choose ${tier === SubscriptionTier.Pro ? 'Pro' : 'Pro Plus'}`;
+  };
+
+  const onChoose = (tier: SubscriptionTier) => {
+    if (busy) return;
+    if (tier === SubscriptionTier.Standard) return;
+    if (!isAuthenticated) { navigate(paths.login); return; }
+    if (tier === currentTier) {
+      portal.mutate(undefined, { onError: (e) => toast.error(extractApiError(e).message ?? 'Could not open billing portal.') });
+      return;
+    }
+    checkout.mutate(tier === SubscriptionTier.ProPlus ? 'ProPlus' : 'Pro', {
+      onError: (e) => toast.error(extractApiError(e).message ?? 'Could not start checkout.'),
+    });
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 pb-20">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pt-10 text-center">
+        <p className="eyebrow mb-3">Plans</p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">Choose your plan</h1>
+        <p className="mx-auto mt-3 max-w-md text-white/50">Go Pro for unlimited groups &amp; custom lists and a gold badge on your profile. Cancel anytime.</p>
+      </motion.div>
+
+      <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        {PLANS.map((p) => {
+          const card: PricingTier = {
+            name: p.name,
+            price: priceFor(p.tier, p.fallbackPrice),
+            period: p.tier === SubscriptionTier.Standard ? '/forever' : '/mo',
+            tagline: p.tagline,
+            perks: p.perks,
+            featured: p.featured,
+            cta: ctaFor(p.tier),
+          };
+          return <PricingCard key={p.name} tier={card} onChoose={() => onChoose(p.tier)} />;
+        })}
+      </div>
+
+      {busy && <p className="mt-6 text-center text-sm text-white/50">Redirecting to secure checkout…</p>}
+    </div>
+  );
+}

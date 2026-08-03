@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { groupsService, groupMembersService } from '@/api/services';
-import type { CreateGroupDto, UpdateGroupMemberRoleDto, Guid } from '@/types/api';
+import { groupsService, groupMembersService, groupModerationService } from '@/api/services';
+import type {
+  CreateGroupDto,
+  UpdateGroupMemberRoleDto,
+  CreateGroupReportDto,
+  IssueWarningDto,
+  IssueBanDto,
+  Guid,
+} from '@/types/api';
 
 export function useGroups(search: string, page: number, pageSize = 12) {
   return useQuery({
@@ -68,6 +75,83 @@ export function useRemoveMember(groupId?: Guid) {
   const invalidate = useGroupInvalidator(groupId);
   return useMutation({
     mutationFn: (userId: Guid) => groupMembersService.remove(groupId!, userId),
+    onSuccess: invalidate,
+  });
+}
+
+/* ------------------------------ Moderation ------------------------------ */
+
+export function useGroupReports(groupId?: Guid, enabled = true) {
+  return useQuery({
+    queryKey: ['group-reports', groupId],
+    queryFn: () => groupModerationService.reports(groupId!),
+    enabled: !!groupId && enabled,
+  });
+}
+
+export function useGroupWarnings(groupId?: Guid, enabled = true) {
+  return useQuery({
+    queryKey: ['group-warnings', groupId],
+    queryFn: () => groupModerationService.warnings(groupId!),
+    enabled: !!groupId && enabled,
+  });
+}
+
+export function useGroupBans(groupId?: Guid, enabled = true) {
+  return useQuery({
+    queryKey: ['group-bans', groupId],
+    queryFn: () => groupModerationService.bans(groupId!),
+    enabled: !!groupId && enabled,
+  });
+}
+
+/** After a moderation action, refresh reports/warnings/bans plus the group (ban banner). */
+function useModerationInvalidator(groupId?: Guid) {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ['group-reports', groupId] });
+    qc.invalidateQueries({ queryKey: ['group-warnings', groupId] });
+    qc.invalidateQueries({ queryKey: ['group-bans', groupId] });
+    qc.invalidateQueries({ queryKey: ['group', groupId] });
+  };
+}
+
+export function useCreateReport(groupId?: Guid) {
+  const invalidate = useModerationInvalidator(groupId);
+  return useMutation({
+    mutationFn: (dto: CreateGroupReportDto) => groupModerationService.report(groupId!, dto),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDismissReport(groupId?: Guid) {
+  const invalidate = useModerationInvalidator(groupId);
+  return useMutation({
+    mutationFn: (reportId: Guid) => groupModerationService.dismissReport(groupId!, reportId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useWarnMember(groupId?: Guid) {
+  const invalidate = useModerationInvalidator(groupId);
+  return useMutation({
+    mutationFn: (dto: IssueWarningDto) => groupModerationService.warn(groupId!, dto),
+    onSuccess: invalidate,
+  });
+}
+
+export function useBanMember(groupId?: Guid) {
+  const invalidate = useModerationInvalidator(groupId);
+  return useMutation({
+    mutationFn: (dto: IssueBanDto) => groupModerationService.ban(groupId!, dto),
+    onSuccess: invalidate,
+  });
+}
+
+export function useLiftBan(groupId?: Guid) {
+  const invalidate = useModerationInvalidator(groupId);
+  return useMutation({
+    mutationFn: (banId: Guid) => groupModerationService.liftBan(groupId!, banId),
     onSuccess: invalidate,
   });
 }

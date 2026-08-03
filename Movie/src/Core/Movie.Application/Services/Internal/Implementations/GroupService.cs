@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Movie.Application.Common;
 using Movie.Application.Dtos.Common;
@@ -9,19 +10,27 @@ using Movie.Application.Dtos.Group;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
+using Movie.Domain.Models.Identity;
 using Movie.Domain.Models.Social;
 
 namespace Movie.Application.Services.Internal.Implementations
 {
     public class GroupService : IGroupService
     {
+        // Free tier can own up to this many groups; Pro/ProPlus are unlimited.
+        private const int StandardGroupLimit = 2;
+
         private readonly IGroupRepository _groupRepository;
         private readonly IGroupMemberService _groupMemberService;
+        private readonly IGroupBanRepository _banRepository;
+        private readonly UserManager<AppUser> _userManager;
 
-        public GroupService(IGroupRepository groupRepository, IGroupMemberService groupMemberService)
+        public GroupService(IGroupRepository groupRepository, IGroupMemberService groupMemberService, IGroupBanRepository banRepository, UserManager<AppUser> userManager)
         {
             _groupRepository = groupRepository;
             _groupMemberService = groupMemberService;
+            _banRepository = banRepository;
+            _userManager = userManager;
         }
 
         private static string NewInviteCode() => Guid.NewGuid().ToString("N");
@@ -56,13 +65,34 @@ namespace Movie.Application.Services.Internal.Implementations
             if (group.Visibility == GroupVisibility.Private && !IsMember(group, viewerId))
                 throw new KeyNotFoundException("Qrup tapılmadı.");
 
-            return MapToDto(group, viewerId);
+            // Surface the viewer's own active ban window so the client can show a read-only notice.
+            DateTime? myBannedAt = null;
+            DateTime? myBanUntil = null;
+            if (viewerId is Guid vid)
+            {
+                var now = DateTime.UtcNow;
+                var ban = await _banRepository.GetAsync(
+                    b => b.GroupId == id && b.UserId == vid && !b.LiftedEarly && b.BannedUntil > now);
+                myBannedAt = ban?.BannedAt;
+                myBanUntil = ban?.BannedUntil;
+            }
+
+            return MapToDto(group, viewerId, myBannedAt, myBanUntil);
         }
 
         public async Task<GetGroupDto> CreateAsync(Guid ownerId, CreateGroupDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Name))
                 throw new InvalidOperationException("Qrup adı boş ola bilməz.");
+
+            // Free-tier group cap — Pro/ProPlus are unlimited.
+            var owner = await _userManager.FindByIdAsync(ownerId.ToString());
+            if (owner != null && owner.SubscriptionTier == SubscriptionTier.Standard)
+            {
+                var owned = await _groupRepository.CountAsync(g => g.OwnerId == ownerId);
+                if (owned >= StandardGroupLimit)
+                    throw new InvalidOperationException("Upgrade to Pro to create more groups.");
+            }
 
             var group = new Group
             {
@@ -194,7 +224,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 throw new UnauthorizedAccessException("Bu əməliyyat üçün moderator və ya sahib olmalısınız.");
         }
 
-        private static GetGroupDto MapToDto(Group g, Guid? viewerId)
+        private static GetGroupDto MapToDto(Group g, Guid? viewerId, DateTime? myBannedAt = null, DateTime? myBanUntil = null)
         {
             var myMember = viewerId != null ? g.GroupMembers?.FirstOrDefault(m => m.UserId == viewerId.Value) : null;
             return new GetGroupDto(
@@ -208,6 +238,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 g.GroupMembers?.Count ?? 0,
                 myMember?.Role,
                 myMember != null,
+                myBannedAt,
+                myBanUntil,
                 g.CreatedAt);
         }
     }

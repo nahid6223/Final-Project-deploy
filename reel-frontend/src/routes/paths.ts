@@ -18,6 +18,7 @@ export const paths = {
   reviews: '/reviews',
   userReviews: (id = ':id') => `/users/${id}/reviews`,
   watchlist: '/watchlist',
+  list: (id = ':id') => `/lists/${id}`,
   settings: '/settings',
   // auth
   login: '/login',

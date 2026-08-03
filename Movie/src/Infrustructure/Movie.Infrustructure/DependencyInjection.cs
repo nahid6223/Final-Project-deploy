@@ -19,6 +19,7 @@ namespace Movie.Infrustructure
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
+            services.Configure<StripeSettings>(configuration.GetSection("Stripe"));
             services.AddScoped<ITokenService, TokenService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<INotificationPusher, NotificationPusher>();

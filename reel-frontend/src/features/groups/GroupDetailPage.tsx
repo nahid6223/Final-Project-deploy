@@ -1,42 +1,40 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ShinyButton, Modal } from '@/components/ui';
 import Avatar from '@/components/common/Avatar';
 import EmptyState from '@/components/common/EmptyState';
 import { groupsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
+import { useAuth } from '@/hooks/useAuth';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { toast } from '@/store/uiStore';
 import { paths } from '@/routes/paths';
 import { cn } from '@/utils/cn';
 import { GroupMemberRole, GroupVisibility } from '@/types/enums';
-import type { GetGroupMemberDto, Guid } from '@/types/api';
+import type { Guid } from '@/types/api';
 import GroupChat from './GroupChat';
-import { useGroup, useGroupMembers, useJoinGroup, useLeaveGroup, useChangeRole, useRemoveMember } from './hooks';
-
-const roleLabel: Record<GroupMemberRole, string> = {
-  [GroupMemberRole.Owner]: 'Owner',
-  [GroupMemberRole.Moderator]: 'Moderator',
-  [GroupMemberRole.Member]: 'Member',
-};
+import GroupManagePanel from './GroupManagePanel';
+import GroupMembersPanel from './GroupMembersPanel';
+import { useGroup, useJoinGroup, useLeaveGroup } from './hooks';
 
 export default function GroupDetailPage() {
   const { id } = useParams<{ id: Guid }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const currentUserId = useCurrentUserId();
+  const { isAdmin } = useAuth(); // site-wide Admin can manage any group
 
   const group = useGroup(id);
-  const members = useGroupMembers(id);
   const join = useJoinGroup(id);
   const leave = useLeaveGroup(id);
-  const changeRole = useChangeRole(id);
-  const removeMember = useRemoveMember(id);
 
   const [invite, setInvite] = useState<string | null>(null);
   const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false); // "Manage Group" modal
+  const [membersDrawerOpen, setMembersDrawerOpen] = useState(false); // mobile sidebar drawer
 
   const inviteMut = useMutation({
     mutationFn: (regenerate: boolean) => (regenerate ? groupsService.regenerateInvite(id!) : groupsService.getInvite(id!)),
@@ -56,24 +54,41 @@ export default function GroupDetailPage() {
 
   const g = group.data;
 
-  if (group.isLoading) return <div className="mx-auto max-w-3xl px-6 pt-16"><div className="h-40 animate-pulse rounded-2xl bg-white/5" /></div>;
-  if (group.isError || !g) return <div className="mx-auto max-w-3xl px-6 pt-16"><EmptyState title="Group not found" description="This group doesn’t exist or is private." /></div>;
+  if (group.isLoading) return <div className="mx-auto max-w-6xl px-6 pt-16"><div className="h-40 animate-pulse rounded-2xl bg-white/5" /></div>;
+  if (group.isError || !g) return <div className="mx-auto max-w-6xl px-6 pt-16"><EmptyState title="Group not found" description="This group doesn’t exist or is private." /></div>;
 
   const myRole = g.myRole ?? null;
   const isOwner = myRole === GroupMemberRole.Owner;
   const canManage = myRole === GroupMemberRole.Owner || myRole === GroupMemberRole.Moderator;
+  const canManageGroup = canManage || isAdmin; // gate the "Manage Group" entry point
+
+  const banUntil = g.myBanUntil ? new Date(g.myBanUntil) : null;
+  const isBanned = !!banUntil && banUntil.getTime() > Date.now();
 
   const inviteUrl = invite ? `${window.location.origin}${paths.groupInvite(invite)}` : '';
 
-  const canRemove = (m: GetGroupMemberDto) => {
-    if (m.userId === currentUserId || m.role === GroupMemberRole.Owner) return false;
-    if (isOwner) return true;
-    // Moderators can remove regular members only.
-    return myRole === GroupMemberRole.Moderator && m.role === GroupMemberRole.Member;
-  };
+  // Sidebar body — reused verbatim by the desktop column and the mobile drawer.
+  const sidebarContent = (
+    <div className="space-y-5">
+      {canManageGroup && (
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="flex w-full items-center gap-2.5 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] px-4 py-3 text-sm font-semibold text-amber-100 transition-colors hover:bg-amber-300/[0.12]"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+          </svg>
+          Manage Group
+        </button>
+      )}
+
+      <GroupMembersPanel groupId={g.id} myRole={myRole} currentUserId={currentUserId} />
+    </div>
+  );
 
   return (
-    <div className="mx-auto max-w-3xl px-6 pb-16">
+    <div className="mx-auto max-w-6xl px-6 pb-16">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex items-start gap-4 pt-8">
         <Avatar name={g.name} src={g.avatarUrl} size="lg" />
@@ -97,18 +112,132 @@ export default function GroupDetailPage() {
           </ShinyButton>
         )}
         {g.isMember && !isOwner && (
-          <button onClick={() => leave.mutate(undefined, { onSuccess: () => toast.success('Left group.') })} disabled={leave.isPending}
+          <button onClick={() => setConfirmLeave(true)} disabled={leave.isPending}
             className="rounded-full border border-white/15 px-5 py-2 text-sm font-medium text-white/80 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50">
             {leave.isPending ? 'Leaving…' : 'Leave Group'}
           </button>
         )}
-        {isOwner && (
-          <button onClick={() => setConfirmDeleteGroup(true)} disabled={deleteMut.isPending}
-            className="rounded-full border border-reel-red/50 bg-reel-red/10 px-5 py-2 text-sm font-semibold text-reel-red-soft transition-colors hover:bg-reel-red/20 disabled:opacity-50">
-            Delete Group
-          </button>
-        )}
       </div>
+
+      {/* Main area: two-column (chat + sidebar) for members, members-only view otherwise */}
+      {g.isMember ? (
+        <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-start">
+          {/* Left column — chat */}
+          <div className="min-w-0 flex-1">
+            {/* Mobile-only chat header: desktop drops it so the chat frame lines up
+                with the sidebar's Manage Group button at the same y. */}
+            <div className="mb-3 flex items-center justify-between lg:hidden">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-white/40">Chat</h2>
+              {/* Mobile: open the members/manage sidebar as a drawer */}
+              <button
+                onClick={() => setMembersDrawerOpen(true)}
+                className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white lg:hidden"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" />
+                </svg>
+                Members
+                <span className="text-white/40">{g.memberCount}</span>
+              </button>
+            </div>
+            <GroupChat
+              groupId={g.id}
+              myUserId={currentUserId}
+              canModerate={canManage}
+              bannedAt={isBanned ? (g.myBannedAt ?? null) : null}
+              bannedUntil={isBanned ? (g.myBanUntil ?? null) : null}
+            />
+          </div>
+
+          {/* Right column — sticky, independently scrollable sidebar (desktop) */}
+          <aside className="hidden lg:block lg:w-[300px] lg:shrink-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1 xl:w-[320px]">
+            {sidebarContent}
+          </aside>
+        </div>
+      ) : (
+        // Non-members can't see chat — surface the roster on its own.
+        <div className="mt-8 max-w-md">
+          <GroupMembersPanel groupId={g.id} myRole={myRole} currentUserId={currentUserId} />
+        </div>
+      )}
+
+      {/* Mobile drawer: slides the sidebar (Manage + Members) in from the right */}
+      <AnimatePresence>
+        {membersDrawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[95] lg:hidden"
+          >
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMembersDrawerOpen(false)} aria-hidden />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+              className="absolute right-0 top-0 flex h-full w-[86%] max-w-[340px] flex-col overflow-y-auto border-l border-white/10 bg-noir-100/95 p-4 shadow-2xl backdrop-blur"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-sm font-semibold uppercase tracking-wide text-white/40">Group</span>
+                <button
+                  onClick={() => setMembersDrawerOpen(false)}
+                  aria-label="Close"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+                </button>
+              </div>
+              {sidebarContent}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Manage Group — group settings + moderation + danger zone (Owner/Moderator/Admin) */}
+      <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Group Settings" size="lg">
+        <div className="space-y-8">
+          {/* Invite (owner/moderator) */}
+          {canManage && (
+            <section>
+              <p className="text-sm font-semibold text-white">Invite link</p>
+              <p className="text-xs text-white/45">Share this to let people join{g.visibility === GroupVisibility.Private ? ' this private group' : ''}.</p>
+              <div className="mt-3">
+                {!invite ? (
+                  <ShinyButton size="sm" onClick={() => inviteMut.mutate(false)} disabled={inviteMut.isPending}>
+                    {inviteMut.isPending ? '…' : 'Show link'}
+                  </ShinyButton>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="min-w-0 flex-1 truncate rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white/70">{inviteUrl}</code>
+                    <button onClick={() => { navigator.clipboard?.writeText(inviteUrl); toast.success('Copied!'); }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/70 transition-colors hover:text-white">Copy</button>
+                    <button onClick={() => inviteMut.mutate(true)} disabled={inviteMut.isPending}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/60 transition-colors hover:text-white disabled:opacity-50">Regenerate</button>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Moderation (owner/moderator/admin) */}
+          {canManageGroup && <GroupManagePanel groupId={g.id} />}
+
+          {/* Danger zone (owner) */}
+          {isOwner && (
+            <section className="rounded-2xl border border-reel-red/25 bg-reel-red/[0.04] p-5">
+              <p className="text-sm font-semibold text-reel-red-soft">Danger zone</p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-white/50">Deleting the group removes all messages and membership. This can’t be undone.</p>
+                <button onClick={() => setConfirmDeleteGroup(true)} disabled={deleteMut.isPending}
+                  className="shrink-0 rounded-full border border-reel-red/50 bg-reel-red/10 px-5 py-2 text-sm font-semibold text-reel-red-soft transition-colors hover:bg-reel-red/20 disabled:opacity-50">
+                  Delete Group
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+      </Modal>
 
       {/* Confirm group deletion */}
       <Modal
@@ -130,80 +259,31 @@ export default function GroupDetailPage() {
         </p>
       </Modal>
 
-      {/* Invite (owner/moderator) */}
-      {canManage && (
-        <div className="mt-6 rounded-2xl border border-white/10 bg-noir-100/50 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-white">Invite link</p>
-              <p className="text-xs text-white/45">Share this to let people join{g.visibility === GroupVisibility.Private ? ' this private group' : ''}.</p>
-            </div>
-            {!invite && (
-              <ShinyButton size="sm" onClick={() => inviteMut.mutate(false)} disabled={inviteMut.isPending}>
-                {inviteMut.isPending ? '…' : 'Show link'}
-              </ShinyButton>
-            )}
-          </div>
-          {invite && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white/70">{inviteUrl}</code>
-              <button onClick={() => { navigator.clipboard?.writeText(inviteUrl); toast.success('Copied!'); }}
-                className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/70 transition-colors hover:text-white">Copy</button>
-              <button onClick={() => inviteMut.mutate(true)} disabled={inviteMut.isPending}
-                className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/60 transition-colors hover:text-white disabled:opacity-50">Regenerate</button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Chat (members only) */}
-      {g.isMember && (
-        <section className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white/40">Chat</h2>
-          <GroupChat groupId={g.id} myUserId={currentUserId} canModerate={canManage} />
-        </section>
-      )}
-
-      {/* Members */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white/40">Members</h2>
-        {members.isLoading ? (
-          <div className="h-20 animate-pulse rounded-xl bg-white/5" />
-        ) : (
-          <div className="space-y-1.5">
-            {(members.data ?? []).map((m) => (
-              <div key={m.id} className="flex items-center gap-3 rounded-xl border border-white/5 bg-noir-100/40 p-2.5">
-                <Avatar name={m.username} src={m.profilePictureUrl} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white/90">{m.username}</p>
-                  <p className="text-xs text-white/40">{roleLabel[m.role]}</p>
-                </div>
-                {/* Owner-only promote/demote (not on the owner row) */}
-                {isOwner && m.role !== GroupMemberRole.Owner && (
-                  <button
-                    onClick={() =>
-                      changeRole.mutate({
-                        userId: m.userId,
-                        dto: { newRole: m.role === GroupMemberRole.Moderator ? GroupMemberRole.Member : GroupMemberRole.Moderator },
-                      })
-                    }
-                    disabled={changeRole.isPending}
-                    className="rounded-md border border-white/15 px-2.5 py-1 text-xs font-medium text-white/70 transition-colors hover:text-white disabled:opacity-50"
-                  >
-                    {m.role === GroupMemberRole.Moderator ? 'Demote' : 'Make Mod'}
-                  </button>
-                )}
-                {canRemove(m) && (
-                  <button onClick={() => removeMember.mutate(m.userId)} disabled={removeMember.isPending}
-                    className="rounded-md border border-reel-red/40 px-2.5 py-1 text-xs font-medium text-reel-red-soft transition-colors hover:bg-reel-red/10 disabled:opacity-50">
-                    Remove
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      {/* Confirm leaving the group */}
+      <Modal
+        open={confirmLeave}
+        onClose={() => !leave.isPending && setConfirmLeave(false)}
+        title="Leave group"
+        footer={
+          <>
+            <ShinyButton variant="ghost" size="sm" onClick={() => setConfirmLeave(false)} disabled={leave.isPending}>Cancel</ShinyButton>
+            <ShinyButton
+              variant="solid"
+              size="sm"
+              disabled={leave.isPending}
+              onClick={() => leave.mutate(undefined, {
+                onSuccess: () => { toast.success('Left group.'); setConfirmLeave(false); },
+              })}
+            >
+              {leave.isPending ? 'Leaving…' : 'Leave'}
+            </ShinyButton>
+          </>
+        }
+      >
+        <p className="text-sm text-white/70">
+          Leave <span className="font-semibold text-white">{g.name}</span>? You’ll need to rejoin to see messages again.
+        </p>
+      </Modal>
     </div>
   );
 }

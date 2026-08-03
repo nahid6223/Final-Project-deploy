@@ -28,6 +28,11 @@ namespace Movie.Persistence.Configurations
                 .WithMany()
                 .HasForeignKey(p => p.AuthorUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(p => p.DeletedByUser)
+                .WithMany()
+                .HasForeignKey(p => p.DeletedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 

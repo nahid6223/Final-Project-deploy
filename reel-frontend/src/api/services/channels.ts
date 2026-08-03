@@ -7,6 +7,7 @@ import type {
   PagedResult,
   Guid,
 } from '@/types/api';
+import type { ReactionType } from '@/types/enums';
 
 export const channelsService = {
   list: () => api.get<GetChannelDto[]>('/Channels').then((r) => r.data),
@@ -22,6 +23,8 @@ export const channelsService = {
     api.get<PagedResult<GetChannelPostDto>>(`/Channels/${id}/posts`, { params }).then((r) => r.data),
   createPost: (id: Guid, dto: CreateChannelPostDto) =>
     api.post<GetChannelPostDto>(`/Channels/${id}/posts`, dto).then((r) => r.data),
-  react: (postId: Guid) => api.post(`/ChannelPosts/${postId}/react`).then((r) => r.data),
+  deletePost: (postId: Guid) => api.delete(`/ChannelPosts/${postId}`).then((r) => r.data),
+  react: (postId: Guid, type: ReactionType) =>
+    api.post(`/ChannelPosts/${postId}/react`, { type }).then((r) => r.data),
   unreact: (postId: Guid) => api.delete(`/ChannelPosts/${postId}/react`).then((r) => r.data),
 };

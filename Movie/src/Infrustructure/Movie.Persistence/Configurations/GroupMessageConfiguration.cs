@@ -23,6 +23,13 @@ namespace Movie.Persistence.Configurations
                 .HasForeignKey(m => m.DeletedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Self-referencing reply link. Restrict so a message can't be hard-deleted
+            // out from under its replies (deletion is soft anyway).
+            builder.HasOne(m => m.ReplyToMessage)
+                .WithMany()
+                .HasForeignKey(m => m.ReplyToMessageId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // History is paged per group, newest first.
             builder.HasIndex(m => new { m.GroupId, m.CreatedAt });
         }

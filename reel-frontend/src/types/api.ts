@@ -4,7 +4,7 @@
  * response shapes here come from reading the actual source. Dates arrive as ISO
  * strings over JSON.
  */
-import type { Gender, StoreItemType, NotificationType, GroupMemberRole, GroupVisibility, ChannelStatus } from './enums';
+import type { Gender, StoreItemType, NotificationType, GroupMemberRole, GroupVisibility, GroupReportStatus, ChannelStatus, ReactionType, SubscriptionTier } from './enums';
 
 export type Guid = string;
 export type IsoDate = string;
@@ -102,6 +102,26 @@ export interface PublicProfileDto {
   followingCount: number;
   /** Whether the acting viewer follows this profile's owner. */
   isFollowedByMe: boolean;
+  subscriptionTier: SubscriptionTier;
+}
+/** Current user's subscription state (GET /Subscriptions/me). */
+export interface SubscriptionStatusDto {
+  tier: SubscriptionTier;
+  tierName: string;
+  expiresAt?: IsoDate | null;
+  isActive: boolean;
+}
+export interface CheckoutUrlDto {
+  url: string;
+}
+/** A paid plan with its live Stripe price (unitAmount is in the currency's minor unit, e.g. cents). */
+export interface SubscriptionPlanDto {
+  tier: SubscriptionTier;
+  tierName: string;
+  priceId: string;
+  unitAmount: number;
+  currency: string;
+  interval: string;
 }
 /** One row in a followers/following list. */
 export interface FollowUserDto {
@@ -135,16 +155,26 @@ export interface CreateChannelDto {
   name: string;
   description?: string | null;
 }
+export interface ReactionCountDto {
+  type: ReactionType;
+  count: number;
+}
 export interface GetChannelPostDto {
   id: Guid;
   channelId: Guid;
   authorUserId: Guid;
   authorUsername: string;
   authorAvatarUrl?: string | null;
-  content: string;
+  content?: string | null;
   imageUrl?: string | null;
+  /** Total across all reaction types. */
   reactionsCount: number;
-  isReactedByMe: boolean;
+  /** Per-type breakdown (only non-zero types). */
+  reactionCounts: ReactionCountDto[];
+  /** The current viewer's chosen reaction, or null. */
+  myReaction?: ReactionType | null;
+  isDeleted: boolean;
+  deletedByUsername?: string | null;
   createdAt: IsoDate;
 }
 export interface CreateChannelPostDto {
@@ -686,6 +716,49 @@ export interface GetSeriesWatchlistDto {
   addedAt: IsoDate;
 }
 
+/* --------------------------- Custom lists --------------------------- */
+
+export interface UserListSummaryDto {
+  id: Guid;
+  name: string;
+  coverImageUrl?: string | null;
+  itemCount: number;
+  /** Film/series ids in the list — used to show "already added" checkmarks. */
+  contentIds: Guid[];
+}
+export interface UserListItemDto {
+  id: Guid;
+  contentType: 'film' | 'series';
+  contentId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  imdbRating?: number | null;
+  sortOrder: number;
+}
+export interface UserListDetailDto {
+  id: Guid;
+  name: string;
+  description?: string | null;
+  coverImageUrl?: string | null;
+  ownerUserId: Guid;
+  ownerUsername: string;
+  createdAt: IsoDate;
+  items: UserListItemDto[];
+}
+export interface CreateUserListDto {
+  name: string;
+  description?: string | null;
+}
+export interface UpdateUserListDto {
+  name: string;
+  description?: string | null;
+  coverImageUrl?: string | null;
+}
+export interface AddListItemDto {
+  filmId?: Guid | null;
+  seriesId?: Guid | null;
+}
+
 /* ------------------------------ Groups ------------------------------ */
 export interface GetGroupDto {
   id: Guid;
@@ -699,6 +772,10 @@ export interface GetGroupDto {
   /** The viewer's role in this group, or null if not a member. */
   myRole?: GroupMemberRole | null;
   isMember: boolean;
+  /** Start of the viewer's active ban (detail view only). */
+  myBannedAt?: IsoDate | null;
+  /** End of the viewer's active ban (detail view only). */
+  myBanUntil?: IsoDate | null;
   createdAt: IsoDate;
 }
 export interface CreateGroupDto {
@@ -720,7 +797,10 @@ export interface GetGroupMemberDto {
   username: string;
   profilePictureUrl?: string | null;
   role: GroupMemberRole;
+  /** False for group Owner/Mod and site Admin/Mod — such users can't be banned. */
+  isBannable: boolean;
   joinedAt: IsoDate;
+  subscriptionTier: SubscriptionTier;
 }
 export interface UpdateGroupMemberRoleDto {
   newRole: GroupMemberRole;
@@ -741,11 +821,83 @@ export interface GetGroupMessageDto {
   /** Who deleted the message (set when isDeleted). */
   deletedByUsername?: string | null;
   createdAt: IsoDate;
+  /** Reply preview — denormalized server-side (not stored). Null when not a reply. */
+  replyToMessageId?: Guid | null;
+  replyToSenderUsername?: string | null;
+  replyToExcerpt?: string | null;
+  /** True when the quoted original was deleted — render a placeholder instead of the excerpt. */
+  replyToIsDeleted?: boolean;
 }
 export interface SendGroupMessageDto {
   content?: string | null;
   imageUrl?: string | null;
   videoUrl?: string | null;
+  replyToMessageId?: Guid | null;
+}
+
+/* -------------------------- Group moderation -------------------------- */
+
+export interface CreateGroupReportDto {
+  targetUserId: Guid;
+  /** Attach when reporting a specific message (null for a general report). */
+  targetMessageId?: Guid | null;
+  reason: string;
+}
+export interface GetGroupReportDto {
+  id: Guid;
+  groupId: Guid;
+  reporterId: Guid;
+  reporterUsername: string;
+  targetUserId: Guid;
+  targetUsername: string;
+  targetAvatarUrl?: string | null;
+  targetMessageId?: Guid | null;
+  /** Actual text of the reported message, for reviewer context (null if none/deleted). */
+  targetMessageContent?: string | null;
+  targetMessageIsDeleted: boolean;
+  reason: string;
+  status: GroupReportStatus;
+  targetWarningCount: number;
+  /** False for group Owner/Mod and site Admin/Mod — such users can't be banned. */
+  targetIsBannable: boolean;
+  createdAt: IsoDate;
+}
+/** Issue a warning; optionally resolves the originating report. */
+export interface IssueWarningDto {
+  targetUserId: Guid;
+  reason: string;
+  reportId?: Guid | null;
+}
+export interface GetGroupWarningDto {
+  userId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  warningCount: number;
+  lastWarnedAt?: IsoDate | null;
+  isCurrentlyBanned: boolean;
+  /** False for group Owner/Mod and site Admin/Mod — such users can't be banned. */
+  isBannable: boolean;
+}
+/** Issue a ban. durationMinutes is required (> 0). */
+export interface IssueBanDto {
+  targetUserId: Guid;
+  durationMinutes: number;
+  reason?: string | null;
+  reportId?: Guid | null;
+}
+export interface GetGroupBanDto {
+  id: Guid;
+  groupId: Guid;
+  userId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  reason?: string | null;
+  bannedByUserId: Guid;
+  bannedByUsername: string;
+  bannedAt: IsoDate;
+  /** Client computes remaining time from this. */
+  bannedUntil: IsoDate;
+  createdAt: IsoDate;
 }
 
 /* --------------------------- Notifications --------------------------- */

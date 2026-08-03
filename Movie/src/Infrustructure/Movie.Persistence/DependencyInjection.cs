@@ -52,6 +52,9 @@ namespace Movie.Persistence
             services.AddScoped<IGroupRepository, GroupRepository>();
             services.AddScoped<IGroupMemberRepository, GroupMemberRepository>();
             services.AddScoped<IGroupMessageRepository, GroupMessageRepository>();
+            services.AddScoped<IGroupReportRepository, GroupReportRepository>();
+            services.AddScoped<IGroupWarningRepository, GroupWarningRepository>();
+            services.AddScoped<IGroupBanRepository, GroupBanRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IActorRepository, ActorRepository>();
             services.AddScoped<IFilmCastRepository, FilmCastRepository>();
@@ -64,6 +67,8 @@ namespace Movie.Persistence
             services.AddScoped<IChannelReactionRepository, ChannelReactionRepository>();
             services.AddScoped<IChannelSubscriptionRepository, ChannelSubscriptionRepository>();
             services.AddScoped<ISeriesWatchlistRepository, SeriesWatchlistRepository>();
+            services.AddScoped<IUserListRepository, UserListRepository>();
+            services.AddScoped<IUserListItemRepository, UserListItemRepository>();
 
             return services;
         }

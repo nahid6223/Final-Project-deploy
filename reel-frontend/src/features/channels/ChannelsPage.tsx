@@ -88,7 +88,7 @@ export default function ChannelsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-6 pb-16">
+    <div className="mx-auto max-w-6xl px-6 pb-16">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pt-8">
         <p className="eyebrow mb-3">Announcements</p>
         <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">Channels</h1>
@@ -106,14 +106,14 @@ export default function ChannelsPage() {
           {recommended.length > 0 && (
             <section className="mt-8">
               <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-reel-red-soft">Recommended</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {recommended.map((c) => <ChannelCard key={c.id} {...cardProps(c)} />)}
               </div>
             </section>
           )}
           <section className="mt-8">
             {recommended.length > 0 && <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white/40">All channels</h2>}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((c) => <ChannelCard key={c.id} {...cardProps(c)} />)}
             </div>
           </section>

@@ -159,7 +159,7 @@ export default function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ duration: 0.16 }}
-            className="glass absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl shadow-2xl"
+            className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-white/10 bg-noir-200 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <h3 className="text-sm font-semibold text-white">Notifications</h3>

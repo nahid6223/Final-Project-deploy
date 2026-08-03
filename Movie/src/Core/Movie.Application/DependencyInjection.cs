@@ -38,6 +38,8 @@ namespace Movie.Application
             services.AddScoped<IGroupService, GroupService>();
             services.AddScoped<IGroupMemberService, GroupMemberService>();
             services.AddScoped<IGroupMessageService, GroupMessageService>();
+            services.AddScoped<IGroupModerationService, GroupModerationService>();
+            services.AddScoped<IGroupBanJobService, GroupBanJobService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IDuelJobService, DuelJobService>();
             services.AddScoped<IStreakJobService, StreakJobService>();
@@ -45,6 +47,8 @@ namespace Movie.Application
             services.AddScoped<IActorService, ActorService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<IWatchlistService, WatchlistService>();
+            services.AddScoped<IUserListService, UserListService>();
+            services.AddScoped<ISubscriptionService, StripeSubscriptionService>();
             services.AddScoped<IStatisticsService, StatisticsService>();
 
             return services;

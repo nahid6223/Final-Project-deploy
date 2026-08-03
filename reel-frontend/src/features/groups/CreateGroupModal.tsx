@@ -103,7 +103,20 @@ export default function CreateGroupModal({ open, onClose }: { open: boolean; onC
           </div>
         </div>
 
-        {error && <p className="text-xs text-reel-red-soft">{error}</p>}
+        {error && (
+          <p className="text-xs text-reel-red-soft">
+            {error}
+            {/upgrade/i.test(error) && (
+              <button
+                type="button"
+                onClick={() => { onClose(); navigate(paths.pricing); }}
+                className="ml-1.5 font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
+              >
+                View plans →
+              </button>
+            )}
+          </p>
+        )}
       </div>
     </Modal>
   );

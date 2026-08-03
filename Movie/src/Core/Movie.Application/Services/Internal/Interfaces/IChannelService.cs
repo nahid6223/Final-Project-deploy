@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Movie.Application.Dtos.Channel;
 using Movie.Application.Dtos.Common;
+using Movie.Domain.Enums;
 
 namespace Movie.Application.Services.Internal.Interfaces
 {
@@ -24,7 +25,8 @@ namespace Movie.Application.Services.Internal.Interfaces
         // Posts / reactions
         Task<GetChannelPostDto> CreatePostAsync(Guid channelId, Guid authorUserId, CreateChannelPostDto dto);
         Task<PagedResultDto<GetChannelPostDto>> GetPostsAsync(Guid channelId, Guid? viewerId, int page, int pageSize);
-        Task ReactAsync(Guid channelPostId, Guid userId);
+        Task<GetChannelPostDto> DeletePostAsync(Guid channelPostId, Guid userId);
+        Task ReactAsync(Guid channelPostId, Guid userId, ReactionType type);
         Task UnreactAsync(Guid channelPostId, Guid userId);
     }
 }
