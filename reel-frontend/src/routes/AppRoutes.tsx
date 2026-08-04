@@ -20,6 +20,7 @@ import ChannelFeedPage from '@/features/channels/ChannelFeedPage';
 import ProfilePage from '@/features/profile/ProfilePage';
 import ReviewsPage from '@/features/profile/ReviewsPage';
 import WatchlistPage from '@/features/watchlist/WatchlistPage';
+import StorePage from '@/features/store/StorePage';
 import ListDetailPage from '@/features/lists/ListDetailPage';
 import PricingPage from '@/features/pricing/PricingPage';
 import SettingsPage from '@/features/settings/SettingsPage';
@@ -64,7 +65,7 @@ export default function AppRoutes() {
           <Route path={paths.groupInvite()} element={<JoinInvitePage />} />
           <Route path={paths.group()} element={<GroupDetailPage />} />
           <Route path={paths.streak} element={<Placeholder title="Streak" />} />
-          <Route path={paths.store} element={<Placeholder title="Store" />} />
+          <Route path={paths.store} element={<StorePage />} />
           <Route path={paths.profile} element={<ProfilePage />} />
           <Route path={paths.reviews} element={<ReviewsPage />} />
           <Route path={paths.watchlist} element={<WatchlistPage />} />

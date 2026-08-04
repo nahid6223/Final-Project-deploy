@@ -7,6 +7,10 @@ using Movie.Application.Services.Internal.Interfaces;
 using Movie.Infrustructure;
 using Movie.Infrustructure.Realtime;
 using Movie.Persistence;
+using Movie.Persistence.Contexts;
+using Movie.Domain.Models.Store;
+using Movie.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace Movie.API
 {
@@ -104,6 +108,55 @@ namespace Movie.API
                 {
                     if (!await roleManager.RoleExistsAsync(role))
                         await roleManager.CreateAsync(new IdentityRole<Guid>(role));
+                }
+            }
+
+            // Seed a handful of sample store items so the Store page has something to
+            // display. Data-only seed (no schema change): runs once when the table is empty.
+            using (var scope = app.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                if (!await db.StoreItems.AnyAsync())
+                {
+                    var now = DateTime.UtcNow;
+                    StoreItem Item(string name, string? desc, string? icon, int price, StoreItemType type) => new()
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = name,
+                        Description = desc,
+                        IconUrl = icon,
+                        Price = price,
+                        Type = type,
+                        IsActive = true,
+                        IsLimited = false,
+                        CreatedAt = now
+                    };
+
+                    db.StoreItems.AddRange(
+                        // Profile frames (ascending rarity)
+                        Item("Crimson Halo", "A soft crimson glow that haloes your avatar.", null, 80, StoreItemType.ProfileFrame),
+                        Item("Gold Ring", "A polished gold ring for a classic, premium look.", null, 150, StoreItemType.ProfileFrame),
+                        Item("Neon Pulse", "An animated neon outline that pulses with energy.", null, 250, StoreItemType.ProfileFrame),
+                        Item("Shattered Glass", "A cracked-glass frame for a bold, edgy profile.", null, 400, StoreItemType.ProfileFrame),
+                        // Text colors
+                        Item("Blood Red", "Paint your username in the signature REEL red.", null, 50, StoreItemType.TextColor),
+                        Item("Electric Blue", "A vivid electric-blue tint for your name.", null, 90, StoreItemType.TextColor),
+                        Item("Toxic Green", "A radioactive green that's impossible to miss.", null, 140, StoreItemType.TextColor),
+                        Item("Royal Purple", "A regal purple hue worthy of true royalty.", null, 220, StoreItemType.TextColor),
+                        // Emojis (glyph doubles as the icon)
+                        Item("🎬 Director", "Show off your inner filmmaker with a clapboard flair.", "🎬", 60, StoreItemType.Emoji),
+                        Item("⭐ Star", "A shining star to mark your standout taste.", "⭐", 70, StoreItemType.Emoji),
+                        Item("🍿 Popcorn", "The essential snack for every movie night.", "🍿", 80, StoreItemType.Emoji),
+                        Item("👑 Legend", "A crown reserved for the platform's legends.", "👑", 300, StoreItemType.Emoji),
+                        // Accessories
+                        Item("Vintage Clapperboard", "A collectible clapperboard from cinema's golden age.", "🎞️", 120, StoreItemType.Accessory),
+                        Item("Film Reel Pin", "A pin shaped like a classic projector film reel.", "📽️", 200, StoreItemType.Accessory),
+                        Item("Golden Ticket", "A rare golden ticket that flaunts your VIP status.", "🎫", 350, StoreItemType.Accessory),
+                        // Consumable
+                        Item("Streak Freeze", "Freeze your streak for one day so a miss won't break it.", "❄️", 100, StoreItemType.StreakFreeze)
+                    );
+
+                    await db.SaveChangesAsync();
                 }
             }
 
