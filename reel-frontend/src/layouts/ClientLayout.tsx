@@ -1,6 +1,7 @@
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useOutlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import RedNoirBackground from '@/components/common/RedNoirBackground';
+import RouteErrorBoundary from '@/components/common/RouteErrorBoundary';
 import Footer from '@/components/common/Footer';
 import UserMenu from '@/components/common/UserMenu';
 import PageTransition from '@/components/common/PageTransition';
@@ -28,6 +29,7 @@ const NAV: NavItem[] = [
 export default function ClientLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const outlet = useOutlet();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   // active tab = the longest nav path that prefixes the current location
@@ -73,8 +75,16 @@ export default function ClientLayout() {
 
         <main className="pt-28">
           <AnimatePresence mode="wait">
+            {/* useOutlet() (not <Outlet/>) resolves the route to a concrete element here in the
+                parent render. Under AnimatePresence mode="wait" the exiting wrapper then keeps the
+                OLD element while the entering one gets the NEW element — a clean exit→enter
+                handshake. Rendering <Outlet/> directly makes both wrappers read the *current*
+                route from context, which drops the enter animation and leaves the new page stuck
+                at initial opacity:0 (blank content, navbar still shown) until a refresh. */}
             <PageTransition key={location.pathname}>
-              <Outlet />
+              {/* Scoped boundary: a page crash shows a recoverable fallback in the content
+                  area (navbar stays), instead of a silent blank. Resets on route change. */}
+              <RouteErrorBoundary resetKey={location.pathname}>{outlet}</RouteErrorBoundary>
             </PageTransition>
           </AnimatePresence>
         </main>

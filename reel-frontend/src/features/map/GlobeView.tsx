@@ -15,6 +15,8 @@ interface GlobeViewProps {
   /** canonName(countryName) → completed-film count, drives heatmap intensity. */
   completedByCountry: Map<string, number>;
   onSelect: (c: SelectedCountry) => void;
+  /** Fired once the WebGL globe has finished initialising and painted its first frame. */
+  onReady?: () => void;
 }
 
 // Heatmap shades: tier 0 = dim/gray (no completions), tiers 1–4 = light → deep red.
@@ -38,7 +40,7 @@ const TIER_HOVER = [
  * heavy chunk). Unlocked countries glow red, locked ones sit dim; hovering
  * raises + brightens a country, clicking opens its catalog panel.
  */
-export default function GlobeView({ countries, completedByCountry, onSelect }: GlobeViewProps) {
+export default function GlobeView({ countries, completedByCountry, onSelect, onReady }: GlobeViewProps) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
   const [features, setFeatures] = useState<CountryFeature[]>([]);
@@ -132,6 +134,7 @@ export default function GlobeView({ countries, completedByCountry, onSelect }: G
       {size.w > 0 && (
         <Globe
           ref={globeRef}
+          onGlobeReady={onReady}
           width={size.w}
           height={size.h}
           backgroundColor="rgba(0,0,0,0)"

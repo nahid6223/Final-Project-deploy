@@ -10,7 +10,7 @@ namespace Movie.Application.Services.Internal.Interfaces
 {
     public interface ISeriesService
     {
-        Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25);
+        Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25, Guid? userId = null, bool hideWatched = false);
         Task<GetSeriesDto?> GetByIdAsync(Guid id);
         Task<GetSeriesDto> CreateAsync(CreateSeriesDto dto);
         Task UpdateAsync(Guid id, UpdateSeriesDto dto);

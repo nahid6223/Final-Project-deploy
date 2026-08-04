@@ -3,6 +3,7 @@ import PaginationBar from '@/components/common/PaginationBar';
 import FeaturedGrid, { type DiscoverItem } from './FeaturedGrid';
 import FilterDropdown, { type DropdownOption } from './FilterDropdown';
 import { useCategories, useCountries, CONTENT_SORTS, RATING_FILTERS, type ContentSort } from './hooks';
+import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import type { PagedResult } from '@/types/api';
 
 // 25 per page = the featured section's capacity: plain-3 + one 12-film masonry cycle +
@@ -29,19 +30,35 @@ const RATING_OPTIONS: DropdownOption[] = [
   { value: '', label: 'Any rating' },
   ...RATING_FILTERS.map((r) => ({ value: String(r.value), label: r.label })),
 ];
+const WATCH_STATUS_OPTIONS: DropdownOption[] = [
+  { value: '', label: 'All' },
+  { value: 'unwatched', label: 'Unwatched only' },
+];
 
 /** Shared Movies/Series tab: genre + sort + country + rating filters (all compose
  *  with AND logic), featured+grid layout, pagination. */
 export default function ContentTab<T extends { id: string }>({ useData, toItem, onSelect }: ContentTabProps<T>) {
   const categories = useCategories();
   const countries = useCountries();
+  const userId = useCurrentUserId();
   const [sortBy, setSortBy] = useState<ContentSort>('trending');
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [countryId, setCountryId] = useState<string | undefined>();
   const [minRating, setMinRating] = useState<number | undefined>();
+  const [hideWatched, setHideWatched] = useState(false);
   const [page, setPage] = useState(1);
 
-  const q = useData({ sortBy, categoryId, countryId, minRating, page, pageSize: PAGE_SIZE });
+  // Only send the per-user watched filter when it's actually on AND we know who the user is;
+  // otherwise the query object stays byte-identical to the default (shared cache key, no userId leak).
+  const q = useData({
+    sortBy,
+    categoryId,
+    countryId,
+    minRating,
+    page,
+    pageSize: PAGE_SIZE,
+    ...(hideWatched && userId ? { hideWatched: true, userId } : {}),
+  });
   const rawItems = q.data?.items ?? [];
   const items = rawItems.map(toItem);
 
@@ -88,6 +105,15 @@ export default function ContentTab<T extends { id: string }>({ useData, toItem, 
           options={SORT_OPTIONS}
           onChange={(v) => reset(() => setSortBy(v as ContentSort))}
         />
+        {/* Per-user "Unwatched only" filter — only meaningful when signed in. */}
+        {userId && (
+          <FilterDropdown
+            ariaLabel="Watch status"
+            value={hideWatched ? 'unwatched' : ''}
+            options={WATCH_STATUS_OPTIONS}
+            onChange={(v) => reset(() => setHideWatched(v === 'unwatched'))}
+          />
+        )}
       </div>
 
       <FeaturedGrid

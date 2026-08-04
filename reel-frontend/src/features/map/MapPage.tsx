@@ -1,28 +1,48 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import CountryPanel from './CountryPanel';
 import { useCountriesWithUnlock, useMapStats, useCountryCatalog } from './hooks';
 import type { SelectedCountry } from './GlobeView';
 
-// three + react-globe.gl are heavy — isolate them in their own async chunk
-const GlobeView = lazy(() => import('./GlobeView'));
+// three + react-globe.gl are heavy (~2.9 MB) — isolate them in their own async chunk
+const importGlobe = () => import('./GlobeView');
+const GlobeView = lazy(importGlobe);
 
 export default function MapPage() {
   const countries = useCountriesWithUnlock();
   const stats = useMapStats();
   const catalog = useCountryCatalog();
   const [selected, setSelected] = useState<SelectedCountry | null>(null);
+  const [globeReady, setGlobeReady] = useState(false);
+
+  // Warm the heavy globe chunk on first paint so its download + WebGL init overlap
+  // the (now cached, fast) countries fetch instead of starting only after it.
+  useEffect(() => {
+    importGlobe();
+  }, []);
 
   return (
     <div className="relative -mt-4 h-[calc(100vh-7rem)] w-full overflow-hidden">
-      {/* globe */}
-      <Suspense fallback={<GlobeLoader />}>
-        {countries.isLoading || !countries.data ? (
-          <GlobeLoader />
-        ) : (
-          <GlobeView countries={countries.data} completedByCountry={catalog.completedByCountry} onSelect={setSelected} />
-        )}
+      {/* Mount the globe immediately with whatever country data is available (it renders
+          its polygons from the bundled atlas, not the API, so it never has to wait on the
+          fetch) — colours fill in when the data lands. This keeps the ~1.5s WebGL init off
+          the tail end of the fetch and runs the two in parallel. */}
+      <Suspense fallback={null}>
+        <GlobeView
+          countries={countries.data ?? []}
+          completedByCountry={catalog.completedByCountry}
+          onSelect={setSelected}
+          onReady={() => setGlobeReady(true)}
+        />
       </Suspense>
+
+      {/* Loader stays over the globe area until it has actually painted its first frame,
+          so the unavoidable chunk-load + WebGL init reads as an intentional load. */}
+      {!globeReady && (
+        <div className="pointer-events-none absolute inset-0">
+          <GlobeLoader />
+        </div>
+      )}
 
       {/* title + hint */}
       <div className="pointer-events-none absolute left-6 top-2 z-10 max-w-sm">

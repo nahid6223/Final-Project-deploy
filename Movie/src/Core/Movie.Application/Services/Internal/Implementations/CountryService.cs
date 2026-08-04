@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
 using Movie.Application.Dtos.Country;
+using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Content;
@@ -16,19 +18,27 @@ namespace Movie.Application.Services.Internal.Implementations
         {
             private readonly ICountryRepository _countryRepository;
             private readonly IWatchHistoryRepository _watchHistoryRepository;
+            private readonly ICacheService _cache;
 
             public CountryService(
                 ICountryRepository countryRepository,
-                IWatchHistoryRepository watchHistoryRepository)
+                IWatchHistoryRepository watchHistoryRepository,
+                ICacheService cache)
             {
                 _countryRepository = countryRepository;
                 _watchHistoryRepository = watchHistoryRepository;
+                _cache = cache;
             }
 
             public async Task<List<GetCountryDto>> GetAllAsync()
             {
-                var countries = await _countryRepository.GetAllAsync();
-                return countries.Select(MapToDto).ToList();
+                // Country data rarely changes and this listing has no filters, so a single
+                // key with a long TTL is enough; writes below call BumpVersionAsync to invalidate.
+                return await _cache.GetOrSetAsync(CacheEntities.Countries, "all", TimeSpan.FromMinutes(60), async () =>
+                {
+                    var countries = await _countryRepository.GetAllAsync();
+                    return countries.Select(MapToDto).ToList();
+                });
             }
 
             public async Task<GetCountryDto?> GetByIdAsync(Guid id)
@@ -50,6 +60,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
                 await _countryRepository.AddAsync(country);
                 await _countryRepository.SaveChangesAsync();
+                await _cache.BumpVersionAsync(CacheEntities.Countries);
 
                 return MapToDto(country);
             }
@@ -69,6 +80,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _countryRepository.Update(country);
             await _countryRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Countries);
         }
 
         public async Task DeleteAsync(Guid id)
@@ -78,6 +90,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
                 _countryRepository.Delete(country);
                 await _countryRepository.SaveChangesAsync();
+                await _cache.BumpVersionAsync(CacheEntities.Countries);
             }
 
             public async Task<List<GetCountryWithUnlockStatusDto>> GetAllWithUnlockStatusAsync(Guid userId)

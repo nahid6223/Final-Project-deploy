@@ -2,6 +2,7 @@
 using Movie.Application.Common;
 using Movie.Application.Dtos.Actor;
 using Movie.Application.Dtos.Common;
+using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
@@ -19,15 +20,18 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IActorRepository _actorRepository;
         private readonly IFilmCastRepository _filmCastRepository;
         private readonly ISeriesCastRepository _seriesCastRepository;
+        private readonly ICacheService _cache;
 
         public ActorService(
             IActorRepository actorRepository,
             IFilmCastRepository filmCastRepository,
-            ISeriesCastRepository seriesCastRepository)
+            ISeriesCastRepository seriesCastRepository,
+            ICacheService cache)
         {
             _actorRepository = actorRepository;
             _filmCastRepository = filmCastRepository;
             _seriesCastRepository = seriesCastRepository;
+            _cache = cache;
         }
 
         public async Task<PagedResultDto<ActorListItemDto>> GetAllAsync(
@@ -37,6 +41,20 @@ namespace Movie.Application.Services.Internal.Implementations
             string? sortBy = null,
             int page = 1,
             int pageSize = 20)
+        {
+            var cacheKey = $"gender={gender}|oscar={hasWonOscar}|alive={isAlive}|sort={sortBy?.ToLower()}|p={page}|s={pageSize}";
+
+            return await _cache.GetOrSetAsync(CacheEntities.Actors, cacheKey, TimeSpan.FromMinutes(5), () =>
+                GetAllUncachedAsync(gender, hasWonOscar, isAlive, sortBy, page, pageSize));
+        }
+
+        private async Task<PagedResultDto<ActorListItemDto>> GetAllUncachedAsync(
+            Gender? gender,
+            bool? hasWonOscar,
+            bool? isAlive,
+            string? sortBy,
+            int page,
+            int pageSize)
         {
             var actors = await _actorRepository.GetAllAsync();
 
@@ -177,6 +195,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _actorRepository.AddAsync(actor);
             await _actorRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Actors);
 
             return MapToDto(actor, new List<FilmographyItemDto>());
         }
@@ -198,6 +217,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _actorRepository.Update(actor);
             await _actorRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Actors);
         }
 
         public async Task DeleteAsync(Guid id)
@@ -208,6 +228,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _actorRepository.Delete(actor);
             await _actorRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Actors);
         }
 
         // ---- Film Cast ----

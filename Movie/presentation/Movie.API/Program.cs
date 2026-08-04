@@ -2,6 +2,7 @@ using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using Movie.API.Middlewares;
+using Movie.API.Seeding;
 using Movie.Application;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Infrustructure;
@@ -110,6 +111,10 @@ namespace Movie.API
                         await roleManager.CreateAsync(new IdentityRole<Guid>(role));
                 }
             }
+
+            // Data-only reference seeds (Countries, Categories) — idempotent, extracted to a
+            // seeder class to keep this file readable given the ~195-row country dataset.
+            await DataSeeder.SeedReferenceDataAsync(app.Services);
 
             // Seed a handful of sample store items so the Store page has something to
             // display. Data-only seed (no schema change): runs once when the table is empty.

@@ -23,9 +23,11 @@ namespace Movie.API.Controllers
             [FromQuery] Guid? countryId,
             [FromQuery] double? minRating,
             [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 25)
+            [FromQuery] int pageSize = 25,
+            [FromQuery] Guid? userId = null,
+            [FromQuery] bool hideWatched = false)
         {
-            var films = await _filmService.GetAllAsync(categoryId, sortBy, countryId, minRating, page, pageSize);
+            var films = await _filmService.GetAllAsync(categoryId, sortBy, countryId, minRating, page, pageSize, userId, hideWatched);
             return Ok(films);
         }
 

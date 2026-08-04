@@ -251,6 +251,9 @@ export interface FilmQuery {
   minRating?: number;
   page?: number;
   pageSize?: number;
+  /** "Unwatched only" Discover filter — pass with `userId` to exclude the user's watched items. */
+  hideWatched?: boolean;
+  userId?: Guid;
 }
 
 /* ----------------------------- Series ----------------------------- */

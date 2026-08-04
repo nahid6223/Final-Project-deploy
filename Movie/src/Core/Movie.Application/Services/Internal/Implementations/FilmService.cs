@@ -2,6 +2,7 @@
 using Movie.Application.Common;
 using Movie.Application.Dtos.Common;
 using Movie.Application.Dtos.Film;
+using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Content;
@@ -17,39 +18,68 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly IFilmRepository _filmRepository;
         private readonly IWatchHistoryRepository _watchHistoryRepository;
+        private readonly ICacheService _cache;
 
 
-        public FilmService(IFilmRepository filmRepository, IWatchHistoryRepository watchHistoryRepository   )
+        public FilmService(IFilmRepository filmRepository, IWatchHistoryRepository watchHistoryRepository, ICacheService cache)
         {
             _filmRepository = filmRepository;
             _watchHistoryRepository = watchHistoryRepository;
+            _cache = cache;
         }
 
-        public async Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25)
+        public async Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25, Guid? userId = null, bool hideWatched = false)
         {
-            var films = await _filmRepository.GetAllAsync(
-                // filters compose with AND logic; each is skipped when its argument is null
-                predicate: f =>
-                    (!categoryId.HasValue || f.FilmCategories.Any(fc => fc.CategoryId == categoryId.Value)) &&
-                    (!countryId.HasValue || f.CountryId == countryId.Value) &&
-                    (!minRating.HasValue || (f.ImdbRating ?? 0) >= minRating.Value),
-                include: q => q
-                    .Include(f => f.Country)
-                    .Include(f => f.FilmCategories)
-                        .ThenInclude(fc => fc.Category));
+            // "Unwatched only" is a per-user Discover filter — it only kicks in for a signed-in user.
+            var applyWatched = hideWatched && userId.HasValue;
 
-            IEnumerable<Film> sorted = sortBy?.ToLower() switch
+            // An unfiltered listing (only a sort) is what the Home page shelves request, so it gets
+            // the longer 10-min TTL; a filtered Discover browse changes more often, so it gets 5 min.
+            var isShelf = !categoryId.HasValue && !countryId.HasValue && !minRating.HasValue && !applyWatched;
+            var ttl = isShelf ? TimeSpan.FromMinutes(10) : TimeSpan.FromMinutes(5);
+
+            // The watched filter is user-specific, so its cache key must carry the userId (otherwise one
+            // user's "unwatched" list would be served to another). When the filter is off the key is
+            // unchanged, so the default listing stays a single cross-user cache entry.
+            var cacheKey = $"cat={categoryId}|sort={sortBy?.ToLower()}|country={countryId}|min={minRating}|p={page}|s={pageSize}|hw={(applyWatched ? userId : null)}";
+
+            return await _cache.GetOrSetAsync(CacheEntities.Films, cacheKey, ttl, async () =>
             {
-                "imdb" => films.OrderByDescending(f => f.ImdbRating ?? 0),
-                "newest" => films.OrderByDescending(f => f.ReleaseDate),
-                "alphabetical" => films.OrderBy(f => f.Title),
-                "popular" => await OrderByPopularityAsync(films),
-                "trending" => await OrderByTrendingAsync(films),
-                _ => films
-            };
+                // Distinct set of the user's completed film ids (small; ids only, not full history rows).
+                var watchedFilmIds = applyWatched
+                    ? await _watchHistoryRepository
+                        .GetAll(w => w.UserId == userId!.Value && w.IsCompleted && w.FilmId != null)
+                        .Select(w => w.FilmId!.Value)
+                        .Distinct()
+                        .ToListAsync()
+                    : new List<Guid>();
 
-            var allDtos = sorted.Select(MapToDto).ToList();
-            return PaginationHelper.ToPaged(allDtos, page, pageSize);
+                var films = await _filmRepository.GetAllAsync(
+                    // filters compose with AND logic; each is skipped when its argument is null
+                    predicate: f =>
+                        (!categoryId.HasValue || f.FilmCategories.Any(fc => fc.CategoryId == categoryId.Value)) &&
+                        (!countryId.HasValue || f.CountryId == countryId.Value) &&
+                        (!minRating.HasValue || (f.ImdbRating ?? 0) >= minRating.Value) &&
+                        // exclude films the user has already completed (SQL NOT IN); no-op when off
+                        (!applyWatched || !watchedFilmIds.Contains(f.Id)),
+                    include: q => q
+                        .Include(f => f.Country)
+                        .Include(f => f.FilmCategories)
+                            .ThenInclude(fc => fc.Category));
+
+                IEnumerable<Film> sorted = sortBy?.ToLower() switch
+                {
+                    "imdb" => films.OrderByDescending(f => f.ImdbRating ?? 0),
+                    "newest" => films.OrderByDescending(f => f.ReleaseDate),
+                    "alphabetical" => films.OrderBy(f => f.Title),
+                    "popular" => await OrderByPopularityAsync(films),
+                    "trending" => await OrderByTrendingAsync(films),
+                    _ => films
+                };
+
+                var allDtos = sorted.Select(MapToDto).ToList();
+                return PaginationHelper.ToPaged(allDtos, page, pageSize);
+            });
         }
 
         private async Task<IEnumerable<Film>> OrderByPopularityAsync(List<Film> films)
@@ -117,6 +147,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _filmRepository.AddAsync(film);
             await _filmRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Films);
 
             var created = await _filmRepository.GetByIdAsync(
                 film.Id,
@@ -159,6 +190,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _filmRepository.Update(film);
             await _filmRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Films);
         }
 
         public async Task DeleteAsync(Guid id)
@@ -168,6 +200,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _filmRepository.Delete(film);
             await _filmRepository.SaveChangesAsync();
+            await _cache.BumpVersionAsync(CacheEntities.Films);
         }
 
         public async Task<List<SimilarFilmDto>> GetSimilarAsync(Guid filmId)

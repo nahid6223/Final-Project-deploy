@@ -75,7 +75,7 @@ export default function FeaturedGrid({
   );
 }
 
-/** A single card: movie image + red accent dot (top-right) + title (bottom-left). */
+/** A single card: movie image + title (bottom-left). */
 function Card({
   item,
   variant,
@@ -116,9 +116,6 @@ function Card({
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
         />
       )}
-
-      {/* red accent dot — top-right */}
-      <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-reel-red shadow-glow-sm ring-2 ring-black/25" />
 
       {/* legibility scrim + title bottom-left */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
