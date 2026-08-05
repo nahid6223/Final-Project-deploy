@@ -7,6 +7,8 @@ import type {
   CreateWatchHistoryDto,
   SaveProgressDto,
   UnwatchDto,
+  EpisodeWatchStateDto,
+  BulkWatchStateDto,
   Guid,
 } from '@/types/api';
 
@@ -33,4 +35,14 @@ export const watchHistoryService = {
     api.post('/WatchHistories/progress', dto, { silent: true }).then((r) => r.data),
   // Un-mark watched (IsCompleted=false, WatchCount=0; keeps the row + PositionSeconds).
   unwatch: (dto: UnwatchDto) => api.post('/WatchHistories/unwatch', dto).then((r) => r.data),
+
+  // ---- Episode-level tracking (series detail). IDOR-safe: userId from JWT. ----
+  toggleEpisode: (episodeId: Guid) =>
+    api.post<EpisodeWatchStateDto>(`/WatchHistories/episode/${episodeId}/toggle`).then((r) => r.data),
+  setSeasonWatched: (seasonId: Guid, watched: boolean) =>
+    api.post<BulkWatchStateDto>(`/WatchHistories/season/${seasonId}/toggle`, { watched }).then((r) => r.data),
+  setSeriesWatched: (seriesId: Guid, watched: boolean) =>
+    api.post<BulkWatchStateDto>(`/WatchHistories/series/${seriesId}/toggle`, { watched }).then((r) => r.data),
+  seriesWatchState: (seriesId: Guid) =>
+    api.get<BulkWatchStateDto>(`/WatchHistories/me/series/${seriesId}/state`).then((r) => r.data),
 };

@@ -20,6 +20,12 @@ namespace Movie.Domain.Models.Content
         public Gender? Gender { get; set; }
         public bool HasWonOscar { get; set; } = false;
 
+        /// <summary>
+        /// TMDB person id this row was imported from. Nullable (hand-entered rows have none);
+        /// a unique filtered index makes bulk TMDB imports idempotent/duplicate-safe.
+        /// </summary>
+        public int? TmdbId { get; set; }
+
         public ICollection<FilmCast> FilmCasts { get; set; } = new List<FilmCast>();
         public ICollection<SeriesCast> SeriesCasts { get; set; } = new List<SeriesCast>();
     }

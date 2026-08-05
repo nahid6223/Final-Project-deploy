@@ -21,6 +21,11 @@ namespace Movie.Application.Dtos.Film
         string CountryName,
         IEnumerable<string> CategoryNames,
         double ReelRating,
-        int ReelRatingCount
+        int ReelRatingCount,
+        // Ids exposed alongside the display names so admin edit forms can pre-select the
+        // Country/Category dropdowns without fragile name matching; TmdbId for the admin list.
+        Guid CountryId,
+        IEnumerable<Guid> CategoryIds,
+        int? TmdbId
     );
 }

@@ -25,6 +25,8 @@ import ListDetailPage from '@/features/lists/ListDetailPage';
 import PricingPage from '@/features/pricing/PricingPage';
 import SettingsPage from '@/features/settings/SettingsPage';
 import AdminTournamentsPage from '@/features/admin/AdminTournamentsPage';
+import AdminFilmsPage from '@/features/admin/AdminFilmsPage';
+import AdminSeriesPage from '@/features/admin/AdminSeriesPage';
 import AdminUsersPage from '@/features/admin/AdminUsersPage';
 import AdminChannelsPage from '@/features/admin/AdminChannelsPage';
 import ActorDetailPage from '@/features/actor/ActorDetailPage';
@@ -83,8 +85,8 @@ export default function AppRoutes() {
           {/* Everything else — Admin only */}
           <Route element={<RoleRoute role="Admin" />}>
             <Route path={paths.admin} element={<Placeholder title="Dashboard" eyebrow="Admin" />} />
-            <Route path={paths.adminFilms} element={<Placeholder title="Films" eyebrow="Admin" />} />
-            <Route path={paths.adminSeries} element={<Placeholder title="Series" eyebrow="Admin" />} />
+            <Route path={paths.adminFilms} element={<AdminFilmsPage />} />
+            <Route path={paths.adminSeries} element={<AdminSeriesPage />} />
             <Route path={paths.adminActors} element={<Placeholder title="Actors" eyebrow="Admin" />} />
             <Route path={paths.adminCategories} element={<Placeholder title="Categories" eyebrow="Admin" />} />
             <Route path={paths.adminCountries} element={<Placeholder title="Countries" eyebrow="Admin" />} />

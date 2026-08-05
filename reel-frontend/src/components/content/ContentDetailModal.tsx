@@ -24,9 +24,12 @@ import {
   useToggleSeriesWatchlist,
   useMyReview,
   useSaveReview,
+  useSeriesWatchState,
+  useSetSeriesWatched,
 } from './hooks';
 import WatchCountDropdown from './WatchCountDropdown';
 import AddToListButton from './AddToListButton';
+import SeriesEpisodes from './SeriesEpisodes';
 
 export type ContentTarget =
   | { kind: 'film'; film?: GetFilmDto; id?: Guid }
@@ -436,14 +439,37 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
   const toggleWl = useToggleSeriesWatchlist();
   const inWatchlist = !!seriesWl.data?.some((w) => w.seriesId === series.id);
 
-  const toggleWatchlist = () => {
+  // Series-level watched is derived: ON only when every episode across all seasons is completed.
+  const watchState = useSeriesWatchState(series.id);
+  const setSeriesWatched = useSetSeriesWatched();
+  const total = watchState.data?.total ?? 0;
+  const watchedAll = total > 0 && watchState.data?.watched === total;
+
+  const requireAuth = () => {
     if (!userId) {
       toast.info('Sign in to track your watches.');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const toggleWatchlist = () => {
+    if (!requireAuth()) return;
     toggleWl.mutate(
       { seriesId: series.id, inList: inWatchlist },
       { onSuccess: () => toast.success(inWatchlist ? 'Removed from watchlist.' : 'Added to watchlist.') },
+    );
+  };
+
+  // Cascade: marking the series watched marks ALL episodes; un-marking unwatches ALL of them.
+  const toggleSeriesWatched = () => {
+    if (!requireAuth()) return;
+    setSeriesWatched.mutate(
+      { seriesId: series.id, watched: !watchedAll },
+      {
+        onSuccess: () =>
+          toast.success(watchedAll ? `Removed “${series.title}” from watched.` : `Marked all of “${series.title}” as watched.`),
+      },
     );
   };
 
@@ -463,15 +489,30 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
       seasonsLine={seasonsLine}
       actions={
         <div className="flex flex-wrap items-center gap-3 pt-1">
+          {/* Only meaningful once the series actually has episodes. */}
+          {total > 0 && (
+            <ActionButton
+              active={watchedAll}
+              onClick={toggleSeriesWatched}
+              disabled={setSeriesWatched.isPending || watchState.isLoading}
+              icon={<CheckIcon filled={watchedAll} />}
+            >
+              {watchedAll ? 'Watched' : 'Mark watched'}
+            </ActionButton>
+          )}
           <ActionButton active={inWatchlist} onClick={toggleWatchlist} disabled={toggleWl.isPending} icon={<PlusIcon added={inWatchlist} />}>
             {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
           </ActionButton>
           <AddToListButton seriesId={series.id} />
-          <span className="text-xs text-white/40">Per-episode tracking is coming soon.</span>
         </div>
       }
       cast={<CastSection kind="series" id={series.id} />}
-      review={<YourReview target={{ seriesId: series.id }} />}
+      review={
+        <>
+          <SeriesEpisodes seriesId={series.id} />
+          <YourReview target={{ seriesId: series.id }} />
+        </>
+      }
     />
   );
 }

@@ -27,19 +27,23 @@ namespace Movie.Application.Services.Internal.Implementations
             _cache = cache;
         }
 
-        public async Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25, Guid? userId = null, bool hideWatched = false)
+        public async Task<PagedResultDto<GetSeriesDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25, Guid? userId = null, bool hideWatched = false, string? search = null)
         {
             // "Unwatched only" is a per-user Discover filter — it only kicks in for a signed-in user.
             var applyWatched = hideWatched && userId.HasValue;
 
+            // Normalise the admin title search (null/blank = no filter) so it's used consistently
+            // by both the cache key and the query predicate.
+            var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+
             // Unfiltered listing (sort only) = Home page shelf -> 10-min TTL; filtered Discover -> 5-min.
-            var isShelf = !categoryId.HasValue && !countryId.HasValue && !minRating.HasValue && !applyWatched;
+            var isShelf = !categoryId.HasValue && !countryId.HasValue && !minRating.HasValue && !applyWatched && term is null;
             var ttl = isShelf ? TimeSpan.FromMinutes(10) : TimeSpan.FromMinutes(5);
 
             // The watched filter is user-specific, so its cache key must carry the userId (otherwise one
             // user's "unwatched" list would be served to another). When the filter is off the key is
             // unchanged, so the default listing stays a single cross-user cache entry.
-            var cacheKey = $"cat={categoryId}|sort={sortBy?.ToLower()}|country={countryId}|min={minRating}|p={page}|s={pageSize}|hw={(applyWatched ? userId : null)}";
+            var cacheKey = $"cat={categoryId}|sort={sortBy?.ToLower()}|country={countryId}|min={minRating}|p={page}|s={pageSize}|hw={(applyWatched ? userId : null)}|q={term?.ToLower()}";
 
             return await _cache.GetOrSetAsync(CacheEntities.Series, cacheKey, ttl, async () =>
             {
@@ -59,6 +63,8 @@ namespace Movie.Application.Services.Internal.Implementations
                         (!categoryId.HasValue || s.SeriesCategories.Any(sc => sc.CategoryId == categoryId.Value)) &&
                         (!countryId.HasValue || s.CountryId == countryId.Value) &&
                         (!minRating.HasValue || (s.ImdbRating ?? 0) >= minRating.Value) &&
+                        // admin title search (SQL LIKE); no-op when off
+                        (term == null || s.Title.Contains(term)) &&
                         // exclude series with any completed episode (SQL NOT IN); no-op when off
                         (!applyWatched || !watchedSeriesIds.Contains(s.Id)),
                     include: q => q
@@ -218,7 +224,20 @@ namespace Movie.Application.Services.Internal.Implementations
             if (series == null) throw new KeyNotFoundException("Serial tapılmadı");
 
             _seriesRepository.Delete(series);
-            await _seriesRepository.SaveChangesAsync();
+            try
+            {
+                await _seriesRepository.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Still referenced by restricted-FK rows — directly (reviews, watchlist, list items)
+                // or via a watched episode (Episode -> WatchHistory is restrict, so cascading the
+                // series' seasons/episodes is blocked). Surface a clean, actionable 400 instead of a
+                // raw 500 (InvalidOperationException maps to 400 in GlobalExceptionMiddleware).
+                throw new InvalidOperationException(
+                    "This series can't be deleted because other records still reference it " +
+                    "(e.g. reviews, watchlists, or watched episodes). Remove those first, then try again.");
+            }
             await _cache.BumpVersionAsync(CacheEntities.Series);
         }
 
@@ -274,7 +293,9 @@ namespace Movie.Application.Services.Internal.Implementations
                 series.Seasons.Count,
                 series.Seasons.Sum(s => s.Episodes.Count),
                 series.ReelRating,
-                series.ReelRatingCount
+                series.ReelRatingCount,
+                series.CountryId,
+                series.SeriesCategories.Select(sc => sc.CategoryId).ToList()
             );
         }
     }

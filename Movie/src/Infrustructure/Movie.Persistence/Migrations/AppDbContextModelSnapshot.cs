@@ -190,10 +190,17 @@ namespace Movie.Persistence.Migrations
                     b.Property<string>("PhotoUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TmdbId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TmdbId")
+                        .IsUnique()
+                        .HasFilter("[TmdbId] IS NOT NULL");
 
                     b.ToTable("Actors");
                 });
@@ -349,6 +356,9 @@ namespace Movie.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TmdbId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TrailerUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -361,6 +371,10 @@ namespace Movie.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CountryId");
+
+                    b.HasIndex("TmdbId")
+                        .IsUnique()
+                        .HasFilter("[TmdbId] IS NOT NULL");
 
                     b.ToTable("Films");
                 });
@@ -636,6 +650,9 @@ namespace Movie.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TmdbId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TrailerUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -645,6 +662,10 @@ namespace Movie.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CountryId");
+
+                    b.HasIndex("TmdbId")
+                        .IsUnique()
+                        .HasFilter("[TmdbId] IS NOT NULL");
 
                     b.ToTable("Series");
                 });

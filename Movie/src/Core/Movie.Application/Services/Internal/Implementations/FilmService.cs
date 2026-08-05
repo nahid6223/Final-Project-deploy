@@ -28,20 +28,24 @@ namespace Movie.Application.Services.Internal.Implementations
             _cache = cache;
         }
 
-        public async Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25, Guid? userId = null, bool hideWatched = false)
+        public async Task<PagedResultDto<GetFilmDto>> GetAllAsync(Guid? categoryId = null, string? sortBy = null, Guid? countryId = null, double? minRating = null, int page = 1, int pageSize = 25, Guid? userId = null, bool hideWatched = false, string? search = null)
         {
             // "Unwatched only" is a per-user Discover filter — it only kicks in for a signed-in user.
             var applyWatched = hideWatched && userId.HasValue;
 
+            // Normalise the admin title search (null/blank = no filter) so it's used consistently
+            // by both the cache key and the query predicate.
+            var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+
             // An unfiltered listing (only a sort) is what the Home page shelves request, so it gets
             // the longer 10-min TTL; a filtered Discover browse changes more often, so it gets 5 min.
-            var isShelf = !categoryId.HasValue && !countryId.HasValue && !minRating.HasValue && !applyWatched;
+            var isShelf = !categoryId.HasValue && !countryId.HasValue && !minRating.HasValue && !applyWatched && term is null;
             var ttl = isShelf ? TimeSpan.FromMinutes(10) : TimeSpan.FromMinutes(5);
 
             // The watched filter is user-specific, so its cache key must carry the userId (otherwise one
             // user's "unwatched" list would be served to another). When the filter is off the key is
             // unchanged, so the default listing stays a single cross-user cache entry.
-            var cacheKey = $"cat={categoryId}|sort={sortBy?.ToLower()}|country={countryId}|min={minRating}|p={page}|s={pageSize}|hw={(applyWatched ? userId : null)}";
+            var cacheKey = $"cat={categoryId}|sort={sortBy?.ToLower()}|country={countryId}|min={minRating}|p={page}|s={pageSize}|hw={(applyWatched ? userId : null)}|q={term?.ToLower()}";
 
             return await _cache.GetOrSetAsync(CacheEntities.Films, cacheKey, ttl, async () =>
             {
@@ -60,6 +64,8 @@ namespace Movie.Application.Services.Internal.Implementations
                         (!categoryId.HasValue || f.FilmCategories.Any(fc => fc.CategoryId == categoryId.Value)) &&
                         (!countryId.HasValue || f.CountryId == countryId.Value) &&
                         (!minRating.HasValue || (f.ImdbRating ?? 0) >= minRating.Value) &&
+                        // admin title search (SQL LIKE); no-op when off
+                        (term == null || f.Title.Contains(term)) &&
                         // exclude films the user has already completed (SQL NOT IN); no-op when off
                         (!applyWatched || !watchedFilmIds.Contains(f.Id)),
                     include: q => q
@@ -199,7 +205,19 @@ namespace Movie.Application.Services.Internal.Implementations
             if (film == null) throw new KeyNotFoundException("Film tapılmadı");
 
             _filmRepository.Delete(film);
-            await _filmRepository.SaveChangesAsync();
+            try
+            {
+                await _filmRepository.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // The film is still referenced by rows that use a restricted FK (e.g. reviews,
+                // duels, weekly votes/results). Surface a clean, actionable message instead of a
+                // raw 500 — InvalidOperationException maps to 400 in GlobalExceptionMiddleware.
+                throw new InvalidOperationException(
+                    "This film can't be deleted because other records still reference it " +
+                    "(e.g. reviews, duels, or weekly votes). Remove those first, then try again.");
+            }
             await _cache.BumpVersionAsync(CacheEntities.Films);
         }
 
@@ -256,7 +274,10 @@ namespace Movie.Application.Services.Internal.Implementations
                 film.Country?.Name ?? string.Empty,
                 film.FilmCategories.Select(fc => fc.Category.Name),
                 film.ReelRating,
-                film.ReelRatingCount
+                film.ReelRatingCount,
+                film.CountryId,
+                film.FilmCategories.Select(fc => fc.CategoryId).ToList(),
+                film.TmdbId
             );
         }
     }

@@ -67,10 +67,56 @@ export function useUnwatch() {
 /** Everything derived from watch history — refreshed after any watched/unwatched change. */
 function invalidateWatchDerived(qc: ReturnType<typeof useQueryClient>, userId: string | null) {
   qc.invalidateQueries({ queryKey: ['watch-history', userId] });
+  qc.invalidateQueries({ queryKey: ['series-watch-state'] });
   qc.invalidateQueries({ queryKey: ['wrapped-stats'] });
   qc.invalidateQueries({ queryKey: ['continue-watching'] });
   qc.invalidateQueries({ queryKey: ['in-progress-series'] });
   qc.invalidateQueries({ queryKey: ['completed'] });
+}
+
+/* --------------------------- Episode-level tracking --------------------------- */
+
+/** Current aggregate watched state for a series ({ total, watched }). */
+export function useSeriesWatchState(seriesId: Guid | undefined) {
+  const userId = useCurrentUserId();
+  return useQuery({
+    queryKey: ['series-watch-state', userId, seriesId],
+    queryFn: () => watchHistoryService.seriesWatchState(seriesId!),
+    enabled: !!userId && !!seriesId,
+    staleTime: 15_000,
+  });
+}
+
+/** Flip a single episode's watched state. */
+export function useToggleEpisode() {
+  const qc = useQueryClient();
+  const userId = useCurrentUserId();
+  return useMutation({
+    mutationFn: (episodeId: Guid) => watchHistoryService.toggleEpisode(episodeId),
+    onSuccess: () => invalidateWatchDerived(qc, userId),
+  });
+}
+
+/** Bulk mark/unmark every episode in a season. */
+export function useSetSeasonWatched() {
+  const qc = useQueryClient();
+  const userId = useCurrentUserId();
+  return useMutation({
+    mutationFn: ({ seasonId, watched }: { seasonId: Guid; watched: boolean }) =>
+      watchHistoryService.setSeasonWatched(seasonId, watched),
+    onSuccess: () => invalidateWatchDerived(qc, userId),
+  });
+}
+
+/** Bulk mark/unmark every episode across all seasons of a series. */
+export function useSetSeriesWatched() {
+  const qc = useQueryClient();
+  const userId = useCurrentUserId();
+  return useMutation({
+    mutationFn: ({ seriesId, watched }: { seriesId: Guid; watched: boolean }) =>
+      watchHistoryService.setSeriesWatched(seriesId, watched),
+    onSuccess: () => invalidateWatchDerived(qc, userId),
+  });
 }
 
 /* -------------------------------- Watchlist -------------------------------- */

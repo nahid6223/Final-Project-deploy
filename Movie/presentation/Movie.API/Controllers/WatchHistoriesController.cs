@@ -91,6 +91,48 @@ namespace Movie.API.Controllers
             await _watchHistoryService.UnwatchAsync(userId, dto);
             return NoContent();
         }
+
+        // ---- Episode-level watch tracking (series detail UI). All IDOR-safe: userId from JWT. ----
+
+        // Flip a single episode's watched state; returns the new state.
+        [Authorize]
+        [HttpPost("episode/{episodeId}/toggle")]
+        public async Task<IActionResult> ToggleEpisode(Guid episodeId)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var isCompleted = await _watchHistoryService.ToggleEpisodeAsync(userId, episodeId);
+            return Ok(new EpisodeWatchStateDto(isCompleted));
+        }
+
+        // Bulk mark/unmark all episodes in a season (single round-trip, not N calls).
+        [Authorize]
+        [HttpPost("season/{seasonId}/toggle")]
+        public async Task<IActionResult> ToggleSeason(Guid seasonId, [FromBody] SetWatchedDto dto)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var state = await _watchHistoryService.SetSeasonWatchedAsync(userId, seasonId, dto.Watched);
+            return Ok(state);
+        }
+
+        // Bulk mark/unmark all episodes across all seasons of a series (cascade from the series button).
+        [Authorize]
+        [HttpPost("series/{seriesId}/toggle")]
+        public async Task<IActionResult> ToggleSeries(Guid seriesId, [FromBody] SetWatchedDto dto)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var state = await _watchHistoryService.SetSeriesWatchedAsync(userId, seriesId, dto.Watched);
+            return Ok(state);
+        }
+
+        // Current aggregate watched state for a series (episode Total + completed Watched).
+        [Authorize]
+        [HttpGet("me/series/{seriesId}/state")]
+        public async Task<IActionResult> GetSeriesWatchState(Guid seriesId)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var state = await _watchHistoryService.GetSeriesWatchStateAsync(userId, seriesId);
+            return Ok(state);
+        }
     }
 }
     

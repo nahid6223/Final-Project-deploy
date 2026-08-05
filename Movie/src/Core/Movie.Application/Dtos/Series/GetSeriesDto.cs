@@ -20,6 +20,10 @@ namespace Movie.Application.Dtos.Series
         int SeasonsCount,
         int EpisodesCount,
         double ReelRating,
-        int ReelRatingCount
+        int ReelRatingCount,
+        // Ids exposed alongside the display names so admin edit forms can pre-select the
+        // Country/Category dropdowns without fragile name matching.
+        Guid CountryId,
+        IEnumerable<Guid> CategoryIds
     );
 }

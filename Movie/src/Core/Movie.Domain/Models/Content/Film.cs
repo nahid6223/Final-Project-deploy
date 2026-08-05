@@ -25,6 +25,12 @@ namespace Movie.Domain.Models.Content
         public double ReelRating { get; set; } = 0;
         public int ReelRatingCount { get; set; } = 0;
 
+        /// <summary>
+        /// TMDB movie id this row was imported from. Nullable (hand-entered rows have none);
+        /// a unique filtered index makes bulk TMDB imports idempotent/duplicate-safe.
+        /// </summary>
+        public int? TmdbId { get; set; }
+
 
         public ICollection<FilmCategory> FilmCategories { get; set; } = new List<FilmCategory>();
         public ICollection<FilmCast> FilmCasts { get; set; } = new List<FilmCast>();

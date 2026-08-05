@@ -26,9 +26,10 @@ namespace Movie.API.Controllers
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 25,
             [FromQuery] Guid? userId = null,
-            [FromQuery] bool hideWatched = false)
+            [FromQuery] bool hideWatched = false,
+            [FromQuery] string? search = null)
         {
-            var series = await _seriesService.GetAllAsync(categoryId, sortBy, countryId, minRating, page, pageSize, userId, hideWatched);
+            var series = await _seriesService.GetAllAsync(categoryId, sortBy, countryId, minRating, page, pageSize, userId, hideWatched, search);
             return Ok(series);
         }
 

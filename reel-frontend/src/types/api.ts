@@ -221,6 +221,9 @@ export interface GetFilmDto {
   categoryNames: string[];
   reelRating: number;
   reelRatingCount: number;
+  countryId: Guid;
+  categoryIds: Guid[];
+  tmdbId?: number | null;
 }
 export interface SimilarFilmDto {
   id: Guid;
@@ -238,6 +241,7 @@ export interface CreateFilmDto {
   posterUrl?: string | null;
   trailerUrl?: string | null;
   videoUrl?: string | null;
+  logoUrl?: string | null;
   backdropUrl?: string | null;
   countryId: Guid;
   categoryIds?: Guid[] | null;
@@ -254,6 +258,8 @@ export interface FilmQuery {
   /** "Unwatched only" Discover filter — pass with `userId` to exclude the user's watched items. */
   hideWatched?: boolean;
   userId?: Guid;
+  /** Admin title search (case-insensitive LIKE on Title). */
+  search?: string;
 }
 
 /* ----------------------------- Series ----------------------------- */
@@ -272,6 +278,8 @@ export interface GetSeriesDto {
   episodesCount: number;
   reelRating: number;
   reelRatingCount: number;
+  countryId: Guid;
+  categoryIds: Guid[];
 }
 export interface SimilarSeriesDto {
   id: Guid;
@@ -518,6 +526,15 @@ export interface GetWatchHistoryDto {
   progressMinutes: number;
   isCompleted: boolean;
   watchCount: number;
+}
+/** Result of toggling a single episode's watched state. */
+export interface EpisodeWatchStateDto {
+  isCompleted: boolean;
+}
+/** Aggregate watched state for a season/series: episode total + completed count. */
+export interface BulkWatchStateDto {
+  total: number;
+  watched: number;
 }
 export interface WatchSummaryDto {
   totalFilmsWatched: number;

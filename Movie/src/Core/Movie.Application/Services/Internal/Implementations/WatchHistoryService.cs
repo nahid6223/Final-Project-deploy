@@ -14,10 +14,12 @@ namespace Movie.Application.Services.Internal.Implementations
     public class WatchHistoryService : IWatchHistoryService
     {
         private readonly IWatchHistoryRepository _watchHistoryRepository;
+        private readonly IEpisodeRepository _episodeRepository;
 
-        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository)
+        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository)
         {
             _watchHistoryRepository = watchHistoryRepository;
+            _episodeRepository = episodeRepository;
         }
 
         public async Task<List<GetWatchHistoryDto>> GetUserHistoryAsync(Guid userId)
@@ -159,6 +161,104 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _watchHistoryRepository.Update(existing);
             await _watchHistoryRepository.SaveChangesAsync();
+        }
+
+        // ---- Episode-level watch tracking (series detail UI) ------------------------------------
+
+        // Flip a single episode's IsCompleted for the user (upsert). Watched sets WatchCount>=1 and
+        // ProgressMinutes=runtime; unwatch keeps the row (WatchCount=0, PositionSeconds untouched),
+        // matching UnwatchAsync semantics so playback resume still works.
+        public async Task<bool> ToggleEpisodeAsync(Guid userId, Guid episodeId)
+        {
+            var episode = await _episodeRepository.GetByIdAsync(episodeId);
+            if (episode == null) throw new KeyNotFoundException("Epizod tapılmadı.");
+
+            var existing = await _watchHistoryRepository.GetAsync(
+                w => w.UserId == userId && w.EpisodeId == episodeId, enableTracking: true);
+
+            var newState = !(existing?.IsCompleted ?? false);
+            ApplyEpisodeState(existing, userId, episode, newState, out var toAdd);
+            if (toAdd != null) await _watchHistoryRepository.AddAsync(toAdd);
+            await _watchHistoryRepository.SaveChangesAsync();
+            return newState;
+        }
+
+        public Task<BulkWatchStateDto> SetSeasonWatchedAsync(Guid userId, Guid seasonId, bool watched) =>
+            BulkSetWatchedAsync(userId, e => e.SeasonId == seasonId, watched);
+
+        public Task<BulkWatchStateDto> SetSeriesWatchedAsync(Guid userId, Guid seriesId, bool watched) =>
+            BulkSetWatchedAsync(userId, e => e.Season.SeriesId == seriesId, watched);
+
+        public async Task<BulkWatchStateDto> GetSeriesWatchStateAsync(Guid userId, Guid seriesId)
+        {
+            var episodeIds = (await _episodeRepository.GetAllAsync(e => e.Season.SeriesId == seriesId))
+                .Select(e => e.Id).ToList();
+            if (episodeIds.Count == 0) return new BulkWatchStateDto(0, 0);
+
+            var watched = await _watchHistoryRepository.CountAsync(
+                w => w.UserId == userId && w.EpisodeId != null
+                     && episodeIds.Contains(w.EpisodeId.Value) && w.IsCompleted);
+
+            return new BulkWatchStateDto(episodeIds.Count, watched);
+        }
+
+        // Bulk upsert every episode matching `predicate` to the target watched state in ONE round of
+        // writes (two reads: the episodes, then the user's existing rows for those episodes).
+        private async Task<BulkWatchStateDto> BulkSetWatchedAsync(
+            Guid userId, System.Linq.Expressions.Expression<Func<Episode, bool>> predicate, bool watched)
+        {
+            var episodes = await _episodeRepository.GetAllAsync(predicate);
+            if (episodes.Count == 0) return new BulkWatchStateDto(0, 0);
+
+            var epIds = episodes.Select(e => e.Id).ToList();
+            var existing = await _watchHistoryRepository.GetAllAsync(
+                w => w.UserId == userId && w.EpisodeId != null && epIds.Contains(w.EpisodeId.Value),
+                enableTracking: true);
+            var byEpisode = existing.ToDictionary(w => w.EpisodeId!.Value);
+
+            var toAdd = new List<WatchHistory>();
+            foreach (var episode in episodes)
+            {
+                byEpisode.TryGetValue(episode.Id, out var row);
+                ApplyEpisodeState(row, userId, episode, watched, out var add);
+                if (add != null) toAdd.Add(add);
+            }
+
+            if (toAdd.Count > 0) await _watchHistoryRepository.AddRangeAsync(toAdd);
+            await _watchHistoryRepository.SaveChangesAsync();
+
+            return new BulkWatchStateDto(epIds.Count, watched ? epIds.Count : 0);
+        }
+
+        // Apply a target watched state to an episode's history row. When the row doesn't exist yet:
+        // marking watched produces a new row (returned via `toAdd`); unwatching is a no-op.
+        private static void ApplyEpisodeState(
+            WatchHistory? existing, Guid userId, Episode episode, bool watched, out WatchHistory? toAdd)
+        {
+            toAdd = null;
+            if (existing != null)
+            {
+                existing.IsCompleted = watched;
+                existing.WatchCount = watched ? Math.Max(1, existing.WatchCount) : 0;
+                if (watched)
+                {
+                    existing.ProgressMinutes = episode.DurationMinutes;
+                    existing.WatchedAt = DateTime.UtcNow;
+                }
+                // PositionSeconds is left untouched so playback resume survives an unwatch.
+            }
+            else if (watched)
+            {
+                toAdd = new WatchHistory
+                {
+                    UserId = userId,
+                    EpisodeId = episode.Id,
+                    IsCompleted = true,
+                    WatchCount = 1,
+                    ProgressMinutes = episode.DurationMinutes,
+                    WatchedAt = DateTime.UtcNow
+                };
+            }
         }
 
         public async Task<int> GetTotalWatchedMinutesAsync(Guid userId)

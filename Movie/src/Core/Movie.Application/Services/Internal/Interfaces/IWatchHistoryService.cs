@@ -21,5 +21,17 @@ namespace Movie.Application.Services.Internal.Interfaces
 
         /// <summary>Un-mark watched: IsCompleted=false + WatchCount=0, keeping the row and PositionSeconds.</summary>
         Task UnwatchAsync(Guid userId, UnwatchDto dto);
+
+        /// <summary>Flip a single episode's watched state for the user. Returns the new IsCompleted.</summary>
+        Task<bool> ToggleEpisodeAsync(Guid userId, Guid episodeId);
+
+        /// <summary>Bulk mark/unmark every episode in a season for the user. Returns (Total, Watched).</summary>
+        Task<BulkWatchStateDto> SetSeasonWatchedAsync(Guid userId, Guid seasonId, bool watched);
+
+        /// <summary>Bulk mark/unmark every episode across all seasons of a series. Returns (Total, Watched).</summary>
+        Task<BulkWatchStateDto> SetSeriesWatchedAsync(Guid userId, Guid seriesId, bool watched);
+
+        /// <summary>Current aggregate watched state for a series (episode Total + completed Watched).</summary>
+        Task<BulkWatchStateDto> GetSeriesWatchStateAsync(Guid userId, Guid seriesId);
     }
 }
