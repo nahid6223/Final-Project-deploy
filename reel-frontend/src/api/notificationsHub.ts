@@ -2,9 +2,10 @@ import * as signalR from '@microsoft/signalr';
 import { getToken } from './tokenStorage';
 import type { GetNotificationDto } from '@/types/api';
 
-// The hub lives at the API origin (not under /api). Derive it from the axios baseURL.
-const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:7048/api';
-const hubUrl = baseURL.replace(/\/api\/?$/, '') + '/hubs/notifications';
+// Same-origin relative URL: the dev server proxies /hubs → the backend (see vite.config.ts),
+// matching how REST calls go through the /api proxy. Keeps SignalR first-party (no cross-origin
+// CORS, no separate self-signed-cert trust). In prod this resolves against the app's own origin.
+const hubUrl = '/hubs/notifications';
 
 let connection: signalR.HubConnection | null = null;
 

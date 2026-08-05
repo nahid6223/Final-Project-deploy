@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\Users\\user\\Desktop\\Movie\\Movie\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
       "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
@@ -1066,7 +1066,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 6,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -1074,13 +1074,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\appsettings.json",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\appsettings.json",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\appsettings.json",
               "RelativeToolTip": "presentation\\Movie.API\\appsettings.json",
-              "ViewState": "AgIAAAMAAAAAAAAAAAAAAA4AAAAhAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAiAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
               "WhenOpened": "2026-07-09T06:01:05.63Z",
               "EditorCaption": ""
@@ -1135,16 +1135,15 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Program.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Program.cs",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Program.cs",
               "RelativeToolTip": "presentation\\Movie.API\\Program.cs",
-              "ViewState": "AgIAALwAAAAAAAAAAAAgwL4AAAAzAAAAAAAAAA==",
+              "ViewState": "AgIAALcAAAAAAAAAAAAgwMwAAAAMAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-09T06:03:18.706Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-09T06:03:18.706Z"
             },
             {
               "$type": "Document",

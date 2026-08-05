@@ -11,7 +11,9 @@ namespace Movie.Application.Services.Internal.Interfaces
     {
         Task<string> RegisterAsync(RegisterDto dto);
         Task<string> ConfirmEmailAsync(ConfirmEmailDto dto);
-        Task<AuthResponseDto> LoginAsync(LoginDto dto);
+        Task<AuthResultDto> LoginAsync(LoginDto dto, string? ipAddress);
+        Task<AuthResultDto> RefreshAsync(string refreshToken, string? ipAddress);
+        Task LogoutAsync(string? refreshToken);
         Task<string> ChangePasswordAsync(Guid userId, ChangePasswordDto dto);
         Task<string> ForgotPasswordAsync(ForgotPasswordDto dto);
         Task<string> ResetPasswordAsync(ResetPasswordDto dto);

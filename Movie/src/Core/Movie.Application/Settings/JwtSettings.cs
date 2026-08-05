@@ -12,5 +12,6 @@ namespace Movie.Application.Settings
         public string Issuer { get; init; } = string.Empty;
         public string Audience { get; init; } = string.Empty;
         public int AccessTokenExpiresInMinutes { get; init; } = 15;
+        public int RefreshTokenExpiresInDays { get; init; } = 7;
     }
 }

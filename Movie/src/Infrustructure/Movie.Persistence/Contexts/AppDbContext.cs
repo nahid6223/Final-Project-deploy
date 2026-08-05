@@ -68,6 +68,9 @@ namespace Movie.Persistence.Contexts
         public DbSet<StoreItem> StoreItems { get; set; }
         public DbSet<UserInventory> UserInventories { get; set; }
 
+        // Identity / auth
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

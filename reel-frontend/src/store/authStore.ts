@@ -78,6 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
 /** Non-hook access for modules outside React (e.g. the Axios interceptor). */
 export const authActions = {
+  setSession: (auth: AuthResponse) => useAuthStore.getState().setSession(auth),
   logout: () => useAuthStore.getState().logout(),
   getToken: () => useAuthStore.getState().token,
   isAdmin: () => useAuthStore.getState().roles.includes('Admin'),

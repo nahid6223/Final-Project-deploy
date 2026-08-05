@@ -1,8 +1,9 @@
 /**
- * Single source of truth for the JWT (localStorage + in-memory mirror).
+ * Single source of truth for the access token (localStorage + in-memory mirror).
  * Dependency-free so both the Axios layer and the auth store can use it without
- * import cycles. No refresh-token endpoint exists on the backend, so the raw
- * access token is persisted to survive reloads (see architecture notes).
+ * import cycles. The access token is short-lived (15 min); a longer-lived refresh
+ * token lives in an HttpOnly cookie (not readable here) and is exchanged for a new
+ * access token via POST /Auth/refresh (see the axios response interceptor).
  */
 const KEY = 'reel.token';
 

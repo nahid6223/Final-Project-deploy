@@ -11,7 +11,32 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, './src') },
     dedupe: ['three'],
   },
-  server: { port: 5173 },
+  server: {
+    // Plain HTTP dev server. strictPort so it always uses 5173 and fails loudly instead of
+    // silently hopping to 5174/5175 (a moving origin was what broke SignalR CORS before).
+    port: 5173,
+    strictPort: true,
+    // Both REST and SignalR are proxied through the dev server so the browser only ever talks
+    // to its OWN origin (http://localhost:5173) — keeping the refresh cookie first-party (Lax is
+    // enough) and letting SignalR reuse the same origin (no separate self-signed-cert trust for
+    // :7048, no cross-origin CORS). Vite forwards both to the HTTPS backend.
+    // secure:false — the backend uses a self-signed dev cert, so the server-side proxy hop must
+    //   not reject it. ws:true on /hubs so the SignalR WebSocket upgrade is proxied too.
+    // changeOrigin:true — rewrite the Host header to the target for correct TLS/SNI + routing.
+    proxy: {
+      '/api': {
+        target: 'https://localhost:7048',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/hubs': {
+        target: 'https://localhost:7048',
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+    },
+  },
   build: {
     // isolate the heavy 3D globe into its own async chunk
     rollupOptions: {

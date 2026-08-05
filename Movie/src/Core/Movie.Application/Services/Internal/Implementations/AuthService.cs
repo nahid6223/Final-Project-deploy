@@ -1,12 +1,17 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Movie.Application.Common;
 using Movie.Application.Dtos.Auth;
 using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Application.Settings;
+using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Identity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -17,12 +22,24 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly UserManager<AppUser> _userManager;
         private readonly ITokenService _tokenService;
         private readonly IEmailService _emailService;
+        private readonly IRefreshTokenRepository _refreshTokens;
+        private readonly ILogger<AuthService> _logger;
+        private readonly JwtSettings _jwtSettings;
 
-        public AuthService(UserManager<AppUser> userManager, ITokenService tokenService, IEmailService emailService)
+        public AuthService(
+            UserManager<AppUser> userManager,
+            ITokenService tokenService,
+            IEmailService emailService,
+            IRefreshTokenRepository refreshTokens,
+            ILogger<AuthService> logger,
+            IOptions<JwtSettings> jwtSettings)
         {
             _userManager = userManager;
             _tokenService = tokenService;
             _emailService = emailService;
+            _refreshTokens = refreshTokens;
+            _logger = logger;
+            _jwtSettings = jwtSettings.Value;
         }
 
         public async Task<string> RegisterAsync(RegisterDto dto)
@@ -83,7 +100,7 @@ namespace Movie.Application.Services.Internal.Implementations
             return "Email uğurla təsdiqləndi. İndi giriş edə bilərsiniz.";
         }
 
-        public async Task<AuthResponseDto> LoginAsync(LoginDto dto)
+        public async Task<AuthResultDto> LoginAsync(LoginDto dto, string? ipAddress)
         {
             var user = await _userManager.FindByEmailAsync(dto.UsernameOrEmail)
                        ?? await _userManager.FindByNameAsync(dto.UsernameOrEmail);
@@ -101,10 +118,116 @@ namespace Movie.Application.Services.Internal.Implementations
             if (!user.EmailConfirmed)
                 throw new UnauthorizedAccessException("Zəhmət olmasa əvvəlcə email ünvanınızı təsdiqləyin.");
 
-            var roles = await _userManager.GetRolesAsync(user);
-            var token = _tokenService.GenerateAccessToken(user, roles);
+            return await IssueTokensAsync(user, ipAddress);
+        }
 
-            return new AuthResponseDto(user.Id, user.UserName!, user.Email!, token);
+        public async Task<AuthResultDto> RefreshAsync(string refreshToken, string? ipAddress)
+        {
+            if (string.IsNullOrEmpty(refreshToken))
+                throw new UnauthorizedAccessException("Refresh token tapılmadı.");
+
+            var hash = HashToken(refreshToken);
+            var existing = await _refreshTokens.GetAsync(t => t.TokenHash == hash, enableTracking: true);
+
+            if (existing == null)
+                throw new UnauthorizedAccessException("Refresh token etibarsızdır.");
+
+            // Reuse detection: a token that was already rotated/revoked is being presented again.
+            // Treat as a theft signal and revoke every active token this user owns.
+            if (existing.RevokedAt != null)
+            {
+                _logger.LogWarning(
+                    "SECURITY: Refresh token reuse detected for user {UserId} (token {TokenId}). Revoking all active refresh tokens for this user.",
+                    existing.UserId, existing.Id);
+
+                var active = await _refreshTokens.GetAllAsync(
+                    t => t.UserId == existing.UserId && t.RevokedAt == null,
+                    enableTracking: true);
+
+                foreach (var t in active)
+                    t.RevokedAt = DateTime.UtcNow;
+
+                if (active.Count > 0)
+                {
+                    _refreshTokens.UpdateRange(active);
+                    await _refreshTokens.SaveChangesAsync();
+                }
+
+                throw new UnauthorizedAccessException("Refresh token təkrar istifadə aşkarlandı. Bütün sessiyalar ləğv edildi.");
+            }
+
+            if (existing.ExpiresAt <= DateTime.UtcNow)
+                throw new UnauthorizedAccessException("Refresh tokenin vaxtı bitib.");
+
+            var user = await _userManager.FindByIdAsync(existing.UserId.ToString());
+            if (user == null || user.IsDeleted)
+                throw new UnauthorizedAccessException("İstifadəçi tapılmadı.");
+
+            // Rotate: issue a fresh token, then revoke the presented one and link them for the audit trail.
+            var result = await IssueTokensAsync(user, ipAddress);
+            existing.RevokedAt = DateTime.UtcNow;
+            existing.ReplacedByTokenHash = HashToken(result.RefreshToken);
+            _refreshTokens.Update(existing);
+            await _refreshTokens.SaveChangesAsync();
+
+            return result;
+        }
+
+        public async Task LogoutAsync(string? refreshToken)
+        {
+            if (string.IsNullOrEmpty(refreshToken))
+                return;
+
+            var hash = HashToken(refreshToken);
+            var existing = await _refreshTokens.GetAsync(t => t.TokenHash == hash, enableTracking: true);
+
+            if (existing != null && existing.RevokedAt == null)
+            {
+                existing.RevokedAt = DateTime.UtcNow;
+                _refreshTokens.Update(existing);
+                await _refreshTokens.SaveChangesAsync();
+            }
+        }
+
+        /// <summary>Generate an access token + a fresh persisted (hashed) refresh token for the user.</summary>
+        private async Task<AuthResultDto> IssueTokensAsync(AppUser user, string? ipAddress)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            var accessToken = _tokenService.GenerateAccessToken(user, roles);
+
+            var rawRefresh = GenerateRawRefreshToken();
+            var row = new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                TokenHash = HashToken(rawRefresh),
+                ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpiresInDays),
+                CreatedByIp = ipAddress
+                // CreatedAt is stamped by AppDbContext.SaveChangesAsync (BaseEntity).
+            };
+
+            await _refreshTokens.AddAsync(row);
+            await _refreshTokens.SaveChangesAsync();
+
+            var response = new AuthResponseDto(user.Id, user.UserName!, user.Email!, accessToken);
+            return new AuthResultDto(response, rawRefresh, row.ExpiresAt);
+        }
+
+        /// <summary>64 cryptographically-random bytes, base64url-encoded (cookie-safe: no +, /, =).</summary>
+        private static string GenerateRawRefreshToken()
+        {
+            var bytes = RandomNumberGenerator.GetBytes(64);
+            return Convert.ToBase64String(bytes)
+                .Replace('+', '-')
+                .Replace('/', '_')
+                .TrimEnd('=');
+        }
+
+        /// <summary>SHA-256 hash (base64) of the raw token — only the hash is ever persisted.</summary>
+        private static string HashToken(string rawToken)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
+            return Convert.ToBase64String(bytes);
         }
         public async Task<string> ChangePasswordAsync(Guid userId, ChangePasswordDto dto)
         {

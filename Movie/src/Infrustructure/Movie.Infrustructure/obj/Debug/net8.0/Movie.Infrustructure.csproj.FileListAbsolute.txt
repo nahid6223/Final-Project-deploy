@@ -112,3 +112,6 @@ C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c5445e4e-fda
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e0-4a5d-a042-4dc019cb5716\scratchpad\build-out2\Movie.Infrustructure.deps.json
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e0-4a5d-a042-4dc019cb5716\scratchpad\build-out2\Movie.Infrustructure.dll
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e0-4a5d-a042-4dc019cb5716\scratchpad\build-out2\Movie.Infrustructure.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.Infrustructure.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.Infrustructure.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.Infrustructure.pdb

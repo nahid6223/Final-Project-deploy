@@ -69,6 +69,7 @@ namespace Movie.Persistence
             services.AddScoped<ISeriesWatchlistRepository, SeriesWatchlistRepository>();
             services.AddScoped<IUserListRepository, UserListRepository>();
             services.AddScoped<IUserListItemRepository, UserListItemRepository>();
+            services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
             return services;
         }

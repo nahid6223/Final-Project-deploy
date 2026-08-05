@@ -69,7 +69,11 @@ namespace Movie.API
             {
                 options.AddPolicy("AllowAll", policy =>
                 {
-                    policy.SetIsOriginAllowed(_ => true)
+                    // REST calls now reach the API same-origin via the Vite proxy, so they don't
+                    // hit CORS. This policy still matters for the cross-origin SignalR handshake
+                    // (hubs auth by access_token, not the cookie) and any direct browser testing.
+                    // Explicit origins + AllowCredentials (a wildcard origin is rejected with credentials).
+                    policy.WithOrigins("http://localhost:5173")
                           .AllowAnyHeader()
                           .AllowAnyMethod()
                           .AllowCredentials();

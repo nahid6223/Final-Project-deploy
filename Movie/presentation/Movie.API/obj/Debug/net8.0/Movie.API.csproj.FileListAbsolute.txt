@@ -433,4 +433,12 @@ C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e0-4a5d-a042-4dc019cb5716\scratchpad\build-out2\Movie.API.runtimeconfig.json
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e0-4a5d-a042-4dc019cb5716\scratchpad\build-out2\Movie.API.dll
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\3071c5c0-a5e0-4a5d-a042-4dc019cb5716\scratchpad\build-out2\Movie.API.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\appsettings.Development.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\appsettings.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.API.staticwebassets.endpoints.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.API.exe
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.API.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.API.runtimeconfig.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.API.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\c12dc942-48ca-43f1-9501-dee2852515d2\scratchpad\build\Movie.API.pdb
 C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

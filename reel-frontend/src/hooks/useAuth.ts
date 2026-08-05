@@ -46,6 +46,11 @@ export function useAuth() {
   });
 
   const logout = () => {
+    // Revoke the refresh token server-side (best-effort — never block local logout on it),
+    // then tear down local session state.
+    authService.logout().catch(() => {
+      /* already-expired / offline: cookie is cleared by the backend regardless; ignore */
+    });
     storeLogout();
     queryClient.clear();
     // TODO: signalrService.disconnect() once the notifications module lands

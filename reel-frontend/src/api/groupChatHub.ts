@@ -1,8 +1,9 @@
 import * as signalR from '@microsoft/signalr';
 import { getToken } from './tokenStorage';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:7048/api';
-const hubUrl = baseURL.replace(/\/api\/?$/, '') + '/hubs/group-chat';
+// Same-origin relative URL, proxied by the dev server (see vite.config.ts) — consistent with the
+// /api REST proxy. Keeps SignalR first-party; resolves against the app origin in prod.
+const hubUrl = '/hubs/group-chat';
 
 /**
  * Build (not yet started) a group-chat SignalR connection. The chat view owns the
