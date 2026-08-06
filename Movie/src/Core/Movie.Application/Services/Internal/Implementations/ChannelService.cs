@@ -128,13 +128,18 @@ namespace Movie.Application.Services.Internal.Implementations
 
         /* ------------------------------ Browsing ------------------------------- */
 
-        public async Task<List<GetChannelDto>> GetApprovedAsync(Guid? viewerId)
+        public async Task<List<GetChannelDto>> GetApprovedAsync(Guid? viewerId, string? search = null)
         {
             var channels = await _channelRepository.GetAllAsync(
                 predicate: c => c.Status == ChannelStatus.Approved,
                 include: q => q.Include(c => c.CreatedByUser));
 
-            var ordered = channels
+            // Case-insensitive name search — same in-memory filter as GroupService.GetPublicAsync.
+            var filtered = string.IsNullOrWhiteSpace(search)
+                ? channels
+                : channels.Where(c => c.Name != null && c.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+            var ordered = filtered
                 .OrderByDescending(c => c.IsRecommended)
                 .ThenByDescending(c => c.CreatedAt)
                 .ToList();

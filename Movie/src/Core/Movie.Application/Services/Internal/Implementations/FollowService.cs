@@ -17,11 +17,13 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly IUserFollowRepository _followRepository;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IQuestService _questService;
 
-        public FollowService(IUserFollowRepository followRepository, UserManager<AppUser> userManager)
+        public FollowService(IUserFollowRepository followRepository, UserManager<AppUser> userManager, IQuestService questService)
         {
             _followRepository = followRepository;
             _userManager = userManager;
+            _questService = questService;
         }
 
         public async Task FollowAsync(Guid followerId, Guid followingId)
@@ -38,6 +40,9 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _followRepository.AddAsync(new UserFollow { FollowerId = followerId, FollowingId = followingId });
             await _followRepository.SaveChangesAsync();
+
+            // The FOLLOWED user just gained a follower → re-check their Followers-gained tiers.
+            await _questService.EvaluateAsync(followingId, Movie.Domain.Enums.QuestTriggerType.FollowersGained);
         }
 
         public async Task UnfollowAsync(Guid followerId, Guid followingId)

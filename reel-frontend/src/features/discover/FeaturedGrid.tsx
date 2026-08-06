@@ -58,7 +58,7 @@ export default function FeaturedGrid({
   }
 
   return (
-    <div className="grid grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
       {items.map((item, i) => {
         const backdrop = tileType(i) === 'B';
         return (
@@ -134,7 +134,7 @@ function Card({
 /** Loading placeholder: the opening A row plus a B and a C row. */
 function FeaturedSkeleton() {
   return (
-    <div className="grid grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
       {[...ROW_A, ...BC].map((t, i) => (
         <Skeleton
           key={i}

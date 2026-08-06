@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Enums;
 using Movie.Domain.Models.Content;
+using Movie.Domain.Models.Gamification;
 using Movie.Persistence.Contexts;
 
 namespace Movie.API.Seeding
@@ -27,10 +30,94 @@ namespace Movie.API.Seeding
 
             await SeedCountriesAsync(db);
             await SeedCategoriesAsync(db);
+            await SeedQuestsAsync(db);
 
             // One-time, self-guarding data corrections (see method). Kept separate from the
             // recurring top-up seeds above.
             await ApplyOneTimeFixesAsync(db);
+
+            // No-backfill baseline: record already-satisfied quests for existing users as UNCREDITED
+            // so shipping the feature never retroactively pays out. Self-guards to run once.
+            var questService = scope.ServiceProvider.GetRequiredService<IQuestService>();
+            await questService.RunBaselineAsync();
+        }
+
+        /// <summary>Idempotent quest-definition seed (topped up by Title, like Countries/Categories).</summary>
+        private static async Task SeedQuestsAsync(AppDbContext db)
+        {
+            var quests = BuildQuestSeed();
+
+            var existing = new HashSet<string>(
+                await db.Quests.Select(q => q.Title).ToListAsync(),
+                StringComparer.OrdinalIgnoreCase);
+
+            var toAdd = quests.Where(q => !existing.Contains(q.Title)).ToList();
+            if (toAdd.Count == 0) return;
+
+            db.Quests.AddRange(toAdd);
+            await db.SaveChangesAsync();
+        }
+
+        /// <summary>The canonical quest set. Rewards approved with the product owner.</summary>
+        private static List<Quest> BuildQuestSeed()
+        {
+            var list = new List<Quest>();
+
+            // ---- One-time ----
+            Quest One(string title, string desc, QuestTriggerType trigger, int reward, string icon, int sort) => new()
+            {
+                Id = Guid.NewGuid(), Title = title, Description = desc, Type = QuestType.OneTime,
+                TriggerType = trigger, TierThreshold = null, TokenReward = reward, Icon = icon, SortOrder = sort
+            };
+            list.Add(One("Welcome aboard", "Log in for the first time", QuestTriggerType.FirstLogin, 20, "👋", 1));
+            list.Add(One("Picture perfect", "Set both a bio and a profile picture", QuestTriggerType.CompleteProfile, 40, "🪞", 2));
+            list.Add(One("Critic's debut", "Write your first review", QuestTriggerType.FirstReview, 30, "✍️", 3));
+            list.Add(One("Saved for later", "Add your first title to a watchlist", QuestTriggerType.FirstWatchlist, 20, "🔖", 4));
+            list.Add(One("Curator", "Create your first custom list", QuestTriggerType.FirstList, 30, "📃", 5));
+            list.Add(One("Founder", "Create your first group", QuestTriggerType.FirstGroup, 40, "🏠", 6));
+            list.Add(One("Say hello", "Post your first message in a group", QuestTriggerType.FirstComment, 25, "💬", 7));
+
+            // ---- Tiered (one row per tier; SortOrder groups the cards) ----
+            void Tiers(QuestTriggerType trigger, string noun, string icon, int sort, (int threshold, int reward)[] tiers)
+            {
+                foreach (var (threshold, reward) in tiers)
+                    list.Add(new Quest
+                    {
+                        Id = Guid.NewGuid(),
+                        Title = $"{noun} ×{threshold}",
+                        Description = $"Reach {threshold}",
+                        Type = QuestType.Tiered,
+                        TriggerType = trigger,
+                        TierThreshold = threshold,
+                        TokenReward = reward,
+                        Icon = icon,
+                        SortOrder = sort
+                    });
+            }
+            Tiers(QuestTriggerType.CountriesUnlocked, "Countries unlocked", "🌍", 10,
+                new[] { (1, 30), (5, 60), (10, 100), (15, 150), (25, 220), (35, 300) });
+            Tiers(QuestTriggerType.FollowersGained, "Followers", "👥", 20,
+                new[] { (1, 30), (10, 80), (50, 200) });
+            Tiers(QuestTriggerType.FilmsWatched, "Films watched", "🎬", 30,
+                new[] { (10, 40), (50, 120), (100, 250) });
+            Tiers(QuestTriggerType.SeriesCompleted, "Series completed", "📺", 40,
+                new[] { (1, 30), (5, 90), (10, 200) });
+
+            // ---- Repeatable ----
+            list.Add(new Quest
+            {
+                Id = Guid.NewGuid(),
+                Title = "Weekly Winner",
+                Description = "Watch this week's Weekly Vote winner",
+                Type = QuestType.Repeatable,
+                TriggerType = QuestTriggerType.WeeklyWinnerWatch,
+                TierThreshold = null,
+                TokenReward = 25,
+                Icon = "🏆",
+                SortOrder = 1
+            });
+
+            return list;
         }
 
         private static async Task SeedCountriesAsync(AppDbContext db)

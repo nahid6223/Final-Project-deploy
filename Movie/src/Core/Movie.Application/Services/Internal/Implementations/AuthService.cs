@@ -25,6 +25,7 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IRefreshTokenRepository _refreshTokens;
         private readonly ILogger<AuthService> _logger;
         private readonly JwtSettings _jwtSettings;
+        private readonly IQuestService _questService;
 
         public AuthService(
             UserManager<AppUser> userManager,
@@ -32,7 +33,8 @@ namespace Movie.Application.Services.Internal.Implementations
             IEmailService emailService,
             IRefreshTokenRepository refreshTokens,
             ILogger<AuthService> logger,
-            IOptions<JwtSettings> jwtSettings)
+            IOptions<JwtSettings> jwtSettings,
+            IQuestService questService)
         {
             _userManager = userManager;
             _tokenService = tokenService;
@@ -40,6 +42,7 @@ namespace Movie.Application.Services.Internal.Implementations
             _refreshTokens = refreshTokens;
             _logger = logger;
             _jwtSettings = jwtSettings.Value;
+            _questService = questService;
         }
 
         public async Task<string> RegisterAsync(RegisterDto dto)
@@ -117,6 +120,9 @@ namespace Movie.Application.Services.Internal.Implementations
 
             if (!user.EmailConfirmed)
                 throw new UnauthorizedAccessException("Zəhmət olmasa əvvəlcə email ünvanınızı təsdiqləyin.");
+
+            // First-login one-time quest (credited once; existing users are baselined uncredited at ship).
+            await _questService.EvaluateAsync(user.Id, Movie.Domain.Enums.QuestTriggerType.FirstLogin);
 
             return await IssueTokensAsync(user, ipAddress);
         }

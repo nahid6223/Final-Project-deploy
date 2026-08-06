@@ -24,13 +24,15 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IGroupMemberService _groupMemberService;
         private readonly IGroupBanRepository _banRepository;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IQuestService _questService;
 
-        public GroupService(IGroupRepository groupRepository, IGroupMemberService groupMemberService, IGroupBanRepository banRepository, UserManager<AppUser> userManager)
+        public GroupService(IGroupRepository groupRepository, IGroupMemberService groupMemberService, IGroupBanRepository banRepository, UserManager<AppUser> userManager, IQuestService questService)
         {
             _groupRepository = groupRepository;
             _groupMemberService = groupMemberService;
             _banRepository = banRepository;
             _userManager = userManager;
+            _questService = questService;
         }
 
         private static string NewInviteCode() => Guid.NewGuid().ToString("N");
@@ -108,6 +110,8 @@ namespace Movie.Application.Services.Internal.Implementations
             await _groupRepository.SaveChangesAsync();
 
             await _groupMemberService.AddOwnerAsync(group.Id, ownerId);
+
+            await _questService.EvaluateAsync(ownerId, QuestTriggerType.FirstGroup);
 
             return await GetByIdAsync(group.Id, ownerId);
         }

@@ -10,7 +10,8 @@ import type {
 import type { ReactionType } from '@/types/enums';
 
 export const channelsService = {
-  list: () => api.get<GetChannelDto[]>('/Channels').then((r) => r.data),
+  list: (search?: string) =>
+    api.get<GetChannelDto[]>('/Channels', { params: search ? { search } : undefined }).then((r) => r.data),
   get: (id: Guid) => api.get<GetChannelDto>(`/Channels/${id}`).then((r) => r.data),
   pending: () => api.get<GetChannelDto[]>('/Channels/pending').then((r) => r.data),
   propose: (dto: CreateChannelDto) => api.post<GetChannelDto>('/Channels', dto).then((r) => r.data),

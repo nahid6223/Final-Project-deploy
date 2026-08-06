@@ -22,3 +22,5 @@ export { notificationsService } from './notifications';
 export { searchService } from './search';
 export { adminUsersService } from './adminUsers';
 export { channelsService } from './channels';
+export { questsService } from './quests';
+export { chatService, type ChatMessage } from './chat';

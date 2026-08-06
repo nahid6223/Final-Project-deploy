@@ -991,6 +991,15 @@
         "tags": [
           "Channels"
         ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -1245,6 +1254,37 @@
             "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateChannelPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Chat/message": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
               }
             }
           }
@@ -2686,6 +2726,18 @@
       "put": {
         "tags": [
           "Notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Quests/me": {
+      "get": {
+        "tags": [
+          "Quests"
         ],
         "responses": {
           "200": {
@@ -5117,6 +5169,33 @@
         },
         "additionalProperties": false
       },
+      "ChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChatRequestDto": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ConfirmEmailDto": {
         "type": "object",
         "properties": {
@@ -6160,6 +6239,19 @@
           },
           "isPrivate": {
             "type": "boolean",
+            "nullable": true
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "updateFrame": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "equippedFrameInventoryId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true
           }
         },

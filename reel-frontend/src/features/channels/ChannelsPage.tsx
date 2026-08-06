@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import EmptyState from '@/components/common/EmptyState';
+import { TextField } from '@/components/ui';
 import { channelsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { toast } from '@/store/uiStore';
@@ -67,8 +69,14 @@ function ChannelCard({
 export default function ChannelsPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [term, setTerm] = useState('');
+  const [search, setSearch] = useState('');
 
-  const channels = useQuery({ queryKey: ['channels'], queryFn: () => channelsService.list() });
+  const channels = useQuery({
+    queryKey: ['channels', search],
+    queryFn: () => channelsService.list(search || undefined),
+    placeholderData: (prev) => prev,
+  });
 
   const subMut = useMutation({
     mutationFn: (c: GetChannelDto) => (c.isSubscribedByMe ? channelsService.unsubscribe(c.id) : channelsService.subscribe(c.id)),
@@ -94,6 +102,13 @@ export default function ChannelsPage() {
         <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">Channels</h1>
         <p className="mt-3 max-w-md text-white/50">Subscribe to announcement channels to get their posts in your notifications.</p>
       </motion.div>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); setSearch(term.trim()); }}
+        className="mt-8 max-w-sm"
+      >
+        <TextField placeholder="Search channels…" value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search channels" />
+      </form>
 
       {channels.isLoading ? (
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">

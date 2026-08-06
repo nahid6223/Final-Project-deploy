@@ -113,6 +113,49 @@ namespace Movie.Application.Services.Internal.Implementations
             await _userInventoryRepository.SaveChangesAsync();
         }
 
+        public async Task SetEquippedFrameAsync(Guid userId, Guid? inventoryId)
+        {
+            // Current frames the user has equipped (unequip these first).
+            var equippedFrames = await _userInventoryRepository.GetAllAsync(
+                predicate: i => i.UserId == userId && i.IsEquipped,
+                include: q => q.Include(i => i.StoreItem),
+                enableTracking: true);
+
+            foreach (var f in equippedFrames.Where(i => i.StoreItem.Type == StoreItemType.ProfileFrame))
+            {
+                f.IsEquipped = false;
+                _userInventoryRepository.Update(f);
+            }
+
+            if (inventoryId.HasValue)
+            {
+                var target = await _userInventoryRepository.GetByIdAsync(
+                    inventoryId.Value, include: q => q.Include(i => i.StoreItem), enableTracking: true);
+
+                if (target == null || target.UserId != userId)
+                    throw new KeyNotFoundException("Əşya tapılmadı");
+                if (target.StoreItem.Type != StoreItemType.ProfileFrame)
+                    throw new InvalidOperationException("Bu əşya profil çərçivəsi deyil.");
+
+                target.IsEquipped = true;
+                _userInventoryRepository.Update(target);
+            }
+
+            await _userInventoryRepository.SaveChangesAsync();
+        }
+
+        public async Task<string?> GetEquippedFrameNameAsync(Guid userId)
+        {
+            var equipped = await _userInventoryRepository.GetAllAsync(
+                predicate: i => i.UserId == userId && i.IsEquipped,
+                include: q => q.Include(i => i.StoreItem));
+
+            return equipped
+                .Where(i => i.StoreItem.Type == StoreItemType.ProfileFrame)
+                .Select(i => i.StoreItem.Name)
+                .FirstOrDefault();
+        }
+
         private static GetUserInventoryDto MapToDto(UserInventory inventory)
         {
             return new GetUserInventoryDto(

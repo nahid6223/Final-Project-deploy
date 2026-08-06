@@ -1,6 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Movie.Application.Common;
 using Movie.Application.Dtos.WatchHistory;
+using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Content;
 using System;
@@ -15,11 +18,36 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly IWatchHistoryRepository _watchHistoryRepository;
         private readonly IEpisodeRepository _episodeRepository;
+        private readonly ICacheService _cache;
+        private readonly IQuestService _questService;
 
-        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository)
+        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository, ICacheService cache, IQuestService questService)
         {
             _watchHistoryRepository = watchHistoryRepository;
             _episodeRepository = episodeRepository;
+            _cache = cache;
+            _questService = questService;
+        }
+
+        // A completion may satisfy watch-derived quests (films watched, series completed, countries
+        // unlocked, this week's Weekly Vote winner). Each Evaluate call is a no-op when nothing new is
+        // satisfied and never throws, so it's safe to fire all four on any "mark watched" path.
+        private async Task EvaluateWatchQuestsAsync(Guid userId)
+        {
+            await _questService.EvaluateAsync(userId, QuestTriggerType.FilmsWatched);
+            await _questService.EvaluateAsync(userId, QuestTriggerType.SeriesCompleted);
+            await _questService.EvaluateAsync(userId, QuestTriggerType.CountriesUnlocked);
+            await _questService.EvaluateAsync(userId, QuestTriggerType.WeeklyWinnerWatch);
+        }
+
+        // A film/series is marked (un)watched → the per-user "Unwatched only" Discover listings for
+        // both Films and Series are now stale. The version counter is global per entity, so this one
+        // call invalidates every cached listing at once (acceptable churn at current scale). Keep this
+        // in sync with the write paths in FilmService/SeriesService that also bump these versions.
+        private async Task InvalidateWatchedListingsAsync()
+        {
+            await _cache.BumpVersionAsync(CacheEntities.Films);
+            await _cache.BumpVersionAsync(CacheEntities.Series);
         }
 
         public async Task<List<GetWatchHistoryDto>> GetUserHistoryAsync(Guid userId)
@@ -88,6 +116,12 @@ namespace Movie.Application.Services.Internal.Implementations
 
                 watchHistoryId = watchHistory.Id;
             }
+
+            // Completed-set dəyişdi → "Unwatched only" Discover listelərini etibarsız et.
+            await InvalidateWatchedListingsAsync();
+
+            if (dto.IsCompleted)
+                await EvaluateWatchQuestsAsync(userId);
 
             // Film/Episode ilə birlikdə yenidən yükləyirik ki, MapToDto düzgün Title göstərsin
             var result = await _watchHistoryRepository.GetByIdAsync(
@@ -161,6 +195,9 @@ namespace Movie.Application.Services.Internal.Implementations
 
             _watchHistoryRepository.Update(existing);
             await _watchHistoryRepository.SaveChangesAsync();
+
+            // Completed-set dəyişdi → "Unwatched only" Discover listelərini etibarsız et.
+            await InvalidateWatchedListingsAsync();
         }
 
         // ---- Episode-level watch tracking (series detail UI) ------------------------------------
@@ -180,6 +217,12 @@ namespace Movie.Application.Services.Internal.Implementations
             ApplyEpisodeState(existing, userId, episode, newState, out var toAdd);
             if (toAdd != null) await _watchHistoryRepository.AddAsync(toAdd);
             await _watchHistoryRepository.SaveChangesAsync();
+
+            // Completed-set dəyişdi → "Unwatched only" Discover listelərini etibarsız et.
+            await InvalidateWatchedListingsAsync();
+
+            if (newState)
+                await EvaluateWatchQuestsAsync(userId);
             return newState;
         }
 
@@ -226,6 +269,12 @@ namespace Movie.Application.Services.Internal.Implementations
 
             if (toAdd.Count > 0) await _watchHistoryRepository.AddRangeAsync(toAdd);
             await _watchHistoryRepository.SaveChangesAsync();
+
+            // Completed-set dəyişdi → "Unwatched only" Discover listelərini etibarsız et.
+            await InvalidateWatchedListingsAsync();
+
+            if (watched)
+                await EvaluateWatchQuestsAsync(userId);
 
             return new BulkWatchStateDto(epIds.Count, watched ? epIds.Count : 0);
         }

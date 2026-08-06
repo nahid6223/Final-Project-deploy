@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import Skeleton from '@/components/ui/Skeleton';
 import FilterPill from '@/components/ui/FilterPill';
+import TokenIcon from '@/components/ui/TokenIcon';
 import EmptyState from '@/components/common/EmptyState';
 import { storeService, inventoryService, usersService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
@@ -37,16 +38,6 @@ const TYPE_ACCENT: Record<StoreItemType, string> = {
   [StoreItemType.Accessory]: 'from-cyan-400/25 to-cyan-400/5 text-cyan-300',
   [StoreItemType.StreakFreeze]: 'from-sky-400/25 to-sky-400/5 text-sky-300',
 };
-
-function TokenIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <circle cx="12" cy="12" r="9" className="fill-current opacity-20" />
-      <circle cx="12" cy="12" r="9" className="fill-none stroke-current" strokeWidth="1.5" />
-      <path d="M12 7v10M9.5 9.2c0-1.2 1-1.9 2.5-1.9s2.5.8 2.5 1.9c0 2.6-5 1.6-5 4.4 0 1.2 1 2 2.5 2s2.5-.8 2.5-2" className="fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /** Emoji icons are stored inline in IconUrl; real images start with http. */
 function isImageUrl(icon?: string | null): boolean {
@@ -244,31 +235,18 @@ export default function StorePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-16">
-      {/* Header + token balance */}
+      {/* Header — token balance now lives sitewide in the navbar (see TokenBadge). */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="flex flex-col gap-5 pt-8 sm:flex-row sm:items-end sm:justify-between"
+        className="pt-8"
       >
-        <div>
-          <p className="eyebrow mb-3">Spend your tokens</p>
-          <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">Store</h1>
-          <p className="mt-3 max-w-md text-white/50">
-            Frames, colors, emojis and accessories to make your profile yours.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-3 self-start rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-400/15 to-amber-400/[0.03] px-5 py-3 shadow-glow-sm sm:self-auto">
-          <TokenIcon className="h-8 w-8 text-amber-300" />
-          <div className="leading-tight">
-            <div className="text-xs uppercase tracking-wide text-amber-200/70">Your balance</div>
-            <div className="font-display text-2xl font-extrabold text-white">
-              {meQuery.isLoading ? '—' : tokens.toLocaleString()}
-              <span className="ml-1 text-sm font-semibold text-white/50">tokens</span>
-            </div>
-          </div>
-        </div>
+        <p className="eyebrow mb-3">Spend your tokens</p>
+        <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">Store</h1>
+        <p className="mt-3 max-w-md text-white/50">
+          Frames, colors, emojis and accessories to make your profile yours.
+        </p>
       </motion.div>
 
       {/* Body */}

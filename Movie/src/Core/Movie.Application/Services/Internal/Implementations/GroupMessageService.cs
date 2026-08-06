@@ -21,6 +21,7 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IGroupMemberService _groupMemberService;
         private readonly IGroupModerationService _moderationService;
         private readonly INotificationService _notificationService;
+        private readonly IQuestService _questService;
 
         // How many characters of the quoted message to denormalize into the reply preview.
         private const int ReplyExcerptLength = 120;
@@ -33,12 +34,14 @@ namespace Movie.Application.Services.Internal.Implementations
             IGroupMessageRepository messageRepository,
             IGroupMemberService groupMemberService,
             IGroupModerationService moderationService,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IQuestService questService)
         {
             _messageRepository = messageRepository;
             _groupMemberService = groupMemberService;
             _moderationService = moderationService;
             _notificationService = notificationService;
+            _questService = questService;
         }
 
         public async Task<GetGroupMessageDto> SendAsync(Guid groupId, Guid senderId, SendGroupMessageDto dto)
@@ -92,6 +95,9 @@ namespace Movie.Application.Services.Internal.Implementations
 
             // Fire @mention notifications through the existing notification path.
             await NotifyMentionsAsync(groupId, senderId, created!, content);
+
+            // "Write first comment" one-time quest (first group message).
+            await _questService.EvaluateAsync(senderId, QuestTriggerType.FirstComment);
 
             return MapToDto(created!);
         }

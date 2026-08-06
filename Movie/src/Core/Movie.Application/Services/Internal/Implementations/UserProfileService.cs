@@ -15,12 +15,16 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly UserManager<AppUser> _userManager;
         private readonly IStatisticsService _statisticsService;
         private readonly IFollowService _followService;
+        private readonly IQuestService _questService;
+        private readonly IUserInventoryService _inventoryService;
 
-        public UserProfileService(UserManager<AppUser> userManager, IStatisticsService statisticsService, IFollowService followService)
+        public UserProfileService(UserManager<AppUser> userManager, IStatisticsService statisticsService, IFollowService followService, IQuestService questService, IUserInventoryService inventoryService)
         {
             _userManager = userManager;
             _statisticsService = statisticsService;
             _followService = followService;
+            _questService = questService;
+            _inventoryService = inventoryService;
         }
 
         public async Task<GetProfileDto> GetProfileAsync(Guid userId)
@@ -28,7 +32,8 @@ namespace Movie.Application.Services.Internal.Implementations
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
 
-            return MapToDto(user);
+            var frameName = await _inventoryService.GetEquippedFrameNameAsync(userId);
+            return MapToDto(user, frameName);
         }
 
         public async Task<PublicProfileDto?> GetPublicProfileAsync(Guid userId, Guid? viewerId = null)
@@ -44,6 +49,7 @@ namespace Movie.Application.Services.Internal.Implementations
             var followingCount = await _followService.GetFollowingCountAsync(userId);
             var isFollowedByMe = viewerId != null && viewerId.Value != userId
                 && await _followService.IsFollowingAsync(viewerId.Value, userId);
+            var frameName = await _inventoryService.GetEquippedFrameNameAsync(userId);
 
             return new PublicProfileDto(
                 user.Id,
@@ -58,7 +64,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 followersCount,
                 followingCount,
                 isFollowedByMe,
-                user.SubscriptionTier
+                user.SubscriptionTier,
+                frameName
             );
         }
 
@@ -89,6 +96,32 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.Bio != null) user.Bio = dto.Bio;
             if (dto.IsPrivate != null) user.IsPrivate = dto.IsPrivate.Value;
 
+            // Username change (no rename existed before). Case-insensitive uniqueness via the normalized
+            // lookup, excluding the user themselves; keep NormalizedUserName in sync for login + the unique index.
+            if (dto.Username != null)
+            {
+                var newName = dto.Username.Trim();
+                if (string.IsNullOrEmpty(newName))
+                    throw new InvalidOperationException("Username cannot be empty.");
+
+                if (!string.Equals(newName, user.UserName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Format: ASCII letters + digits only, and at least one letter (never digits-only).
+                    // Checked before the uniqueness lookup so a clear format error wins.
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(newName, "^[a-zA-Z0-9]+$"))
+                        throw new InvalidOperationException("Username can only contain letters and digits — no spaces or special characters.");
+                    if (!newName.Any(char.IsAsciiLetter))
+                        throw new InvalidOperationException("Username must contain at least one letter.");
+
+                    var clash = await _userManager.FindByNameAsync(newName);
+                    if (clash != null && clash.Id != userId)
+                        throw new InvalidOperationException("That username is already taken.");
+
+                    user.UserName = newName;
+                    user.NormalizedUserName = _userManager.NormalizeName(newName);
+                }
+            }
+
             user.UpdatedAt = DateTime.UtcNow;
 
             var result = await _userManager.UpdateAsync(user);
@@ -97,6 +130,13 @@ namespace Movie.Application.Services.Internal.Implementations
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
                 throw new InvalidOperationException(errors);
             }
+
+            // Frame equip is gated by UpdateFrame so we can distinguish "unequip" (null) from "no change".
+            if (dto.UpdateFrame == true)
+                await _inventoryService.SetEquippedFrameAsync(userId, dto.EquippedFrameInventoryId);
+
+            // "Complete profile" one-time quest — satisfied once bio AND avatar are both set.
+            await _questService.EvaluateAsync(userId, Movie.Domain.Enums.QuestTriggerType.CompleteProfile);
         }
 
 
@@ -139,7 +179,7 @@ namespace Movie.Application.Services.Internal.Implementations
             }
         }
 
-        private static GetProfileDto MapToDto(AppUser user)
+        private static GetProfileDto MapToDto(AppUser user, string? equippedFrameName)
         {
             return new GetProfileDto(
                 user.Id,
@@ -151,7 +191,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.Tokens,
                 user.CurrentStreak,
                 user.LongestStreak,
-                user.IsPrivate
+                user.IsPrivate,
+                equippedFrameName
             );
         }
     }

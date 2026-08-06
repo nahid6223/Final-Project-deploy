@@ -21,10 +21,10 @@ namespace Movie.API.Controllers
         private Guid? GetOptionalUserId() =>
             Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : (Guid?)null;
 
-        // Public — approved channels (recommended first).
+        // Public — approved channels (recommended first). Optional case-insensitive name search.
         [HttpGet]
-        public async Task<IActionResult> GetApproved()
-            => Ok(await _channelService.GetApprovedAsync(GetOptionalUserId()));
+        public async Task<IActionResult> GetApproved([FromQuery] string? search = null)
+            => Ok(await _channelService.GetApprovedAsync(GetOptionalUserId(), search));
 
         // Admin — pending proposals awaiting review.
         [Authorize(Roles = "Admin")]

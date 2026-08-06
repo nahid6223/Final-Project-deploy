@@ -21,11 +21,13 @@ import GenreBreakdownCard from '@/features/statistics/GenreBreakdownCard';
 import HighlightsGrid from '@/features/statistics/HighlightsGrid';
 import CompletedGridSection from '@/features/statistics/CompletedGridSection';
 import FollowListModal from './FollowListModal';
+import EditProfileModal from './EditProfileModal';
+import { frameRingClass } from './frameStyles';
 
-function ProfileAvatar({ name, src }: { name: string; src?: string | null }) {
+function ProfileAvatar({ name, src, frameName }: { name: string; src?: string | null; frameName?: string | null }) {
   const url = posterUrl(src);
   return (
-    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-red-sheen ring-1 ring-white/10 sm:h-28 sm:w-28">
+    <div className={cn('relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-red-sheen sm:h-28 sm:w-28', frameRingClass(frameName))}>
       <div className="absolute inset-0 flex items-center justify-center font-display text-4xl font-extrabold text-white/90">
         {(name.trim().charAt(0) || '?').toUpperCase()}
       </div>
@@ -61,6 +63,7 @@ export default function ProfilePage() {
   const qc = useQueryClient();
 
   const [followModal, setFollowModal] = useState<'followers' | 'following' | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['profile', userId],
@@ -153,7 +156,7 @@ export default function ProfilePage() {
             canFollow={!isOwn && !!currentUserId}
             reviewsCount={reviewsCount}
             followPending={followMutation.isPending}
-            onEdit={() => navigate(paths.settings)}
+            onEdit={() => setEditing(true)}
             onToggleFollow={() => followMutation.mutate(data.isFollowedByMe)}
             onReviewsClick={goToReviews}
             onFollowersClick={() => setFollowModal('followers')}
@@ -164,6 +167,8 @@ export default function ProfilePage() {
           {userId && followModal && (
             <FollowListModal open mode={followModal} userId={userId} onClose={() => setFollowModal(null)} />
           )}
+
+          {isOwn && <EditProfileModal open={editing} onClose={() => setEditing(false)} profile={data} />}
         </>
       )}
     </div>
@@ -174,8 +179,8 @@ export default function ProfilePage() {
 function CountStat({ value, label, onClick }: { value: number; label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="group inline-flex items-baseline gap-1.5 transition-colors">
-      <span className="font-display text-lg font-bold text-white">{value}</span>
-      <span className="text-xs uppercase tracking-wide text-white/45 transition-colors group-hover:text-white/70">{label}</span>
+      <span className="font-display text-xl font-bold text-white">{value}</span>
+      <span className="text-sm uppercase tracking-wide text-white/45 transition-colors group-hover:text-white/70">{label}</span>
     </button>
   );
 }
@@ -206,15 +211,17 @@ function Header({
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pt-6">
       <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
-        <ProfileAvatar name={profile.username} src={profile.profilePictureUrl} />
+        <ProfileAvatar name={profile.username} src={profile.profilePictureUrl} frameName={profile.equippedFrameName} />
         <div className="min-w-0 flex-1">
-          {/* Username with the Instagram-style counts inline to its right */}
-          <div className="flex flex-col items-center gap-x-8 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {/* Username left, with the Instagram-style counts centered in the space that remains
+              between it and the Edit/Follow button (stats grow to fill + center their content on
+              desktop). On mobile everything stacks and stays centered. */}
+          <div className="flex flex-col items-center gap-y-2 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
               <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">{profile.username}</h1>
               <TierBadge tier={profile.subscriptionTier} />
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex items-center justify-center gap-8 sm:flex-1">
               <CountStat value={reviewsCount} label="Reviews" onClick={onReviewsClick} />
               <CountStat value={profile.followersCount} label="Followers" onClick={onFollowersClick} />
               <CountStat value={profile.followingCount} label="Following" onClick={onFollowingClick} />

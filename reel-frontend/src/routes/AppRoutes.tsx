@@ -21,6 +21,7 @@ import ProfilePage from '@/features/profile/ProfilePage';
 import ReviewsPage from '@/features/profile/ReviewsPage';
 import WatchlistPage from '@/features/watchlist/WatchlistPage';
 import StorePage from '@/features/store/StorePage';
+import TasksPage from '@/features/tasks/TasksPage';
 import ListDetailPage from '@/features/lists/ListDetailPage';
 import PricingPage from '@/features/pricing/PricingPage';
 import SettingsPage from '@/features/settings/SettingsPage';
@@ -68,6 +69,7 @@ export default function AppRoutes() {
           <Route path={paths.group()} element={<GroupDetailPage />} />
           <Route path={paths.streak} element={<Placeholder title="Streak" />} />
           <Route path={paths.store} element={<StorePage />} />
+          <Route path={paths.tasks} element={<TasksPage />} />
           <Route path={paths.profile} element={<ProfilePage />} />
           <Route path={paths.reviews} element={<ReviewsPage />} />
           <Route path={paths.watchlist} element={<WatchlistPage />} />
@@ -88,8 +90,6 @@ export default function AppRoutes() {
             <Route path={paths.adminFilms} element={<AdminFilmsPage />} />
             <Route path={paths.adminSeries} element={<AdminSeriesPage />} />
             <Route path={paths.adminActors} element={<Placeholder title="Actors" eyebrow="Admin" />} />
-            <Route path={paths.adminCategories} element={<Placeholder title="Categories" eyebrow="Admin" />} />
-            <Route path={paths.adminCountries} element={<Placeholder title="Countries" eyebrow="Admin" />} />
             <Route path={paths.adminStore} element={<Placeholder title="Store Items" eyebrow="Admin" />} />
             <Route path={paths.adminTournaments} element={<AdminTournamentsPage />} />
           </Route>

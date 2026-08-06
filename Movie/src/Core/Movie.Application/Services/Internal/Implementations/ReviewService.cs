@@ -18,15 +18,18 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IReviewRepository _reviewRepository;
         private readonly IFilmRepository _filmRepository;
         private readonly ISeriesRepository _seriesRepository;
+        private readonly IQuestService _questService;
 
         public ReviewService(
             IReviewRepository reviewRepository,
             IFilmRepository filmRepository,
-            ISeriesRepository seriesRepository)
+            ISeriesRepository seriesRepository,
+            IQuestService questService)
         {
             _reviewRepository = reviewRepository;
             _filmRepository = filmRepository;
             _seriesRepository = seriesRepository;
+            _questService = questService;
         }
 
         public async Task<GetReviewDto> CreateOrUpdateAsync(Guid userId, CreateReviewDto dto)
@@ -86,6 +89,9 @@ namespace Movie.Application.Services.Internal.Implementations
                 await RecalculateFilmRatingAsync(dto.FilmId.Value);
             else
                 await RecalculateSeriesRatingAsync(dto.SeriesId!.Value);
+
+            // First-review one-time quest (no-op once already credited).
+            await _questService.EvaluateAsync(userId, Movie.Domain.Enums.QuestTriggerType.FirstReview);
 
             var result = await _reviewRepository.GetByIdAsync(
                 reviewId,

@@ -198,10 +198,6 @@ namespace Movie.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TmdbId")
-                        .IsUnique()
-                        .HasFilter("[TmdbId] IS NOT NULL");
-
                     b.ToTable("Actors");
                 });
 
@@ -372,10 +368,6 @@ namespace Movie.Persistence.Migrations
 
                     b.HasIndex("CountryId");
 
-                    b.HasIndex("TmdbId")
-                        .IsUnique()
-                        .HasFilter("[TmdbId] IS NOT NULL");
-
                     b.ToTable("Films");
                 });
 
@@ -460,79 +452,6 @@ namespace Movie.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("FilmWatchlists");
-                });
-
-            modelBuilder.Entity("Movie.Domain.Models.Content.UserList", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CoverImageUrl")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("UserLists");
-                });
-
-            modelBuilder.Entity("Movie.Domain.Models.Content.UserListItem", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("FilmId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("ListId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("SeriesId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FilmId");
-
-                    b.HasIndex("SeriesId");
-
-                    b.HasIndex("ListId", "SortOrder");
-
-                    b.ToTable("UserListItems");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Content.Review", b =>
@@ -753,6 +672,79 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("SeriesWatchlists");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.UserList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserLists");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.UserListItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FilmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ListId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SeriesId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FilmId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.HasIndex("ListId", "SortOrder");
+
+                    b.ToTable("UserListItems");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.WatchHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -939,6 +931,104 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("Tournaments");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Gamification.Quest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TierThreshold")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("TokenReward")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TriggerType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Title")
+                        .IsUnique();
+
+                    b.ToTable("Quests");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Gamification.UserQuestProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Credited")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("CurrentTier")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CycleKey")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("QuestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestId");
+
+                    b.HasIndex("UserId", "QuestId", "CycleKey")
+                        .IsUnique()
+                        .HasFilter("[CycleKey] IS NOT NULL");
+
+                    b.ToTable("UserQuestProgresses");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Identity.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1093,6 +1183,53 @@ namespace Movie.Persistence.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Identity.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Social.Channel", b =>
@@ -1597,53 +1734,6 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("UserFollows");
                 });
 
-            modelBuilder.Entity("Movie.Domain.Models.Identity.RefreshToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("CreatedByIp")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ReplacedByTokenHash")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<DateTime?>("RevokedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
-
-                    b.ToTable("RefreshTokens");
-                });
-
             modelBuilder.Entity("Movie.Domain.Models.Store.StoreItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1923,42 +2013,6 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Movie.Domain.Models.Content.UserList", b =>
-                {
-                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Movie.Domain.Models.Content.UserListItem", b =>
-                {
-                    b.HasOne("Movie.Domain.Models.Content.Film", "Film")
-                        .WithMany()
-                        .HasForeignKey("FilmId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Movie.Domain.Models.Content.UserList", "List")
-                        .WithMany("Items")
-                        .HasForeignKey("ListId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Movie.Domain.Models.Content.Series", "Series")
-                        .WithMany()
-                        .HasForeignKey("SeriesId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Film");
-
-                    b.Navigation("List");
-
-                    b.Navigation("Series");
-                });
-
             modelBuilder.Entity("Movie.Domain.Models.Content.Review", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Content.Film", "Film")
@@ -2063,6 +2117,42 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.UserList", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Content.UserListItem", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Content.Film", "Film")
+                        .WithMany()
+                        .HasForeignKey("FilmId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Movie.Domain.Models.Content.UserList", "List")
+                        .WithMany("Items")
+                        .HasForeignKey("ListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Content.Series", "Series")
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Film");
+
+                    b.Navigation("List");
+
+                    b.Navigation("Series");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Content.WatchHistory", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Content.Episode", "Episode")
@@ -2156,6 +2246,36 @@ namespace Movie.Persistence.Migrations
                         .HasForeignKey("WinnerFilmId");
 
                     b.Navigation("WinnerFilm");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Gamification.UserQuestProgress", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Gamification.Quest", "Quest")
+                        .WithMany("Progress")
+                        .HasForeignKey("QuestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Quest");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Identity.RefreshToken", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Social.Channel", b =>
@@ -2428,17 +2548,6 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Following");
                 });
 
-            modelBuilder.Entity("Movie.Domain.Models.Identity.RefreshToken", b =>
-                {
-                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Movie.Domain.Models.Store.UserInventory", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Store.StoreItem", "StoreItem")
@@ -2534,6 +2643,11 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("SeriesCategories");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Content.UserList", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Duel.Duel", b =>
                 {
                     b.Navigation("Votes");
@@ -2544,14 +2658,14 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Duels");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Gamification.Quest", b =>
+                {
+                    b.Navigation("Progress");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Identity.AppUser", b =>
                 {
                     b.Navigation("Notifications");
-                });
-
-            modelBuilder.Entity("Movie.Domain.Models.Content.UserList", b =>
-                {
-                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Movie.Domain.Models.Social.Channel", b =>

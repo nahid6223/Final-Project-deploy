@@ -16,15 +16,18 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IFilmWatchlistRepository _filmWatchlistRepository;
         private readonly ISeriesWatchlistRepository _seriesWatchlistRepository;
         private readonly IWatchHistoryRepository _watchHistoryRepository;
+        private readonly IQuestService _questService;
 
         public WatchlistService(
             IFilmWatchlistRepository filmWatchlistRepository,
             ISeriesWatchlistRepository seriesWatchlistRepository,
-            IWatchHistoryRepository watchHistoryRepository)
+            IWatchHistoryRepository watchHistoryRepository,
+            IQuestService questService)
         {
             _filmWatchlistRepository = filmWatchlistRepository;
             _seriesWatchlistRepository = seriesWatchlistRepository;
             _watchHistoryRepository = watchHistoryRepository;
+            _questService = questService;
         }
 
         public async Task AddFilmAsync(Guid userId, Guid filmId)
@@ -41,6 +44,8 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _filmWatchlistRepository.AddAsync(new FilmWatchlist { UserId = userId, FilmId = filmId });
             await _filmWatchlistRepository.SaveChangesAsync();
+
+            await _questService.EvaluateAsync(userId, Movie.Domain.Enums.QuestTriggerType.FirstWatchlist);
         }
 
         public async Task RemoveFilmAsync(Guid userId, Guid filmId)
@@ -83,6 +88,8 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _seriesWatchlistRepository.AddAsync(new SeriesWatchlist { UserId = userId, SeriesId = seriesId });
             await _seriesWatchlistRepository.SaveChangesAsync();
+
+            await _questService.EvaluateAsync(userId, Movie.Domain.Enums.QuestTriggerType.FirstWatchlist);
         }
 
         public async Task RemoveSeriesAsync(Guid userId, Guid seriesId)

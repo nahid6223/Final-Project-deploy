@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Movie.Application.Services.External.Interfaces;
+using Movie.Application.Services.Internal.Interfaces;
 using Movie.Application.Settings;
 using Movie.Infrustructure.Services;
 using Movie.Infrustructure.Realtime;
@@ -21,6 +22,11 @@ namespace Movie.Infrustructure
         {
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
             services.Configure<StripeSettings>(configuration.GetSection("Stripe"));
+            services.Configure<GeminiSettings>(configuration.GetSection("Gemini"));
+
+            // Typed HttpClient for the Gemini-backed AI assistant.
+            services.AddHttpClient<IChatService, GeminiChatService>();
+
             services.AddScoped<ITokenService, TokenService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<INotificationPusher, NotificationPusher>();

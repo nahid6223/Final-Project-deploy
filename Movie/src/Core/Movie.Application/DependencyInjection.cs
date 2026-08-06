@@ -50,6 +50,7 @@ namespace Movie.Application
             services.AddScoped<IUserListService, UserListService>();
             services.AddScoped<ISubscriptionService, StripeSubscriptionService>();
             services.AddScoped<IStatisticsService, StatisticsService>();
+            services.AddScoped<IQuestService, QuestService>();
 
             return services;
         }

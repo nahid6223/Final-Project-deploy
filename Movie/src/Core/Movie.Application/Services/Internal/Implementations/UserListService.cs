@@ -23,19 +23,22 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IFilmRepository _filmRepo;
         private readonly ISeriesRepository _seriesRepo;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IQuestService _questService;
 
         public UserListService(
             IUserListRepository listRepo,
             IUserListItemRepository itemRepo,
             IFilmRepository filmRepo,
             ISeriesRepository seriesRepo,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            IQuestService questService)
         {
             _listRepo = listRepo;
             _itemRepo = itemRepo;
             _filmRepo = filmRepo;
             _seriesRepo = seriesRepo;
             _userManager = userManager;
+            _questService = questService;
         }
 
         public async Task<List<UserListSummaryDto>> GetMineAsync(Guid userId)
@@ -89,6 +92,8 @@ namespace Movie.Application.Services.Internal.Implementations
 
             await _listRepo.AddAsync(list);
             await _listRepo.SaveChangesAsync();
+
+            await _questService.EvaluateAsync(userId, QuestTriggerType.FirstList);
             return MapSummary(list);
         }
 

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Movie.Domain.Models.Common;
 using Movie.Domain.Models.Content;
 using Movie.Domain.Models.Duel;
+using Movie.Domain.Models.Gamification;
 using Movie.Domain.Models.Identity;
 using Movie.Domain.Models.Social;
 using Movie.Domain.Models.Store;
@@ -67,6 +68,10 @@ namespace Movie.Persistence.Contexts
         // Store
         public DbSet<StoreItem> StoreItems { get; set; }
         public DbSet<UserInventory> UserInventories { get; set; }
+
+        // Gamification (quests / tokens)
+        public DbSet<Quest> Quests { get; set; }
+        public DbSet<UserQuestProgress> UserQuestProgresses { get; set; }
 
         // Identity / auth
         public DbSet<RefreshToken> RefreshTokens { get; set; }

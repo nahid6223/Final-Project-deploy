@@ -16,6 +16,7 @@ namespace Movie.Application.Dtos.User
         int Tokens,
         int CurrentStreak,
         int LongestStreak,
-        bool IsPrivate
+        bool IsPrivate,
+        string? EquippedFrameName
     );
 }

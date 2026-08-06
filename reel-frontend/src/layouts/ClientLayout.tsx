@@ -8,6 +8,8 @@ import PageTransition from '@/components/common/PageTransition';
 import { ContentModalProvider } from '@/components/content/ContentModalContext';
 import NavSearch from '@/features/search/NavSearch';
 import NotificationBell from '@/features/notifications/NotificationBell';
+import TokenBadge from '@/features/store/TokenBadge';
+import ChatWidget from '@/features/chat/ChatWidget';
 import { GlassNavbar, ShinyButton } from '@/components/ui';
 import type { NavItem } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
@@ -20,6 +22,7 @@ const NAV: NavItem[] = [
   { key: paths.duel, label: 'Duel' },
   { key: paths.groups, label: 'Groups' },
   { key: paths.channels, label: 'Channels' },
+  { key: paths.tasks, label: 'Tasks' },
   { key: paths.store, label: 'Store' },
   { key: paths.pricing, label: 'Pricing' },
 ];
@@ -61,6 +64,7 @@ export default function ClientLayout() {
               <NavSearch />
               {isAuthenticated ? (
                 <>
+                  <TokenBadge />
                   <NotificationBell />
                   <UserMenu />
                 </>
@@ -90,6 +94,10 @@ export default function ClientLayout() {
         </main>
 
         <Footer />
+
+        {/* AI assistant — mounted once here so its conversation persists across route changes
+            (resets only on full page reload). Authenticated users only (the endpoint requires auth). */}
+        {isAuthenticated && <ChatWidget />}
       </ContentModalProvider>
     </div>
   );

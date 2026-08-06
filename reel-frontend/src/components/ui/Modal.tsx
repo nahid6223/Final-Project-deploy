@@ -39,7 +39,7 @@ export default function Modal({
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             className={cn(
-              'glass relative z-10 flex max-h-[calc(100vh-2rem)] w-full flex-col rounded-2xl p-6 shadow-2xl',
+              'glass relative z-10 flex max-h-[calc(100vh-2rem)] w-full flex-col rounded-2xl p-4 shadow-2xl sm:p-6',
               widths[size],
             )}
           >
@@ -59,7 +59,7 @@ export default function Modal({
             )}
             {/* Only the body scrolls; the -mx-6/px-6 keeps content flush with the
                 panel padding while giving the scrollbar breathing room. */}
-            <div className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6 text-sm text-white/75">
+            <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4 text-sm text-white/75 sm:-mx-6 sm:px-6">
               {children}
             </div>
             {footer && <div className="mt-6 flex shrink-0 justify-end gap-3">{footer}</div>}

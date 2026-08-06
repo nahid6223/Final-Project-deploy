@@ -436,13 +436,33 @@ namespace Movie.Application.Services.Internal.Implementations
             return new RatingStyleDto(Math.Round(userAverage.Value, 1));
         }
 
+        // Maps a scope string to the [start, end) UTC window every period-scoped stat query filters by.
+        // All windows are UTC to match how WatchedAt/CreatedAt are stored (DateTime.UtcNow on write).
         private static (DateTime start, DateTime end, string scope, int? year) ResolveRange(string scope, int? year)
         {
+            var nowUtc = DateTime.UtcNow;
+
             if (string.Equals(scope, "lifetime", StringComparison.OrdinalIgnoreCase))
                 return (DateTime.MinValue, DateTime.MaxValue, "lifetime", null);
 
+            if (string.Equals(scope, "week", StringComparison.OrdinalIgnoreCase))
+            {
+                // Monday-start week (ISO convention; the app defines no other week anchor).
+                var today = nowUtc.Date; // 00:00 UTC today
+                var daysSinceMonday = ((int)today.DayOfWeek + 6) % 7; // Mon=0, Tue=1 … Sun=6
+                var startW = DateTime.SpecifyKind(today.AddDays(-daysSinceMonday), DateTimeKind.Utc);
+                return (startW, startW.AddDays(7), "week", null);
+            }
+
+            if (string.Equals(scope, "month", StringComparison.OrdinalIgnoreCase))
+            {
+                // Current calendar month.
+                var startM = new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                return (startM, startM.AddMonths(1), "month", null);
+            }
+
             // Default: year
-            var y = year ?? DateTime.UtcNow.Year;
+            var y = year ?? nowUtc.Year;
             var start = new DateTime(y, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var end = start.AddYears(1);
             return (start, end, "year", y);

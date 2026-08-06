@@ -36,19 +36,38 @@ namespace Movie.Application.Services.Internal.Implementations
             _actorRepository = actorRepository;
         }
 
+        // Materialise a single page from an already-ordered/projected query. COUNT + OFFSET/FETCH both
+        // run in SQL — nothing is pulled into memory except the page itself. Mirrors PaginationHelper's
+        // page/size clamping and result shape so callers stay consistent.
+        private static async Task<PagedResultDto<TDto>> ToSqlPagedAsync<TDto>(IQueryable<TDto> ordered, int page, int pageSize)
+        {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+
+            var totalCount = await ordered.CountAsync();
+            var items = await ordered
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+            return new PagedResultDto<TDto>(items, totalCount, page, pageSize, totalPages);
+        }
+
         public async Task<PagedResultDto<FilmSearchItemDto>> SearchFilmsAsync(string query, int page, int pageSize)
         {
             if (string.IsNullOrWhiteSpace(query))
                 return PaginationHelper.ToPaged(new List<FilmSearchItemDto>(), page, pageSize);
 
-            var films = await _filmRepository.GetAllAsync(predicate: f => f.Title.Contains(query));
+            // Rank "starts with" ahead of "contains" (both case-insensitive LIKE via the DB's default
+            // CI collation), then alphabetical within each group. Ordering + paging run in SQL
+            // (CASE WHEN + LIKE, then OFFSET/FETCH), so only the requested page is materialised.
+            var matches = _filmRepository.GetAll(predicate: f => f.Title.Contains(query))
+                .OrderBy(f => f.Title.StartsWith(query) ? 0 : 1)
+                .ThenBy(f => f.Title)
+                .Select(f => new FilmSearchItemDto(f.Id, f.Title, f.PosterUrl));
 
-            var items = films
-                .OrderBy(f => f.Title)
-                .Select(f => new FilmSearchItemDto(f.Id, f.Title, f.PosterUrl))
-                .ToList();
-
-            return PaginationHelper.ToPaged(items, page, pageSize);
+            return await ToSqlPagedAsync(matches, page, pageSize);
         }
 
         public async Task<PagedResultDto<SeriesSearchItemDto>> SearchSeriesAsync(string query, int page, int pageSize)
@@ -56,14 +75,13 @@ namespace Movie.Application.Services.Internal.Implementations
             if (string.IsNullOrWhiteSpace(query))
                 return PaginationHelper.ToPaged(new List<SeriesSearchItemDto>(), page, pageSize);
 
-            var series = await _seriesRepository.GetAllAsync(predicate: s => s.Title.Contains(query));
+            // "Starts with" before "contains", then alphabetical; ordering + paging pushed to SQL.
+            var matches = _seriesRepository.GetAll(predicate: s => s.Title.Contains(query))
+                .OrderBy(s => s.Title.StartsWith(query) ? 0 : 1)
+                .ThenBy(s => s.Title)
+                .Select(s => new SeriesSearchItemDto(s.Id, s.Title, s.PosterUrl));
 
-            var items = series
-                .OrderBy(s => s.Title)
-                .Select(s => new SeriesSearchItemDto(s.Id, s.Title, s.PosterUrl))
-                .ToList();
-
-            return PaginationHelper.ToPaged(items, page, pageSize);
+            return await ToSqlPagedAsync(matches, page, pageSize);
         }
 
         public async Task<PagedResultDto<ActorSearchItemDto>> SearchActorsAsync(string query, int page, int pageSize)
@@ -71,14 +89,13 @@ namespace Movie.Application.Services.Internal.Implementations
             if (string.IsNullOrWhiteSpace(query))
                 return PaginationHelper.ToPaged(new List<ActorSearchItemDto>(), page, pageSize);
 
-            var actors = await _actorRepository.GetAllAsync(predicate: a => a.FullName.Contains(query));
+            // "Starts with" before "contains", then alphabetical; ordering + paging pushed to SQL.
+            var matches = _actorRepository.GetAll(predicate: a => a.FullName.Contains(query))
+                .OrderBy(a => a.FullName.StartsWith(query) ? 0 : 1)
+                .ThenBy(a => a.FullName)
+                .Select(a => new ActorSearchItemDto(a.Id, a.FullName, a.PhotoUrl));
 
-            var items = actors
-                .OrderBy(a => a.FullName)
-                .Select(a => new ActorSearchItemDto(a.Id, a.FullName, a.PhotoUrl))
-                .ToList();
-
-            return PaginationHelper.ToPaged(items, page, pageSize);
+            return await ToSqlPagedAsync(matches, page, pageSize);
         }
 
         public async Task<PagedResultDto<UserSearchItemDto>> SearchUsersAsync(string query, int page, int pageSize)

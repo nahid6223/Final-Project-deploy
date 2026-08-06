@@ -124,9 +124,17 @@ export default function ActorDetailPage() {
           {statParts.length > 0 && (
             <p className="mt-3 text-sm font-medium text-white/80">{statParts.join(' · ')}</p>
           )}
-          {actor.bio && <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/70 sm:mx-0">{actor.bio}</p>}
         </div>
       </motion.header>
+
+      {/* Bio lives in its own full-width block below the photo+info row, so a long description
+          can't stretch the top section or push the photo out of alignment. */}
+      {actor.bio && (
+        <section className="mt-10">
+          <h2 className="mb-4 font-display text-2xl font-bold tracking-tight text-white">Biography</h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-white/70">{actor.bio}</p>
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="mb-4 font-display text-2xl font-bold tracking-tight text-white">Filmography</h2>

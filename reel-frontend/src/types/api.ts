@@ -81,11 +81,16 @@ export interface GetProfileDto {
   currentStreak: number;
   longestStreak: number;
   isPrivate: boolean;
+  equippedFrameName?: string | null;
 }
 export interface UpdateProfileDto {
   profilePictureUrl?: string | null;
   bio?: string | null;
   isPrivate?: boolean;
+  username?: string | null;
+  /** Gate for frame changes — when true, equippedFrameInventoryId is applied (null = unequip). */
+  updateFrame?: boolean;
+  equippedFrameInventoryId?: Guid | null;
 }
 /** GET /Users/{userId}/profile — public-safe profile (no email). */
 export interface PublicProfileDto {
@@ -103,6 +108,7 @@ export interface PublicProfileDto {
   /** Whether the acting viewer follows this profile's owner. */
   isFollowedByMe: boolean;
   subscriptionTier: SubscriptionTier;
+  equippedFrameName?: string | null;
 }
 /** Current user's subscription state (GET /Subscriptions/me). */
 export interface SubscriptionStatusDto {
@@ -557,7 +563,7 @@ export interface CreateWatchHistoryDto {
 }
 
 /* --------------------------- Statistics (Wrapped) --------------------------- */
-export type StatsScope = 'year' | 'lifetime';
+export type StatsScope = 'week' | 'month' | 'year' | 'lifetime';
 
 export interface GenreBreakdownItemDto {
   categoryName: string;
@@ -592,6 +598,48 @@ export interface WrappedStatsDto {
   longestStreak: number;
   pointsEarnedInPeriod: number;
 }
+/* ------------------------------- Quests (Tasks) ------------------------------- */
+/** GET /Quests/me — the signed-in user's quest board, grouped by category. */
+export interface QuestsOverviewDto {
+  oneTime: OneTimeQuestDto[];
+  tiered: TieredQuestDto[];
+  repeatable: RepeatableQuestDto[];
+  tokens: number;
+}
+export interface OneTimeQuestDto {
+  questId: Guid;
+  title: string;
+  description: string;
+  icon: string;
+  tokenReward: number;
+  completed: boolean;
+  completedAt?: string | null;
+}
+export interface TierDto {
+  threshold: number;
+  tokenReward: number;
+  completed: boolean;
+}
+export interface TieredQuestDto {
+  triggerType: string;
+  title: string;
+  description: string;
+  icon: string;
+  currentValue: number;
+  nextThreshold?: number | null;
+  tiers: TierDto[];
+}
+export interface RepeatableQuestDto {
+  questId: Guid;
+  title: string;
+  description: string;
+  icon: string;
+  tokenReward: number;
+  cycleKey?: string | null;
+  available: boolean;
+  completedThisCycle: boolean;
+}
+
 /** GET /Users/me/in-progress-series — series with ≥1 episode watched but not all. */
 export interface InProgressSeriesDto {
   seriesId: Guid;

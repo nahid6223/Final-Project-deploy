@@ -17,7 +17,7 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task SetRecommendedAsync(Guid channelId); // toggle
 
         // Browsing / subscribing
-        Task<List<GetChannelDto>> GetApprovedAsync(Guid? viewerId);
+        Task<List<GetChannelDto>> GetApprovedAsync(Guid? viewerId, string? search = null);
         Task<GetChannelDto?> GetByIdAsync(Guid channelId, Guid? viewerId);
         Task SubscribeAsync(Guid channelId, Guid userId);
         Task UnsubscribeAsync(Guid channelId, Guid userId);

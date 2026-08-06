@@ -59,7 +59,7 @@ export default function Hero({ film, isLoading, onPlay, onMoreInfo }: HeroProps)
           ) : (
             <motion.h1
               initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.08 }}
-              className="max-w-2xl font-display text-5xl font-extrabold leading-[0.95] tracking-tightest text-white sm:text-7xl"
+              className="max-w-2xl font-display text-4xl font-extrabold leading-[0.95] tracking-tightest text-white sm:text-5xl md:text-7xl"
             >
               {film.title}
             </motion.h1>
@@ -166,7 +166,7 @@ function HeroFallback() {
       <div className="absolute inset-0 bg-gradient-to-b from-ember-900/50 to-noir-0" />
       <div className="relative mx-auto max-w-6xl px-6 pt-28">
         <p className="eyebrow mb-4">Welcome to REEL</p>
-        <h1 className="max-w-3xl font-display text-6xl font-extrabold leading-[0.95] tracking-tightest text-white sm:text-8xl">
+        <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[0.95] tracking-tightest text-white sm:text-6xl md:text-8xl">
           Your next <span className="text-red-gradient text-glow">obsession</span> starts here.
         </h1>
         <p className="mt-6 max-w-xl text-lg font-light text-white/60">

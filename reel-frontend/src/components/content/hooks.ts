@@ -72,6 +72,12 @@ function invalidateWatchDerived(qc: ReturnType<typeof useQueryClient>, userId: s
   qc.invalidateQueries({ queryKey: ['continue-watching'] });
   qc.invalidateQueries({ queryKey: ['in-progress-series'] });
   qc.invalidateQueries({ queryKey: ['completed'] });
+  // Discover's "Unwatched only" filter is computed server-side, so its listing must refetch
+  // when the watched set changes. These prefixes cover the Discover Films/Series lists
+  // (['films', query] / ['series', query]); Home shelves and series-detail share the prefix
+  // and refetch harmlessly (their output is unaffected by watched-state).
+  qc.invalidateQueries({ queryKey: ['films'] });
+  qc.invalidateQueries({ queryKey: ['series'] });
 }
 
 /* --------------------------- Episode-level tracking --------------------------- */
