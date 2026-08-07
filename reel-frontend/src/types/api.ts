@@ -116,6 +116,17 @@ export interface SubscriptionStatusDto {
   tierName: string;
   expiresAt?: IsoDate | null;
   isActive: boolean;
+  /** Stripe recurring interval of the active plan ("month"/"year"), or null on Standard. */
+  interval?: string | null;
+}
+
+/** Billing cadence chosen on the Pricing page and sent to checkout. */
+export type BillingInterval = 'monthly' | 'annual';
+
+/** Result of a media upload to S3: the public URL and its kind. */
+export interface FileUploadResult {
+  url: string;
+  kind: 'image' | 'video';
 }
 export interface CheckoutUrlDto {
   url: string;

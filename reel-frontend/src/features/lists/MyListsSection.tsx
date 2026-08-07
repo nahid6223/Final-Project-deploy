@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShinyButton } from '@/components/ui';
@@ -9,6 +8,22 @@ import { cn } from '@/utils/cn';
 import type { UserListSummaryDto } from '@/types/api';
 import { useMyLists } from './hooks';
 import CreateListModal from './CreateListModal';
+
+/** The "Create List" pill — styled to match the Watchlist tab pills (subtle border,
+ *  dark bg, same height/padding/typography). Reused by the tab row and the section header. */
+export function CreateListButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        'rounded-full border border-white/10 bg-noir-100/60 px-5 py-2 text-sm font-medium text-white/70 transition-colors hover:border-white/20 hover:text-white focus:outline-none',
+        className,
+      )}
+    >
+      Create List
+    </button>
+  );
+}
 
 function ListCard({ list, onOpen }: { list: UserListSummaryDto; onOpen: () => void }) {
   const cover = posterUrl(list.coverImageUrl);
@@ -42,21 +57,34 @@ function ListCard({ list, onOpen }: { list: UserListSummaryDto; onOpen: () => vo
   );
 }
 
-/** The owner's "My Lists" grid + Create button. `showTitle={false}` embeds it under
- *  a tab/section that already provides the label (e.g. the Watchlist page). */
-export default function MyListsSection({ showTitle = true }: { showTitle?: boolean }) {
+/**
+ * The owner's "My Lists" grid. The "Create List" trigger is CONTROLLED by the parent
+ * (`createOpen`/`onCreateOpenChange`) so the Watchlist page can place the button up in
+ * the tab row. When `showTitle`, this renders its own title + button header; when
+ * embedded (`showTitle={false}`), it renders no header — the button lives in the tab row.
+ */
+export default function MyListsSection({
+  showTitle = true,
+  createOpen,
+  onCreateOpenChange,
+}: {
+  showTitle?: boolean;
+  createOpen: boolean;
+  onCreateOpenChange: (open: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { data, isLoading } = useMyLists();
-  const [createOpen, setCreateOpen] = useState(false);
 
   const lists = data ?? [];
 
   return (
     <section className={showTitle ? 'mt-14' : ''}>
-      <div className={cn('mb-6 flex items-center gap-4', showTitle ? 'justify-between' : 'justify-end')}>
-        {showTitle && <h2 className="font-display text-3xl font-extrabold tracking-tightest text-white">My Lists</h2>}
-        <ShinyButton size="sm" onClick={() => setCreateOpen(true)}>Create List</ShinyButton>
-      </div>
+      {showTitle && (
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <h2 className="font-display text-3xl font-extrabold tracking-tightest text-white">My Lists</h2>
+          <CreateListButton onClick={() => onCreateOpenChange(true)} />
+        </div>
+      )}
 
       {isLoading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -67,7 +95,7 @@ export default function MyListsSection({ showTitle = true }: { showTitle?: boole
           <p className="text-sm text-white/60">You haven’t created any lists yet.</p>
           <p className="mt-1 text-xs text-white/35">Build your own collections of films &amp; series and share them by link.</p>
           <div className="mt-4 flex justify-center">
-            <ShinyButton size="sm" onClick={() => setCreateOpen(true)}>Create your first list</ShinyButton>
+            <ShinyButton size="sm" onClick={() => onCreateOpenChange(true)}>Create your first list</ShinyButton>
           </div>
         </div>
       ) : (
@@ -78,7 +106,7 @@ export default function MyListsSection({ showTitle = true }: { showTitle?: boole
         </div>
       )}
 
-      <CreateListModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={(l) => navigate(paths.list(l.id))} />
+      <CreateListModal open={createOpen} onClose={() => onCreateOpenChange(false)} onCreated={(l) => navigate(paths.list(l.id))} />
     </section>
   );
 }

@@ -36,6 +36,14 @@ export default function SubscriptionSection() {
 
   const isPaid = data.tier !== SubscriptionTier.Standard;
 
+  // Guard against a missing/epoch/invalid date (e.g. a Unix-0 → 1970 value): only show a real
+  // renewal date, otherwise fall back to a plain "Active subscription".
+  const renewsOn = (() => {
+    if (!data.expiresAt) return null;
+    const d = new Date(data.expiresAt);
+    return Number.isNaN(d.getTime()) || d.getUTCFullYear() < 2001 ? null : d;
+  })();
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
@@ -45,8 +53,8 @@ export default function SubscriptionSection() {
         </div>
         <p className="mt-1 text-xs text-white/45">
           {isPaid
-            ? data.expiresAt
-              ? `Renews ${new Date(data.expiresAt).toLocaleDateString()}`
+            ? renewsOn
+              ? `Renews ${renewsOn.toLocaleDateString()}`
               : 'Active subscription'
             : 'Free plan · up to 2 groups and 5 lists'}
         </p>

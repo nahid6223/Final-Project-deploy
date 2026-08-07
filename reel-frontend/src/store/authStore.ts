@@ -8,6 +8,9 @@ export interface AuthUser {
   id: string;
   username: string;
   email: string;
+  /** The user's avatar URL. Not carried by the JWT/login response — it's synced in
+   *  from the ['me'] profile query (see UserMenu) and updated on avatar upload. */
+  profilePictureUrl?: string | null;
 }
 
 interface AuthState {
@@ -17,6 +20,9 @@ interface AuthState {
   isAuthenticated: boolean;
   /** Persist a fresh login/session (from AuthResponse + token claims). */
   setSession: (auth: AuthResponse) => void;
+  /** Update just the avatar URL on the current user (e.g. after an avatar upload, or
+   *  synced from the ['me'] query). No-ops when unauthenticated or unchanged. */
+  setAvatar: (url: string | null) => void;
   /** Clear everything (logout / 401). */
   logout: () => void;
   /** Rehydrate from a persisted token on app boot. */
@@ -46,11 +52,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const claims = getClaims(auth.accessToken);
     set({
       token: auth.accessToken,
-      // prefer explicit AuthResponse fields; fall back to token claims
-      user: { id: auth.userId, username: auth.username, email: auth.email },
+      // prefer explicit AuthResponse fields; fall back to token claims. Preserve any
+      // already-synced avatar (login/refresh don't carry it) so a silent token refresh
+      // doesn't flash the navbar back to the initials fallback.
+      user: {
+        id: auth.userId,
+        username: auth.username,
+        email: auth.email,
+        profilePictureUrl: get().user?.profilePictureUrl ?? null,
+      },
       roles: claims?.roles ?? [],
       isAuthenticated: true,
     });
+  },
+
+  setAvatar: (url) => {
+    const u = get().user;
+    if (u && u.profilePictureUrl !== url) set({ user: { ...u, profilePictureUrl: url } });
   },
 
   logout: () => {

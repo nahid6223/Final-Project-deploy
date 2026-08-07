@@ -44,7 +44,12 @@ namespace Movie.API.Controllers
                 || tier == SubscriptionTier.Standard)
                 return BadRequest("Yalnız Pro və ya ProPlus seçilə bilər.");
 
-            var url = await _subscriptions.CreateCheckoutSessionAsync(GetUserId(), tier, FrontendBaseUrl());
+            // Interval is optional; accepts "annual"/"yearly"/"year" for annual, anything else = monthly.
+            var interval = (body.Interval ?? string.Empty).Trim().ToLowerInvariant() is "annual" or "annually" or "yearly" or "year"
+                ? BillingInterval.Annual
+                : BillingInterval.Monthly;
+
+            var url = await _subscriptions.CreateCheckoutSessionAsync(GetUserId(), tier, interval, FrontendBaseUrl());
             return Ok(new CheckoutUrlDto(url));
         }
 

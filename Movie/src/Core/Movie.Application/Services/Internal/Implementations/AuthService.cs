@@ -124,6 +124,10 @@ namespace Movie.Application.Services.Internal.Implementations
             // First-login one-time quest (credited once; existing users are baselined uncredited at ship).
             await _questService.EvaluateAsync(user.Id, Movie.Domain.Enums.QuestTriggerType.FirstLogin);
 
+            // Record the login time for admin "logins today" metrics (there is no separate login-event log).
+            user.LastLoginAt = DateTime.UtcNow;
+            await _userManager.UpdateAsync(user);
+
             return await IssueTokensAsync(user, ipAddress);
         }
 

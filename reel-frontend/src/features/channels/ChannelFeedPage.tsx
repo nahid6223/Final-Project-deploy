@@ -6,7 +6,8 @@ import { Modal, ShinyButton } from '@/components/ui';
 import Avatar from '@/components/common/Avatar';
 import EmptyState from '@/components/common/EmptyState';
 import PaginationBar from '@/components/common/PaginationBar';
-import { channelsService } from '@/api/services';
+import MediaUploadField from '@/components/common/MediaUploadField';
+import { channelsService, uploadsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/store/uiStore';
@@ -14,7 +15,7 @@ import { timeAgo } from '@/utils/time';
 import { cn } from '@/utils/cn';
 import { posterUrl } from '@/utils/tmdb';
 import { REACTIONS, ReactionType } from '@/types/enums';
-import type { GetChannelPostDto, Guid } from '@/types/api';
+import type { FileUploadResult, GetChannelPostDto, Guid } from '@/types/api';
 
 /* -------------------------------- Reactions ------------------------------- */
 
@@ -168,7 +169,7 @@ export default function ChannelFeedPage() {
 
   const [page, setPage] = useState(1);
   const [content, setContent] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [attachment, setAttachment] = useState<FileUploadResult | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<Guid | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
@@ -188,10 +189,10 @@ export default function ChannelFeedPage() {
   });
 
   const postMut = useMutation({
-    mutationFn: () => channelsService.createPost(id!, { content: content.trim(), imageUrl: imageUrl.trim() || null }),
+    mutationFn: () => channelsService.createPost(id!, { content: content.trim(), imageUrl: attachment?.url ?? null }),
     onSuccess: () => {
       setContent('');
-      setImageUrl('');
+      setAttachment(null);
       setPage(1);
       qc.invalidateQueries({ queryKey: ['channel-posts', id] });
     },
@@ -335,12 +336,13 @@ export default function ChannelFeedPage() {
                 placeholder="Write an announcement…"
                 className="w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-white/85 placeholder:text-white/30 focus:border-reel-red/50 focus:outline-none focus:ring-1 focus:ring-reel-red/40"
               />
-              <input
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Image URL (optional)"
-                className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-sm text-white/85 placeholder:text-white/30 focus:border-reel-red/50 focus:outline-none focus:ring-1 focus:ring-reel-red/40"
-              />
+              <div className="mt-2">
+                <MediaUploadField
+                  value={attachment}
+                  onChange={setAttachment}
+                  upload={(file, onProgress) => uploadsService.channelImage(id!, file, onProgress)}
+                />
+              </div>
               <div className="mt-3 flex justify-end">
                 <ShinyButton onClick={() => postMut.mutate()} disabled={postMut.isPending || content.trim().length === 0}>
                   {postMut.isPending ? 'Posting…' : 'Post'}

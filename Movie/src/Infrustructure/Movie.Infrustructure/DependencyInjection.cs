@@ -1,6 +1,10 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Amazon;
+using Amazon.Runtime;
+using Amazon.S3;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
@@ -23,6 +27,18 @@ namespace Movie.Infrustructure
             services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
             services.Configure<StripeSettings>(configuration.GetSection("Stripe"));
             services.Configure<GeminiSettings>(configuration.GetSection("Gemini"));
+            services.Configure<AwsSettings>(configuration.GetSection("AWS"));
+
+            // --- AWS S3 file storage (user uploads: avatars, group/channel media) --------
+            // Credentials + region come from config (User Secrets in dev). The client is
+            // thread-safe, so it's a singleton per AWS SDK guidance.
+            services.AddSingleton<IAmazonS3>(sp =>
+            {
+                var aws = sp.GetRequiredService<IOptions<AwsSettings>>().Value;
+                var credentials = new BasicAWSCredentials(aws.AccessKeyId, aws.SecretAccessKey);
+                return new AmazonS3Client(credentials, RegionEndpoint.GetBySystemName(aws.Region));
+            });
+            services.AddScoped<IFileStorageService, S3FileStorageService>();
 
             // Typed HttpClient for the Gemini-backed AI assistant.
             services.AddHttpClient<IChatService, GeminiChatService>();

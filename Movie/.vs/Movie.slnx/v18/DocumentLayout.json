@@ -3,6 +3,14 @@
   "WorkspaceRootPath": "C:\\Users\\user\\Desktop\\Movie\\Movie\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{779D4F94-3623-A946-93F5-0F3D99D61F02}|src\\Infrustructure\\Movie.Infrustructure\\Movie.Infrustructure.csproj|c:\\users\\user\\desktop\\movie\\movie\\src\\infrustructure\\movie.infrustructure\\dependencyinjection.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{779D4F94-3623-A946-93F5-0F3D99D61F02}|src\\Infrustructure\\Movie.Infrustructure\\Movie.Infrustructure.csproj|solutionrelative:src\\infrustructure\\movie.infrustructure\\dependencyinjection.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -11,16 +19,8 @@
       "RelativeMoniker": "D:0:0:{C7BE8BE5-4B3E-DCA5-98FD-898CFF7F8198}|src\\Core\\Movie.Domain\\Movie.Domain.csproj|solutionrelative:src\\core\\movie.domain\\models\\identity\\appuser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|solutionrelative:presentation\\movie.api\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{1C0BD20C-F196-DD3A-9EB0-9157285EB7BA}|presentation\\Movie.API\\Movie.API.csproj|c:\\users\\user\\desktop\\movie\\movie\\presentation\\movie.api\\movie.api.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
@@ -1066,23 +1066,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 5,
+          "SelectedChildIndex": 2,
           "Children": [
             {
               "$type": "Bookmark",
               "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "WeeklyMovieVoteJobService.cs",
-              "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
-              "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
-              "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
-              "RelativeToolTip": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
-              "ViewState": "AgIAAEQAAAAAAAAAAADwv0kAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-17T12:32:57.527Z"
             },
             {
               "$type": "Document",
@@ -1098,19 +1086,20 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 0,
               "Title": "appsettings.Development.json",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\appsettings.Development.json",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\appsettings.Development.json",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\appsettings.Development.json",
               "RelativeToolTip": "presentation\\Movie.API\\appsettings.Development.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-08-01T13:44:41.432Z"
+              "WhenOpened": "2026-08-01T13:44:41.432Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 4,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Program.cs",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Program.cs",
@@ -1122,20 +1111,20 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 2,
               "Title": "DependencyInjection.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
               "RelativeDocumentMoniker": "src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
               "RelativeToolTip": "src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
-              "ViewState": "AgIAABcAAAAAAAAAAAAgwBwAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABsAAAAAAAAAAAAgwCwAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-10T11:31:03.088Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 3,
               "Title": "AppUser.cs",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Domain\\Models\\Identity\\AppUser.cs",
               "RelativeDocumentMoniker": "src\\Core\\Movie.Domain\\Models\\Identity\\AppUser.cs",
@@ -1143,20 +1132,32 @@
               "RelativeToolTip": "src\\Core\\Movie.Domain\\Models\\Identity\\AppUser.cs",
               "ViewState": "AgIAACgAAAAAAAAAAAAuwDMAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-08T06:05:44.869Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-08T06:05:44.869Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 1,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\appsettings.json",
               "RelativeDocumentMoniker": "presentation\\Movie.API\\appsettings.json",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\appsettings.json",
               "RelativeToolTip": "presentation\\Movie.API\\appsettings.json",
-              "ViewState": "AgIAABgAAAAAAAAAAAAAACYAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABgAAAAAAAAAAAAAAB8AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-07-09T06:01:05.63Z"
+              "WhenOpened": "2026-07-09T06:01:05.63Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "WeeklyMovieVoteJobService.cs",
+              "DocumentMoniker": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
+              "RelativeDocumentMoniker": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
+              "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
+              "RelativeToolTip": "src\\Core\\Movie.Application\\Services\\Internal\\Implementations\\WeeklyMovieVoteJobService.cs",
+              "ViewState": "AgIAAEQAAAAAAAAAAADwv0kAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-17T12:32:57.527Z"
             },
             {
               "$type": "Document",

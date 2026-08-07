@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal, ShinyButton, TextField } from '@/components/ui';
-import { usersService, inventoryService } from '@/api/services';
+import { usersService, inventoryService, uploadsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { toast } from '@/store/uiStore';
+import { useAuthStore } from '@/store/authStore';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { cn } from '@/utils/cn';
 import { StoreItemType } from '@/types/enums';
@@ -23,6 +24,7 @@ export default function EditProfileModal({
 }) {
   const qc = useQueryClient();
   const userId = useCurrentUserId();
+  const setStoreAvatar = useAuthStore((s) => s.setAvatar);
 
   // Owned frames (to select from) + which one is currently equipped.
   const inventory = useQuery({
@@ -42,6 +44,37 @@ export default function EditProfileModal({
   const [frameId, setFrameId] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState<string>();
 
+  // Avatar file upload (replaces the old URL field). Uploads to S3 immediately on pick, then
+  // stores the returned URL in avatarUrl so Save persists it via updateMe (same as before).
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const onAvatarFile = async (file?: File) => {
+    if (!file) return;
+    setUploadError(null);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setUploadError('Use an image (jpg, png or webp).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('Image is too large (max 5 MB).');
+      return;
+    }
+    setUploadPct(0);
+    try {
+      const res = await uploadsService.avatar(file, setUploadPct);
+      setAvatarUrl(res.url);
+    } catch (e) {
+      const msg = extractApiError(e).message ?? 'Upload failed. Please try again.';
+      setUploadError(msg);
+      toast.error(msg);
+    } finally {
+      setUploadPct(null);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
   const selectedFrameId = frameId === undefined ? equippedFrameId : frameId;
 
   const save = useMutation({
@@ -53,6 +86,9 @@ export default function EditProfileModal({
         equippedFrameInventoryId: selectedFrameId,
       }),
     onSuccess: () => {
+      // Push the new avatar into the auth store so the navbar updates instantly (before the
+      // ['me'] refetch below even lands). Empty string → null so it falls back to the initial.
+      setStoreAvatar(avatarUrl.trim() || null);
       qc.invalidateQueries({ queryKey: ['profile', profile.id] });
       qc.invalidateQueries({ queryKey: ['minimal-profile', profile.id] });
       qc.invalidateQueries({ queryKey: ['me'] });
@@ -118,7 +154,35 @@ export default function EditProfileModal({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <TextField label="Profile picture URL" placeholder="https://…" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} />
+            <label className="mb-1.5 block text-[13px] font-medium text-white/70">Profile picture</label>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => onAvatarFile(e.target.files?.[0])}
+            />
+            {uploadPct !== null ? (
+              <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
+                <p className="mb-1 text-xs text-white/60">Uploading… {uploadPct}%</p>
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full bg-reel-red transition-[width] duration-150" style={{ width: `${uploadPct}%` }} />
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <ShinyButton type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}>
+                  {avatarUrl ? 'Change photo' : 'Upload photo'}
+                </ShinyButton>
+                {avatarUrl && (
+                  <button type="button" onClick={() => setAvatarUrl('')} className="text-xs text-white/40 transition-colors hover:text-reel-red-soft">
+                    Remove
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="mt-1.5 text-[11px] text-white/35">JPG, PNG or WebP · up to 5 MB</p>
+            {uploadError && <p className="mt-1 text-xs text-reel-red-soft">{uploadError}</p>}
           </div>
         </div>
 

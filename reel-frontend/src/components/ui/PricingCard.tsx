@@ -6,6 +6,8 @@ export interface PricingTier {
   name: string;
   price: string;
   period?: string;
+  /** Small line under the price, e.g. "billed annually ($47.88/yr)". */
+  priceNote?: string;
   tagline?: string;
   perks: string[];
   featured?: boolean;
@@ -24,7 +26,7 @@ export default function PricingCard({
   tier: PricingTier;
   onChoose?: (name: string) => void;
 }) {
-  const { name, price, period = '/mo', tagline, perks, featured, cta = 'Choose Plan' } = tier;
+  const { name, price, period = '/mo', priceNote, tagline, perks, featured, cta = 'Choose Plan' } = tier;
 
   return (
     <motion.div
@@ -54,6 +56,8 @@ export default function PricingCard({
         </span>
         <span className="mb-1.5 text-sm text-white/40">{period}</span>
       </div>
+      {/* Reserve a line so cards stay the same height whether or not a note is shown. */}
+      <p className="mt-1 h-4 text-xs text-white/45">{priceNote}</p>
 
       <ul className="mt-6 flex-1 space-y-3">
         {perks.map((perk) => (

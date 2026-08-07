@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Movie.API.Common;
 using Movie.Application.Dtos.User;
 using Movie.Application.Services.Internal.Interfaces;
 using System.Security.Claims;
@@ -15,17 +16,20 @@ namespace Movie.API.Controllers
         private readonly IStatisticsService _statisticsService;
         private readonly IReviewService _reviewService;
         private readonly IFollowService _followService;
+        private readonly IFileStorageService _files;
 
         public UsersController(
             IUserProfileService userProfileService,
             IStatisticsService statisticsService,
             IReviewService reviewService,
-            IFollowService followService)
+            IFollowService followService,
+            IFileStorageService files)
         {
             _userProfileService = userProfileService;
             _statisticsService = statisticsService;
             _reviewService = reviewService;
             _followService = followService;
+            _files = files;
         }
 
         [HttpGet("me")]
@@ -147,6 +151,19 @@ namespace Movie.API.Controllers
             var userId = GetCurrentUserId();
             await _userProfileService.UpdateProfileAsync(userId, dto);
             return NoContent();
+        }
+
+        // Upload a new profile picture to S3 and return its public URL. Image-only (≤5MB).
+        // Persistence of the URL stays in PUT /me (the client sends it back), so username/frame
+        // save together. IDOR-safe: always the caller's own avatar prefix.
+        [Authorize]
+        [HttpPost("me/avatar")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> UploadAvatar(IFormFile file)
+        {
+            GetCurrentUserId(); // ensure authenticated
+            var url = await UploadHelper.UploadAsync(_files, file, "avatars", allowVideo: false);
+            return Ok(url);
         }
 
         [HttpGet("me/notification-preferences")]

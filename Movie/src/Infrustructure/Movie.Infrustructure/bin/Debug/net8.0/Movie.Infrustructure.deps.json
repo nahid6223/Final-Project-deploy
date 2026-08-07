@@ -8,12 +8,32 @@
     ".NETCoreApp,Version=v8.0": {
       "Movie.Infrustructure/1.0.0": {
         "dependencies": {
+          "AWSSDK.S3": "4.0.102",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "8.0.28",
           "Microsoft.Extensions.Caching.StackExchangeRedis": "8.0.28",
           "Movie.Application": "1.0.0"
         },
         "runtime": {
           "Movie.Infrustructure.dll": {}
+        }
+      },
+      "AWSSDK.Core/4.0.100.9": {
+        "runtime": {
+          "lib/net8.0/AWSSDK.Core.dll": {
+            "assemblyVersion": "4.0.0.0",
+            "fileVersion": "4.0.100.9"
+          }
+        }
+      },
+      "AWSSDK.S3/4.0.102": {
+        "dependencies": {
+          "AWSSDK.Core": "4.0.100.9"
+        },
+        "runtime": {
+          "lib/net8.0/AWSSDK.S3.dll": {
+            "assemblyVersion": "4.0.0.0",
+            "fileVersion": "4.0.102.0"
+          }
         }
       },
       "FluentValidation/12.1.1": {
@@ -396,6 +416,20 @@
       "type": "project",
       "serviceable": false,
       "sha512": ""
+    },
+    "AWSSDK.Core/4.0.100.9": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-OPYy41jZjXwxxcYRotaq24HDrwUnVtBB/mvg1IwB9D1ICXAtHqMa1sp2hpmlVJCZwjlcrPcTCJIejInvV1vp5g==",
+      "path": "awssdk.core/4.0.100.9",
+      "hashPath": "awssdk.core.4.0.100.9.nupkg.sha512"
+    },
+    "AWSSDK.S3/4.0.102": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-+5ToRNfpNnu1/oEbb1P+4AnHpknda1+eybYkhT6viFC4v772ZONeFYGR1pHgm7Zum0nvLDpSEJl/4y+wggpIpg==",
+      "path": "awssdk.s3/4.0.102",
+      "hashPath": "awssdk.s3.4.0.102.nupkg.sha512"
     },
     "FluentValidation/12.1.1": {
       "type": "package",

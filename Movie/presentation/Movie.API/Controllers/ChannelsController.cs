@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Movie.API.Common;
 using Movie.Application.Dtos.Channel;
 using Movie.Application.Services.Internal.Interfaces;
 
@@ -11,10 +13,12 @@ namespace Movie.API.Controllers
     public class ChannelsController : ControllerBase
     {
         private readonly IChannelService _channelService;
+        private readonly IFileStorageService _files;
 
-        public ChannelsController(IChannelService channelService)
+        public ChannelsController(IChannelService channelService, IFileStorageService files)
         {
             _channelService = channelService;
+            _files = files;
         }
 
         private Guid GetUserId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -98,5 +102,17 @@ namespace Movie.API.Controllers
         [HttpPost("{id:guid}/posts")]
         public async Task<IActionResult> CreatePost(Guid id, [FromBody] CreateChannelPostDto dto)
             => Ok(await _channelService.CreatePostAsync(id, GetUserId(), dto));
+
+        // Admin/Moderator — upload an image for a channel post → returns its public S3 URL.
+        // The client then creates the post with that imageUrl. Image-only (≤5MB); same role gate
+        // as posting.
+        [Authorize(Roles = "Admin,Moderator")]
+        [HttpPost("{id:guid}/posts/upload")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<IActionResult> UploadPostImage(Guid id, IFormFile file)
+        {
+            var result = await UploadHelper.UploadAsync(_files, file, $"channels/{id}", allowVideo: false);
+            return Ok(result);
+        }
     }
 }

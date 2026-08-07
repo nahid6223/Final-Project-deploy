@@ -3,18 +3,21 @@ using Movie.Domain.Enums;
 
 namespace Movie.Application.Dtos.Subscription
 {
-    /// <summary>Body for create-checkout-session: which paid tier to buy.</summary>
-    public record CreateCheckoutSessionRequest(string Tier); // "Pro" | "ProPlus"
+    /// <summary>Body for create-checkout-session: which paid tier + billing interval to buy.
+    /// Interval is optional and defaults to monthly for backward compatibility.</summary>
+    public record CreateCheckoutSessionRequest(string Tier, string? Interval = "monthly"); // Tier: "Pro"|"ProPlus"; Interval: "monthly"|"annual"
 
     /// <summary>A redirect URL (Checkout or Billing Portal) for the browser to follow.</summary>
     public record CheckoutUrlDto(string Url);
 
-    /// <summary>The current user's subscription state.</summary>
+    /// <summary>The current user's subscription state. Interval is the Stripe recurring
+    /// interval of the active plan ("month"/"year"), or null for the free Standard tier.</summary>
     public record SubscriptionStatusDto(
         SubscriptionTier Tier,
         string TierName,
         DateTime? ExpiresAt,
-        bool IsActive
+        bool IsActive,
+        string? Interval
     );
 
     /// <summary>A purchasable plan with its live Stripe price (amount is in the currency's

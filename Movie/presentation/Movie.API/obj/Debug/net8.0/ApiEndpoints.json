@@ -581,6 +581,27 @@
   },
   {
     "ContainingType": "Movie.API.Controllers.ChannelsController",
+    "Method": "UploadPostImage",
+    "RelativePath": "api/Channels/{id}/posts/upload",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "file",
+        "Type": "Microsoft.AspNetCore.Http.IFormFile",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.ChannelsController",
     "Method": "Recommend",
     "RelativePath": "api/Channels/{id}/recommend",
     "HttpMethod": "PUT",
@@ -1359,6 +1380,27 @@
       {
         "Name": "pageSize",
         "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.GroupMessagesController",
+    "Method": "UploadAttachment",
+    "RelativePath": "api/Groups/{groupId}/messages/upload",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "groupId",
+        "Type": "System.Guid",
+        "IsRequired": true
+      },
+      {
+        "Name": "file",
+        "Type": "Microsoft.AspNetCore.Http.IFormFile",
         "IsRequired": false
       }
     ],
@@ -2703,6 +2745,22 @@
         "Name": "dto",
         "Type": "Movie.Application.Dtos.User.UpdateProfileDto",
         "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "UploadAvatar",
+    "RelativePath": "api/Users/me/avatar",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "file",
+        "Type": "Microsoft.AspNetCore.Http.IFormFile",
+        "IsRequired": false
       }
     ],
     "ReturnTypes": []

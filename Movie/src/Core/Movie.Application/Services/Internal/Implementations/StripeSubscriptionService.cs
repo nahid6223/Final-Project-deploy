@@ -10,6 +10,7 @@ using Movie.Application.Services.Internal.Interfaces;
 using Movie.Application.Settings;
 using Movie.Domain.Enums;
 using Movie.Domain.Models.Identity;
+using Newtonsoft.Json.Linq;
 using Stripe;
 using Stripe.Checkout;
 
@@ -30,12 +31,19 @@ namespace Movie.Application.Services.Internal.Implementations
             _client = new StripeClient(_settings.SecretKey);
         }
 
-        public async Task<string> CreateCheckoutSessionAsync(Guid userId, SubscriptionTier tier, string frontendBaseUrl)
+        public async Task<string> CreateCheckoutSessionAsync(Guid userId, SubscriptionTier tier, BillingInterval interval, string frontendBaseUrl)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString())
                 ?? throw new KeyNotFoundException("İstifadəçi tapılmadı.");
 
-            var priceId = tier == SubscriptionTier.ProPlus ? _settings.ProPlusPriceId : _settings.ProPriceId;
+            // Guard: an already-subscribed user must not open a second Checkout — that would create
+            // a parallel Stripe subscription (double billing) the app can't track (it stores a single
+            // subscription per user). Plan changes/cancellation go through the billing portal instead.
+            if (await HasActiveSubscriptionAsync(user))
+                throw new InvalidOperationException(
+                    "You already have an active subscription — manage or cancel it from the billing portal before subscribing again.");
+
+            var priceId = ResolvePriceId(tier, interval);
             if (string.IsNullOrWhiteSpace(priceId))
                 throw new InvalidOperationException("Stripe qiymət konfiqurasiyası tapılmadı.");
 
@@ -99,7 +107,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.SubscriptionTier,
                 user.SubscriptionTier.ToString(),
                 user.SubscriptionExpiresAt,
-                active);
+                active,
+                user.SubscriptionTier == SubscriptionTier.Standard ? null : user.SubscriptionInterval);
         }
 
         public async Task<List<SubscriptionPlanDto>> GetPlansAsync()
@@ -107,10 +116,13 @@ namespace Movie.Application.Services.Internal.Implementations
             var plans = new List<SubscriptionPlanDto>();
             var priceService = new PriceService(_client);
 
+            // Both intervals for each paid tier — the Pricing page shows monthly vs annual live.
             var wanted = new[]
             {
-                (SubscriptionTier.Pro, _settings.ProPriceId),
-                (SubscriptionTier.ProPlus, _settings.ProPlusPriceId),
+                (SubscriptionTier.Pro, _settings.ProMonthlyPriceId),
+                (SubscriptionTier.Pro, _settings.ProAnnualPriceId),
+                (SubscriptionTier.ProPlus, _settings.ProPlusMonthlyPriceId),
+                (SubscriptionTier.ProPlus, _settings.ProPlusAnnualPriceId),
             };
 
             foreach (var (tier, priceId) in wanted)
@@ -159,6 +171,10 @@ namespace Movie.Application.Services.Internal.Implementations
                     if (string.IsNullOrEmpty(user.StripeCustomerId))
                         user.StripeCustomerId = session.CustomerId;
 
+                    // Checkout completing is the purchase event — stamp it (distinct from the renewal
+                    // date in SubscriptionExpiresAt) so admin "subscriptions purchased today" is exact.
+                    user.SubscriptionStartedAt = DateTime.UtcNow;
+
                     if (!string.IsNullOrEmpty(session.SubscriptionId))
                     {
                         var sub = await new SubscriptionService(_client).GetAsync(session.SubscriptionId);
@@ -188,6 +204,7 @@ namespace Movie.Application.Services.Internal.Implementations
                         user.SubscriptionTier = SubscriptionTier.Standard;
                         user.StripeSubscriptionId = null;
                         user.SubscriptionExpiresAt = null;
+                        user.SubscriptionInterval = null;
                         user.UpdatedAt = DateTime.UtcNow;
                         await _userManager.UpdateAsync(user);
                     }
@@ -204,22 +221,97 @@ namespace Movie.Application.Services.Internal.Implementations
             return _userManager.Users.FirstOrDefaultAsync(u => u.StripeCustomerId == customerId);
         }
 
+        /// <summary>Whether the user currently has a live paid subscription. Uses the local DB as a
+        /// fast signal, then an authoritative live Stripe lookup by customer id (which also covers a
+        /// stale/epoch DB row). "Live" = a non-terminal Stripe status (active/trialing/past_due/unpaid).</summary>
+        private async Task<bool> HasActiveSubscriptionAsync(AppUser user)
+        {
+            if (user.SubscriptionTier != SubscriptionTier.Standard
+                && (user.SubscriptionExpiresAt == null || user.SubscriptionExpiresAt > DateTime.UtcNow))
+                return true;
+
+            if (string.IsNullOrEmpty(user.StripeCustomerId)) return false;
+
+            try
+            {
+                var subs = await new SubscriptionService(_client).ListAsync(new SubscriptionListOptions
+                {
+                    Customer = user.StripeCustomerId,
+                    Status = "all",
+                    Limit = 20,
+                });
+                return subs.Data.Any(s => s.Status is "active" or "trialing" or "past_due" or "unpaid");
+            }
+            catch (StripeException)
+            {
+                // Stripe unreachable — fall back to the DB signal already evaluated above.
+                return false;
+            }
+        }
+
         private async Task ApplySubscriptionAsync(AppUser user, Subscription sub)
         {
-            var priceId = sub.Items?.Data?.FirstOrDefault()?.Price?.Id;
-            user.SubscriptionTier = TierFromPriceId(priceId);
+            var price = sub.Items?.Data?.FirstOrDefault()?.Price;
+            user.SubscriptionTier = TierFromPriceId(price?.Id);
             user.StripeSubscriptionId = sub.Id;
-            user.SubscriptionExpiresAt = sub.CurrentPeriodEnd;
+            user.SubscriptionExpiresAt = await ResolvePeriodEndAsync(sub);
+            // Record which cadence was purchased ("month"/"year") straight from the Stripe price.
+            user.SubscriptionInterval = price?.Recurring?.Interval;
             user.UpdatedAt = DateTime.UtcNow;
             await _userManager.UpdateAsync(user);
         }
 
+        /// <summary>
+        /// The subscription's renewal date. Newer Stripe API versions ("flexible" billing) moved
+        /// current_period_end from the subscription root onto the subscription item, which this SDK
+        /// version (Stripe.net 47) doesn't surface as a typed property — so we read it from the raw
+        /// JSON. Event-sourced subscriptions carry no RawJObject, so we re-fetch as a fallback.
+        /// </summary>
+        private async Task<DateTime?> ResolvePeriodEndAsync(Subscription sub)
+        {
+            var end = PeriodEndFromRaw(sub.RawJObject);
+            if (end != null) return end;
+
+            try
+            {
+                var fresh = await new SubscriptionService(_client).GetAsync(sub.Id);
+                return PeriodEndFromRaw(fresh.RawJObject);
+            }
+            catch (StripeException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Pull current_period_end (unix seconds) from a raw subscription JObject — from the
+        /// first item (flexible billing) or the subscription root (legacy) — as UTC.</summary>
+        private static DateTime? PeriodEndFromRaw(JObject? raw)
+        {
+            var unix = raw?["items"]?["data"]?.FirstOrDefault()?["current_period_end"]?.Value<long?>()
+                       ?? raw?["current_period_end"]?.Value<long?>();
+            return unix is long secs && secs > 0 ? DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime : null;
+        }
+
+        /// <summary>The Stripe Price for a tier + interval. Throws if the tier isn't a paid one.</summary>
+        private string ResolvePriceId(SubscriptionTier tier, BillingInterval interval) => (tier, interval) switch
+        {
+            (SubscriptionTier.Pro, BillingInterval.Monthly) => _settings.ProMonthlyPriceId,
+            (SubscriptionTier.Pro, BillingInterval.Annual) => _settings.ProAnnualPriceId,
+            (SubscriptionTier.ProPlus, BillingInterval.Monthly) => _settings.ProPlusMonthlyPriceId,
+            (SubscriptionTier.ProPlus, BillingInterval.Annual) => _settings.ProPlusAnnualPriceId,
+            _ => throw new InvalidOperationException("Yalnız Pro və ya ProPlus abunə oluna bilər."),
+        };
+
+        // Maps any of the four configured Price IDs (monthly OR annual) back to its tier, so an
+        // annual purchase is recognised exactly like a monthly one.
         private SubscriptionTier TierFromPriceId(string? priceId)
         {
             if (!string.IsNullOrEmpty(priceId))
             {
-                if (priceId == _settings.ProPlusPriceId) return SubscriptionTier.ProPlus;
-                if (priceId == _settings.ProPriceId) return SubscriptionTier.Pro;
+                if (priceId == _settings.ProPlusMonthlyPriceId || priceId == _settings.ProPlusAnnualPriceId)
+                    return SubscriptionTier.ProPlus;
+                if (priceId == _settings.ProMonthlyPriceId || priceId == _settings.ProAnnualPriceId)
+                    return SubscriptionTier.Pro;
             }
             return SubscriptionTier.Standard;
         }

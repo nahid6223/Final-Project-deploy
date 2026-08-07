@@ -11,8 +11,9 @@ namespace Movie.Application.Services.Internal.Interfaces
         /// <summary>The paid plans with their live Stripe prices (for the Pricing page).</summary>
         Task<List<SubscriptionPlanDto>> GetPlansAsync();
 
-        /// <summary>Create/reuse a Stripe customer and start a Checkout Session; returns the URL.</summary>
-        Task<string> CreateCheckoutSessionAsync(Guid userId, SubscriptionTier tier, string frontendBaseUrl);
+        /// <summary>Create/reuse a Stripe customer and start a Checkout Session for the given tier
+        /// and billing interval; returns the URL.</summary>
+        Task<string> CreateCheckoutSessionAsync(Guid userId, SubscriptionTier tier, BillingInterval interval, string frontendBaseUrl);
 
         /// <summary>Open a Stripe Billing Portal session for managing/cancelling; returns the URL.</summary>
         Task<string> CreatePortalSessionAsync(Guid userId, string frontendBaseUrl);

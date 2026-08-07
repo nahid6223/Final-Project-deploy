@@ -41,6 +41,10 @@ namespace Movie.Domain.Models.Identity
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;
 
+        /// <summary>Stamped (UTC) on every successful password login. Used for "logins today"
+        /// admin metrics. Null until the user has logged in at least once since this shipped.</summary>
+        public DateTime? LastLoginAt { get; set; }
+
         /// <summary>When true, non-owners can't view this profile or its stats/completed/reviews.</summary>
         public bool IsPrivate { get; set; } = false;
 
@@ -49,6 +53,16 @@ namespace Movie.Domain.Models.Identity
         public string? StripeCustomerId { get; set; }
         public string? StripeSubscriptionId { get; set; }
         public DateTime? SubscriptionExpiresAt { get; set; }
+
+        /// <summary>Billing cadence of the active paid subscription — the Stripe recurring
+        /// interval ("month" or "year"), populated from the webhook. Null while on Standard.</summary>
+        public string? SubscriptionInterval { get; set; }
+
+        /// <summary>Stamped (UTC) when a paid subscription is first activated via Stripe checkout
+        /// (the CheckoutSessionCompleted webhook). Used for "subscriptions purchased today" admin
+        /// metrics. Distinct from SubscriptionExpiresAt (the renewal date). Null for users who have
+        /// never purchased.</summary>
+        public DateTime? SubscriptionStartedAt { get; set; }
 
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     }

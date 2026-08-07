@@ -1079,6 +1079,9 @@ namespace Movie.Persistence.Migrations
                     b.Property<bool>("IsPrivate")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("LastWatchDate")
                         .HasColumnType("datetime2");
 
@@ -1154,6 +1157,12 @@ namespace Movie.Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("SubscriptionExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubscriptionInterval")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("SubscriptionStartedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("SubscriptionTier")

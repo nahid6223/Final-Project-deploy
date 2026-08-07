@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { subscriptionsService } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
+import type { BillingInterval } from '@/types/api';
 
 /** Public plan list with live Stripe prices (for the Pricing page). */
 export function usePlans() {
@@ -22,10 +23,11 @@ export function useSubscription() {
   });
 }
 
-/** Start Stripe Checkout for a paid tier and redirect the browser to it. */
+/** Start Stripe Checkout for a paid tier + billing interval and redirect the browser to it. */
 export function useStartCheckout() {
   return useMutation({
-    mutationFn: (tier: 'Pro' | 'ProPlus') => subscriptionsService.createCheckoutSession(tier),
+    mutationFn: ({ tier, interval }: { tier: 'Pro' | 'ProPlus'; interval: BillingInterval }) =>
+      subscriptionsService.createCheckoutSession(tier, interval),
     onSuccess: (res) => { window.location.href = res.url; },
   });
 }

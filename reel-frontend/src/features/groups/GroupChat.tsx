@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HubConnection } from '@microsoft/signalr';
 import Avatar from '@/components/common/Avatar';
+import MediaUploadField from '@/components/common/MediaUploadField';
 import { buildGroupChatConnection } from '@/api/groupChatHub';
-import { groupMessagesService } from '@/api/services';
+import { groupMessagesService, uploadsService } from '@/api/services';
 import { Modal, ShinyButton } from '@/components/ui';
 import { toast } from '@/store/uiStore';
 import { extractApiError } from '@/api/axiosConfig';
 import { timeAgo, humanizeDuration } from '@/utils/time';
 import { cn } from '@/utils/cn';
-import type { GetGroupMessageDto, Guid } from '@/types/api';
+import type { FileUploadResult, GetGroupMessageDto, Guid } from '@/types/api';
 import { useCreateReport, useGroupMembers } from './hooks';
 
 const PAGE = 30;
@@ -38,8 +39,7 @@ export default function GroupChat({
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [text, setText] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [videoUrl, setVideoUrl] = useState('');
+  const [attachment, setAttachment] = useState<FileUploadResult | null>(null);
   const [showAttach, setShowAttach] = useState(false);
   const [typingUser, setTypingUser] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -181,19 +181,16 @@ export default function GroupChat({
     const conn = connRef.current;
     if (!conn || conn.state !== 'Connected') return;
     const content = text.trim();
-    const img = imageUrl.trim();
-    const vid = videoUrl.trim();
-    if (!content && !img && !vid) return;
+    if (!content && !attachment) return;
     try {
       await conn.invoke('SendMessage', groupId, {
         content: content || null,
-        imageUrl: img || null,
-        videoUrl: vid || null,
+        imageUrl: attachment?.kind === 'image' ? attachment.url : null,
+        videoUrl: attachment?.kind === 'video' ? attachment.url : null,
         replyToMessageId: replyTo?.id ?? null,
       });
       setText('');
-      setImageUrl('');
-      setVideoUrl('');
+      setAttachment(null);
       setShowAttach(false);
       setReplyTo(null);
       setMention(null);
@@ -435,12 +432,14 @@ export default function GroupChat({
           </div>
         )}
 
-        {showAttach && (
-          <div className="mb-2 space-y-2">
-            <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="Image URL"
-              className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/85 placeholder:text-white/30 focus:border-reel-red/50 focus:outline-none" />
-            <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="Video URL"
-              className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/85 placeholder:text-white/30 focus:border-reel-red/50 focus:outline-none" />
+        {(showAttach || attachment) && (
+          <div className="mb-2">
+            <MediaUploadField
+              allowVideo
+              value={attachment}
+              onChange={setAttachment}
+              upload={(file, onProgress) => uploadsService.groupAttachment(groupId, file, onProgress)}
+            />
           </div>
         )}
         <div className="flex items-end gap-2">

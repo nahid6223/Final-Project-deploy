@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { PricingCard } from '@/components/ui';
@@ -6,6 +6,7 @@ import type { PricingTier } from '@/components/ui/PricingCard';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/store/uiStore';
 import { extractApiError } from '@/api/axiosConfig';
+import { cn } from '@/utils/cn';
 import { paths } from '@/routes/paths';
 import { SubscriptionTier } from '@/types/enums';
 import type { SubscriptionPlanDto } from '@/types/api';
@@ -13,12 +14,22 @@ import { usePlans, useSubscription, useStartCheckout, useOpenPortal } from '@/fe
 
 /** Static plan copy — real feature sets actually implemented in the app. Prices come
  *  live from Stripe (see below), with these as the fallback when the API is unreachable. */
-const PLANS: { name: string; tier: SubscriptionTier; tagline: string; featured?: boolean; fallbackPrice: string; perks: string[] }[] = [
+const PLANS: {
+  name: string;
+  tier: SubscriptionTier;
+  tagline: string;
+  featured?: boolean;
+  /** Fallback display prices used only when the live Stripe plans aren't loaded. */
+  fallbackMonthly: string;
+  fallbackAnnualPerMonth?: string;
+  fallbackAnnualPerYear?: string;
+  perks: string[];
+}[] = [
   {
     name: 'Standard',
     tier: SubscriptionTier.Standard,
     tagline: 'The free tier',
-    fallbackPrice: '$0',
+    fallbackMonthly: '$0',
     perks: [
       'Streaming, watchlist & reviews',
       'Duels, tournaments & the country map',
@@ -31,7 +42,9 @@ const PLANS: { name: string; tier: SubscriptionTier; tagline: string; featured?:
     tier: SubscriptionTier.Pro,
     tagline: 'For cinephiles',
     featured: true,
-    fallbackPrice: '$4.99',
+    fallbackMonthly: '$4.99',
+    fallbackAnnualPerMonth: '$3.99',
+    fallbackAnnualPerYear: '$47.88',
     perks: [
       'Everything in Standard',
       'Unlimited groups',
@@ -43,7 +56,9 @@ const PLANS: { name: string; tier: SubscriptionTier; tagline: string; featured?:
     name: 'Pro Plus',
     tier: SubscriptionTier.ProPlus,
     tagline: 'The full reel',
-    fallbackPrice: '$9.99',
+    fallbackMonthly: '$9.99',
+    fallbackAnnualPerMonth: '$7.99',
+    fallbackAnnualPerYear: '$95.88',
     perks: [
       'Everything in Pro',
       'Distinct gold “PRO PLUS” badge',
@@ -51,11 +66,10 @@ const PLANS: { name: string; tier: SubscriptionTier; tagline: string; featured?:
   },
 ];
 
-/** Format a Stripe amount (minor units, e.g. cents) as a display price. */
-function formatPrice(plan: SubscriptionPlanDto | undefined, fallback: string): string {
-  if (!plan) return fallback;
-  const symbol = plan.currency?.toLowerCase() === 'usd' ? '$' : `${plan.currency.toUpperCase()} `;
-  return `${symbol}${(plan.unitAmount / 100).toFixed(2)}`;
+/** Format a Stripe minor-unit amount (e.g. cents) as a display price. */
+function fmtAmount(amount: number, currency = 'usd'): string {
+  const symbol = currency.toLowerCase() === 'usd' ? '$' : `${currency.toUpperCase()} `;
+  return `${symbol}${(amount / 100).toFixed(2)}`;
 }
 
 export default function PricingPage() {
@@ -66,6 +80,8 @@ export default function PricingPage() {
   const checkout = useStartCheckout();
   const portal = useOpenPortal();
 
+  const [annual, setAnnual] = useState(false);
+
   const currentTier = sub?.tier ?? SubscriptionTier.Standard;
   const busy = checkout.isPending || portal.isPending;
 
@@ -74,26 +90,44 @@ export default function PricingPage() {
       toast.info('Checkout cancelled — no changes made.');
   }, []);
 
-  const priceFor = (tier: SubscriptionTier, fallback: string) =>
-    tier === SubscriptionTier.Standard ? '$0' : formatPrice(plans?.find((p) => p.tier === tier), fallback);
+  const planFor = (tier: SubscriptionTier): SubscriptionPlanDto | undefined =>
+    plans?.find((p) => p.tier === tier && p.interval === (annual ? 'year' : 'month'));
+
+  /** Interval-aware price + note for a plan card. Standard is always $0/forever. */
+  const priceInfo = (def: (typeof PLANS)[number]): Pick<PricingTier, 'price' | 'period' | 'priceNote'> => {
+    if (def.tier === SubscriptionTier.Standard) return { price: '$0', period: '/forever' };
+
+    const live = planFor(def.tier);
+    if (!annual) {
+      return { price: live ? fmtAmount(live.unitAmount, live.currency) : def.fallbackMonthly, period: '/mo' };
+    }
+    // Annual: show the monthly-equivalent big, with the yearly total as a note.
+    const perMonth = live ? fmtAmount(live.unitAmount / 12, live.currency) : def.fallbackAnnualPerMonth!;
+    const perYear = live ? fmtAmount(live.unitAmount, live.currency) : def.fallbackAnnualPerYear!;
+    return { price: perMonth, period: '/mo', priceNote: `billed annually (${perYear}/yr)` };
+  };
 
   const ctaFor = (tier: SubscriptionTier): string => {
-    if (tier === currentTier && tier !== SubscriptionTier.Standard) return 'Manage plan';
-    if (tier === currentTier) return 'Current plan';
-    return tier === SubscriptionTier.Standard ? 'Free plan' : `Choose ${tier === SubscriptionTier.Pro ? 'Pro' : 'Pro Plus'}`;
+    if (tier === SubscriptionTier.Standard) return currentTier === SubscriptionTier.Standard ? 'Current plan' : 'Free plan';
+    // Paid tier: a subscriber manages/switches via the portal; a free user picks a plan.
+    if (currentTier !== SubscriptionTier.Standard) return tier === currentTier ? 'Manage plan' : 'Switch plan';
+    return `Choose ${tier === SubscriptionTier.Pro ? 'Pro' : 'Pro Plus'}`;
   };
 
   const onChoose = (tier: SubscriptionTier) => {
     if (busy) return;
     if (tier === SubscriptionTier.Standard) return;
     if (!isAuthenticated) { navigate(paths.login); return; }
-    if (tier === currentTier) {
+    // Already on a paid plan → manage via the billing portal (upgrade/downgrade/cancel happen
+    // there). Never start a second checkout, which would create a parallel subscription.
+    if (currentTier !== SubscriptionTier.Standard) {
       portal.mutate(undefined, { onError: (e) => toast.error(extractApiError(e).message ?? 'Could not open billing portal.') });
       return;
     }
-    checkout.mutate(tier === SubscriptionTier.ProPlus ? 'ProPlus' : 'Pro', {
-      onError: (e) => toast.error(extractApiError(e).message ?? 'Could not start checkout.'),
-    });
+    checkout.mutate(
+      { tier: tier === SubscriptionTier.ProPlus ? 'ProPlus' : 'Pro', interval: annual ? 'annual' : 'monthly' },
+      { onError: (e) => toast.error(extractApiError(e).message ?? 'Could not start checkout.') },
+    );
   };
 
   return (
@@ -104,12 +138,48 @@ export default function PricingPage() {
         <p className="mx-auto mt-3 max-w-md text-white/50">Go Pro for unlimited groups &amp; custom lists and a gold badge on your profile. Cancel anytime.</p>
       </motion.div>
 
-      <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      {/* Monthly / Annual billing toggle */}
+      <div className="mt-8 flex items-center justify-center gap-3">
+        <div className="inline-flex rounded-full border border-white/10 bg-noir-100/60 p-1">
+          {([['Monthly', false], ['Annual', true]] as const).map(([label, isAnnual]) => (
+            <button
+              key={label}
+              onClick={() => setAnnual(isAnnual)}
+              className={cn(
+                'relative rounded-full px-5 py-2 text-sm font-medium transition-colors',
+                annual === isAnnual ? 'text-white' : 'text-white/55 hover:text-white/85',
+              )}
+            >
+              {annual === isAnnual && (
+                <motion.span
+                  layoutId="billing-interval-pill"
+                  className="absolute inset-0 rounded-full bg-reel-red/15 ring-1 ring-reel-red/50 shadow-glow-sm"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                />
+              )}
+              <span className="relative z-10">{label}</span>
+            </button>
+          ))}
+        </div>
+        {annual && (
+          <motion.span
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="rounded-full border border-reel-red/50 bg-reel-red/10 px-3 py-1 text-xs font-semibold text-reel-red-soft"
+          >
+            Save 20%
+          </motion.span>
+        )}
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         {PLANS.map((p) => {
+          const { price, period, priceNote } = priceInfo(p);
           const card: PricingTier = {
             name: p.name,
-            price: priceFor(p.tier, p.fallbackPrice),
-            period: p.tier === SubscriptionTier.Standard ? '/forever' : '/mo',
+            price,
+            period,
+            priceNote,
             tagline: p.tagline,
             perks: p.perks,
             featured: p.featured,

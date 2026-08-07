@@ -1,9 +1,14 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Movie.Application.Dtos.Chat;
 using Movie.Application.Dtos.UserList;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Application.Settings;
+using Movie.Domain.Enums;
+using Movie.Domain.Interfaces.Repositories;
+using Movie.Domain.Models.Identity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,6 +34,10 @@ namespace Movie.Infrustructure.Services
         private readonly IFilmService _films;
         private readonly ISeriesService _series;
         private readonly ICategoryService _categories;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly IGroupBanRepository _groupBans;
+        private readonly IChannelRepository _channels;
+        private readonly IGroupReportRepository _groupReports;
         private readonly ILogger<GeminiChatService> _logger;
 
         // gemini-1.5-flash (original spec) was retired; "gemini-flash-latest" currently resolves to a
@@ -48,6 +57,10 @@ namespace Movie.Infrustructure.Services
             IFilmService films,
             ISeriesService series,
             ICategoryService categories,
+            UserManager<AppUser> userManager,
+            IGroupBanRepository groupBans,
+            IChannelRepository channels,
+            IGroupReportRepository groupReports,
             ILogger<GeminiChatService> logger)
         {
             _http = http;
@@ -57,6 +70,10 @@ namespace Movie.Infrustructure.Services
             _films = films;
             _series = series;
             _categories = categories;
+            _userManager = userManager;
+            _groupBans = groupBans;
+            _channels = channels;
+            _groupReports = groupReports;
             _logger = logger;
         }
 
@@ -76,10 +93,19 @@ namespace Movie.Infrustructure.Services
             "LISTS: You can manage the user's custom lists with the tools. To add or remove a title, first " +
             "search_catalog to get its id and type, and use get_list to see existing lists before creating a " +
             "duplicate. After acting, confirm what you did in plain language.\n\n" +
+            "ADMIN SUMMARY (exception to the strict scope above): You have one admin-only tool, " +
+            "get_daily_summary, that reports today's operational counts (new logins, new subscriptions " +
+            "purchased, users banned across all groups, and pending admin/moderator approvals). When an admin " +
+            "asks to \"analyze today\" or for today's stats / a daily summary, call get_daily_summary and " +
+            "report the numbers plainly (a short sentence or a compact list). Only trust the tool's real " +
+            "returned counts — never invent or estimate these figures. Access is enforced by the server: if " +
+            "the tool returns denied:true, the caller isn't an admin — briefly tell them this is an " +
+            "admin-only feature and do not retry. Never claim a user is or isn't an admin yourself; rely on " +
+            "the tool result.\n\n" +
             "STYLE: Be concise, friendly and helpful. Keep replies short. Use as few tool calls as " +
             "necessary — when you need several, request them together in one step rather than one at a time.";
 
-        public async Task<string> SendMessageAsync(Guid userId, IReadOnlyList<ChatMessageDto> messages)
+        public async Task<string> SendMessageAsync(Guid userId, bool isAdmin, IReadOnlyList<ChatMessageDto> messages)
         {
             if (string.IsNullOrWhiteSpace(_settings.ApiKey))
                 return "The assistant isn't configured yet (missing Gemini API key).";
@@ -123,7 +149,7 @@ namespace Movie.Infrustructure.Services
                         var name = call["name"]?.GetValue<string>() ?? string.Empty;
                         var args = call["args"] as JsonObject ?? new JsonObject();
                         JsonObject result;
-                        try { result = await ExecuteToolAsync(userId, name, args); }
+                        try { result = await ExecuteToolAsync(userId, isAdmin, name, args); }
                         catch (Exception ex) { result = new JsonObject { ["error"] = ex.Message }; }
                         responseParts.Add(new JsonObject
                         {
@@ -181,7 +207,7 @@ namespace Movie.Infrustructure.Services
 
         // ---- Tool execution (reuses existing services) ----------------------------------------
 
-        private Task<JsonObject> ExecuteToolAsync(Guid userId, string name, JsonObject args) => name switch
+        private Task<JsonObject> ExecuteToolAsync(Guid userId, bool isAdmin, string name, JsonObject args) => name switch
         {
             "search_catalog" => SearchCatalogAsync(args),
             "browse_by_genre" => BrowseByGenreAsync(args),
@@ -189,6 +215,7 @@ namespace Movie.Infrustructure.Services
             "add_to_list" => AddToListAsync(userId, args),
             "remove_from_list" => RemoveFromListAsync(userId, args),
             "get_list" => GetListAsync(userId, args),
+            "get_daily_summary" => GetDailySummaryAsync(isAdmin),
             _ => Task.FromResult(new JsonObject { ["error"] = $"Unknown tool '{name}'." }),
         };
 
@@ -294,6 +321,48 @@ namespace Movie.Infrustructure.Services
             return new JsonObject { ["lists"] = lists };
         }
 
+        /// <summary>
+        /// Admin-only "today at a glance" counts. The role gate is enforced here server-side using the
+        /// caller's JWT-derived <paramref name="isAdmin"/> — the model is never trusted to self-restrict.
+        /// All counts are since midnight UTC (the app stores every timestamp as UTC).
+        /// Metrics reflect only what is honestly tracked: logins (AppUser.LastLoginAt), subscription
+        /// purchases (AppUser.SubscriptionStartedAt, stamped on Stripe checkout), group bans today
+        /// (GroupBan.BannedAt), and the two real pending-approval queues (pending Channels awaiting admin
+        /// approval + pending group Reports awaiting moderator action).
+        /// </summary>
+        private async Task<JsonObject> GetDailySummaryAsync(bool isAdmin)
+        {
+            if (!isAdmin)
+                return new JsonObject
+                {
+                    ["error"] = "This tool is restricted to administrators.",
+                    ["denied"] = true,
+                };
+
+            var todayUtc = DateTime.UtcNow.Date; // midnight UTC — matches how all timestamps are stored.
+
+            var newLogins = await _userManager.Users.CountAsync(u => u.LastLoginAt >= todayUtc);
+            var newSubscriptions = await _userManager.Users.CountAsync(u => u.SubscriptionStartedAt >= todayUtc);
+            var usersBanned = await _groupBans.CountAsync(b => b.BannedAt >= todayUtc);
+            var pendingChannels = await _channels.CountAsync(c => c.Status == ChannelStatus.Pending);
+            var pendingGroupReports = await _groupReports.CountAsync(r => r.Status == GroupReportStatus.Pending);
+
+            return new JsonObject
+            {
+                ["date"] = todayUtc.ToString("yyyy-MM-dd"),
+                ["timezone"] = "UTC",
+                ["newLoginsToday"] = newLogins,
+                ["newSubscriptionsToday"] = newSubscriptions,
+                ["usersBannedToday"] = usersBanned,
+                ["pendingApprovals"] = pendingChannels + pendingGroupReports,
+                ["pendingApprovalsBreakdown"] = new JsonObject
+                {
+                    ["pendingChannels"] = pendingChannels,
+                    ["pendingGroupReports"] = pendingGroupReports,
+                },
+            };
+        }
+
         // ---- Tool declarations sent to Gemini --------------------------------------------------
 
         private static JsonArray BuildTools()
@@ -357,6 +426,11 @@ namespace Movie.Infrustructure.Services
                 Decl("get_list",
                     "List the user's custom lists, or get one list's contents. Pass listId to get a single list's items; omit listId (or pass 'my lists') to get all of the user's lists.",
                     Obj(("listId", StrParam("A specific list id, or omit for all the user's lists."))),
+                    Array.Empty<string>()),
+
+                Decl("get_daily_summary",
+                    "ADMIN ONLY. Returns today's operational counts (since midnight UTC): new logins, new subscriptions purchased, users banned across all groups, and pending admin/moderator approvals (pending channels + pending group reports). Use this when an admin asks to 'analyze today', for today's stats, or for a daily/admin summary. Access is enforced server-side: for a non-admin it returns {denied:true} — relay a brief refusal, do not retry.",
+                    Obj(),
                     Array.Empty<string>()),
             };
 

@@ -27,7 +27,10 @@ namespace Movie.API.Controllers
                 return BadRequest("At least one message is required.");
 
             var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var reply = await _chatService.SendMessageAsync(userId, request.Messages);
+            // Role is read from the (server-validated) JWT — the gate for admin-only tools lives in
+            // the service, so the model can never grant itself admin capabilities.
+            var isAdmin = User.IsInRole("Admin");
+            var reply = await _chatService.SendMessageAsync(userId, isAdmin, request.Messages);
             return Ok(new ChatResponseDto(reply));
         }
     }

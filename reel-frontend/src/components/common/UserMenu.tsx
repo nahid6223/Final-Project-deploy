@@ -1,12 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
+import Avatar from '@/components/common/Avatar';
 import { useAuth } from '@/hooks/useAuth';
+import { usersService } from '@/api/services';
+import { useAuthStore } from '@/store/authStore';
 import { paths } from '@/routes/paths';
 
 /** Avatar button + dropdown for authenticated users. */
 export default function UserMenu() {
   const { user, isAdmin, roles, logout } = useAuth();
+  const setAvatar = useAuthStore((s) => s.setAvatar);
+
+  // The auth store's user comes from the JWT (no avatar). Sync the avatar in from the
+  // shared ['me'] profile query — it populates the navbar avatar on load and, because
+  // the Edit-Profile save invalidates ['me'], refreshes it after an avatar change too.
+  const { data: me } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => usersService.getMe(),
+    staleTime: 30_000,
+  });
+  useEffect(() => {
+    if (me) setAvatar(me.profilePictureUrl ?? null);
+  }, [me?.profilePictureUrl, setAvatar]);
   // Moderators have access to a subset of the admin panel (Users, Channels), so they
   // see the link too. Server + route guards still enforce the per-section access.
   const canAccessAdmin = isAdmin || roles.includes('Moderator');
@@ -21,8 +38,6 @@ export default function UserMenu() {
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
-
-  const initial = (user?.username || user?.email || '?').charAt(0).toUpperCase();
 
   const go = (to: string) => {
     setOpen(false);
@@ -42,10 +57,11 @@ export default function UserMenu() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-red-sheen text-sm font-bold text-white ring-1 ring-white/10 transition-transform hover:scale-105"
+        className="rounded-full transition-transform hover:scale-105"
         aria-label="Account menu"
       >
-        {initial}
+        {/* Renders the avatar <img> when a URL is present; falls back to the initial otherwise. */}
+        <Avatar name={user?.username || user?.email} src={user?.profilePictureUrl} size="sm" />
       </button>
 
       <AnimatePresence>

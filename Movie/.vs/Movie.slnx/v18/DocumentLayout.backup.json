@@ -1128,7 +1128,7 @@
               "RelativeDocumentMoniker": "src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
               "RelativeToolTip": "src\\Infrustructure\\Movie.Infrustructure\\DependencyInjection.cs",
-              "ViewState": "AgIAABcAAAAAAAAAAAAgwCgAAAAVAAAAAAAAAA==",
+              "ViewState": "AgIAABsAAAAAAAAAAAAgwDcAAAA6AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-10T11:31:03.088Z",
               "EditorCaption": ""
@@ -1143,8 +1143,7 @@
               "RelativeToolTip": "src\\Core\\Movie.Domain\\Models\\Identity\\AppUser.cs",
               "ViewState": "AgIAACgAAAAAAAAAAAAuwDMAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-08T06:05:44.869Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-08T06:05:44.869Z"
             },
             {
               "$type": "Document",
