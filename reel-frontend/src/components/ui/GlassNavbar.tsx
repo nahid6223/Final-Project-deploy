@@ -7,6 +7,8 @@ export interface NavItem {
   key: string;
   label: string;
   icon?: ReactNode;
+  /** Show a small red notification dot on this item (e.g. Tasks has a claimable reward). */
+  dot?: boolean;
 }
 
 interface GlassNavbarProps {
@@ -86,6 +88,9 @@ export default function GlassNavbar({
                     )}
                     {item.icon && <span className="relative z-10">{item.icon}</span>}
                     <span className="relative z-10">{item.label}</span>
+                    {item.dot && (
+                      <span className="absolute right-1.5 top-1 z-20 h-2 w-2 rounded-full bg-reel-red shadow-[0_0_6px_rgba(239,35,60,0.85)]" />
+                    )}
                   </button>
                 </li>
               );
@@ -121,6 +126,7 @@ export default function GlassNavbar({
                     >
                       {item.icon && <span>{item.icon}</span>}
                       {item.label}
+                      {item.dot && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-reel-red" />}
                     </button>
                   </li>
                 );

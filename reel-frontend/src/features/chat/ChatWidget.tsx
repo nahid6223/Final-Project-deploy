@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { chatService, type ChatMessage } from '@/api/services';
 import { cn } from '@/utils/cn';
+
+// The 3D robot pulls in R3F/three (~heavy). Lazy-load it so it never touches the
+// initial bundle — the chunk is fetched only once ChatWidget mounts.
+const RobotToggle = lazy(() => import('./RobotToggle'));
 
 const GREETING: ChatMessage = {
   role: 'assistant',
@@ -44,23 +48,40 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Floating toggle button */}
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={open ? 'Close assistant' : 'Open REEL assistant'}
-        className="fixed bottom-5 right-5 z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-red-sheen text-white shadow-[0_10px_40px_-8px_rgba(229,9,20,0.7)] ring-1 ring-white/15 transition-transform hover:scale-105 active:scale-95"
-      >
-        {open ? (
+      {/* Floating toggle. Closed → the 3D robot (opens chat). Open → a light X
+          button (closes). Only the "open" trigger visual changed; the chat panel
+          below is untouched. */}
+      {open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Close assistant"
+          className="fixed bottom-5 right-5 z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-red-sheen text-white shadow-[0_10px_40px_-8px_rgba(229,9,20,0.7)] ring-1 ring-white/15 transition-transform hover:scale-105 active:scale-95"
+        >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
-        ) : (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 0 1 12.5 3 8.38 8.38 0 0 1 21 11.5z" />
-          </svg>
-        )}
-      </button>
+        </button>
+      ) : (
+        <Suspense
+          fallback={
+            // Shown while the 3D chunk/model loads. Still fully functional as a
+            // button so the assistant is reachable even before the robot renders.
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="Open REEL assistant"
+              className="fixed bottom-5 right-5 z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-red-sheen text-white shadow-[0_10px_40px_-8px_rgba(229,9,20,0.7)] ring-1 ring-white/15 transition-transform hover:scale-105 active:scale-95"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 0 1 12.5 3 8.38 8.38 0 0 1 21 11.5z" />
+              </svg>
+            </button>
+          }
+        >
+          <RobotToggle onClick={() => setOpen(true)} label="Open REEL assistant" />
+        </Suspense>
+      )}
 
       <AnimatePresence>
         {open && (

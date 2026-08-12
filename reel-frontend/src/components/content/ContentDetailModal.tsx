@@ -96,6 +96,7 @@ function DetailBody({
   seasonsLine,
   actions,
   cast,
+  collection,
   review,
 }: {
   title: string;
@@ -110,6 +111,7 @@ function DetailBody({
   seasonsLine?: string;
   actions: ReactNode;
   cast?: ReactNode;
+  collection?: ReactNode;
   review?: ReactNode;
 }) {
   const embed = youTubeEmbed(trailerUrl, { autoplay: true });
@@ -157,6 +159,8 @@ function DetailBody({
       {actions}
 
       {cast}
+
+      {collection}
 
       {review}
     </div>
@@ -247,6 +251,67 @@ function CastSection({ kind, id }: { kind: 'film' | 'series'; id: Guid }) {
           {expanded ? 'Show less' : `Show all ${cast.length}`}
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * Franchise / collection row for a film — the films in the same TMDB collection that
+ * exist in our catalog, in story order, as a horizontal scroll of poster cards with a
+ * position badge (1, 2, 3…). Same card treatment as the Cast portraits. Hidden entirely
+ * when the film is standalone or only one catalog entry exists (backend returns 204 →
+ * null). Clicking a card swaps the modal to that film; the current film is highlighted.
+ */
+function CollectionSection({ filmId }: { filmId: Guid }) {
+  const modal = useContentModal();
+
+  const { data } = useQuery({
+    queryKey: ['collection', filmId],
+    queryFn: () => filmsService.collection(filmId),
+    staleTime: 5 * 60_000,
+  });
+
+  if (!data || data.films.length < 2) return null;
+
+  return (
+    <div className="border-t border-white/5 pt-4">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/40">{data.name}</h3>
+      <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
+        {data.films.map((f) => {
+          const current = f.id === filmId;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => modal.openFilmById(f.id)}
+              className="group w-28 shrink-0 text-left sm:w-32"
+            >
+              <div
+                className={cn(
+                  'relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-red-sheen ring-1 transition-transform group-hover:-translate-y-0.5',
+                  current ? 'ring-2 ring-reel-red/70' : 'ring-white/10 group-hover:ring-white/25',
+                )}
+              >
+                <span className="absolute left-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur-sm">
+                  {f.position}
+                </span>
+                {f.posterUrl && (
+                  <img
+                    src={posterUrl(f.posterUrl, 'w342')}
+                    alt=""
+                    className="relative h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                )}
+              </div>
+              <span className={cn('mt-2 block truncate text-sm font-medium', current ? 'text-reel-red' : 'text-white/90')}>
+                {f.title}
+              </span>
+              {f.releaseYear && <span className="block text-xs text-white/45">{f.releaseYear}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -428,6 +493,7 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
         </div>
       }
       cast={<CastSection kind="film" id={film.id} />}
+      collection={<CollectionSection filmId={film.id} />}
       review={<YourReview target={{ filmId: film.id }} />}
     />
   );

@@ -1,4 +1,5 @@
 import { useOutlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import RedNoirBackground from '@/components/common/RedNoirBackground';
 import RouteErrorBoundary from '@/components/common/RouteErrorBoundary';
@@ -13,6 +14,7 @@ import ChatWidget from '@/features/chat/ChatWidget';
 import { GlassNavbar, ShinyButton } from '@/components/ui';
 import type { NavItem } from '@/components/ui';
 import { useAuthStore } from '@/store/authStore';
+import { questsService, QUESTS_CLAIMABLE_KEY } from '@/api/services';
 import { paths } from '@/routes/paths';
 
 const NAV: NavItem[] = [
@@ -35,6 +37,18 @@ export default function ClientLayout() {
   const outlet = useOutlet();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
+  // Lightweight "does the user have a reward to claim?" signal → red dot on the Tasks nav item.
+  // Shares the ['quests'] cache prefix, so any claim/quest-advancing action refreshes it automatically.
+  const { data: claimable } = useQuery({
+    queryKey: QUESTS_CLAIMABLE_KEY,
+    queryFn: questsService.claimable,
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+  const items = NAV.map((n) =>
+    n.key === paths.tasks ? { ...n, dot: isAuthenticated && !!claimable?.hasClaimable } : n,
+  );
+
   // active tab = the longest nav path that prefixes the current location
   const activeKey =
     NAV.map((n) => n.key)
@@ -48,7 +62,7 @@ export default function ClientLayout() {
       {/* Provider wraps the navbar too, so the quick-search dropdown can open modals. */}
       <ContentModalProvider>
         <GlassNavbar
-          items={NAV}
+          items={items}
           activeKey={activeKey}
           onSelect={(key) => navigate(key)}
           brand={

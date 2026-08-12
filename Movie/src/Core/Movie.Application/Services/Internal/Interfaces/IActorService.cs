@@ -16,6 +16,7 @@ namespace Movie.Application.Services.Internal.Interfaces
             bool? hasWonOscar = null,
             bool? isAlive = null,
             string? sortBy = null,
+            string? search = null,
             int page = 1,
             int pageSize = 20);
         Task<GetActorDto?> GetByIdAsync(Guid id);

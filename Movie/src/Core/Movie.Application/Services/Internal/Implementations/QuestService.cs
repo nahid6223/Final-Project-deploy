@@ -105,19 +105,24 @@ namespace Movie.Application.Services.Internal.Implementations
                 {
                     case QuestType.OneTime:
                         {
+                            // One-time quests are MANUAL-claim too: completion records the quest as reached
+                            // (autoGrant:false) and withholds the reward until a claim call.
                             var q = quests[0];
                             if (existing.Any(e => e.QuestId == q.Id)) return;
                             if (await IsOneTimeSatisfiedAsync(userId, trigger))
-                                await CompleteAsync(userId, q, 0, null, credit);
+                                await CompleteAsync(userId, q, 0, null, credit, autoGrant: false);
                             break;
                         }
                     case QuestType.Tiered:
                         {
+                            // Tiered milestones are MANUAL-claim: crossing a threshold only records the tier
+                            // as reached (autoGrant:false) — the reward waits for a claim call. Only the
+                            // Repeatable (Weekly Winner) quest keeps its original instant credit.
                             var metric = await ComputeTierMetricAsync(userId, trigger);
                             foreach (var q in quests)
                             {
                                 if (q.TierThreshold is int th && metric >= th && existing.All(e => e.QuestId != q.Id))
-                                    await CompleteAsync(userId, q, th, null, credit);
+                                    await CompleteAsync(userId, q, th, null, credit, autoGrant: false);
                             }
                             break;
                         }
@@ -129,7 +134,7 @@ namespace Movie.Application.Services.Internal.Implementations
                             var cycleKey = CurrentWeekKey();
                             if (existing.Any(e => e.QuestId == q.Id && e.CycleKey == cycleKey)) return;
                             if (await HasCompletedFilmAsync(userId, winnerFilmId.Value))
-                                await CompleteAsync(userId, q, 0, cycleKey, credit);
+                                await CompleteAsync(userId, q, 0, cycleKey, credit, autoGrant: true);
                             break;
                         }
                 }
@@ -140,29 +145,40 @@ namespace Movie.Application.Services.Internal.Implementations
             }
         }
 
-        private async Task CompleteAsync(Guid userId, Quest quest, int tier, string? cycleKey, bool credit)
+        private async Task CompleteAsync(Guid userId, Quest quest, int tier, string? cycleKey, bool credit, bool autoGrant)
         {
+            // A row is left UNCLAIMED (ClaimedAt = null → claimable) only for a manual-claim quest reached
+            // through real play post-ship (autoGrant:false, credit:true). Everything else — instant-credit
+            // quests, and any baseline pass (credit:false, which must never pay out retroactively) — is
+            // stamped claimed immediately so it can never later be claimed for tokens.
+            var now = DateTime.UtcNow;
+            var leaveUnclaimed = !autoGrant && credit;
+
             var row = new UserQuestProgress
             {
                 UserId = userId,
                 QuestId = quest.Id,
-                CompletedAt = DateTime.UtcNow,
+                CompletedAt = now,
                 CurrentTier = tier,
                 CycleKey = cycleKey,
-                Credited = credit,
+                Credited = false,
+                ClaimedAt = leaveUnclaimed ? (DateTime?)null : now,
             };
-            await _progressRepo.AddAsync(row);
-            await _progressRepo.SaveChangesAsync();
 
-            if (credit && quest.TokenReward > 0)
+            // Only instant-credit quests pay out here; manual-claim rewards are released by ClaimTierAsync.
+            if (autoGrant && credit && quest.TokenReward > 0)
             {
                 var user = await _userManager.FindByIdAsync(userId.ToString());
                 if (user != null)
                 {
                     user.Tokens += quest.TokenReward;
                     await _userManager.UpdateAsync(user);
+                    row.Credited = true;
                 }
             }
+
+            await _progressRepo.AddAsync(row);
+            await _progressRepo.SaveChangesAsync();
         }
 
         // ---- satisfaction checks ---------------------------------------------------------------
@@ -191,7 +207,7 @@ namespace Movie.Application.Services.Internal.Implementations
 
         private async Task<int> ComputeTierMetricAsync(Guid userId, QuestTriggerType trigger) => trigger switch
         {
-            QuestTriggerType.FollowersGained => await _followRepo.CountAsync(f => f.FollowingId == userId),
+            QuestTriggerType.FollowersGained => await _followRepo.CountAsync(f => f.FollowingId == userId && f.Status == Movie.Domain.Enums.FollowStatus.Accepted),
             QuestTriggerType.FilmsWatched => await _watchHistoryRepo
                 .GetAll(w => w.UserId == userId && w.IsCompleted && w.FilmId != null)
                 .Select(w => w.FilmId!.Value).Distinct().CountAsync(),
@@ -278,28 +294,21 @@ namespace Movie.Application.Services.Internal.Implementations
             var oneTime = allQuests
                 .Where(q => q.Type == QuestType.OneTime)
                 .OrderBy(q => q.SortOrder)
-                .Select(q =>
-                {
-                    var row = doneByQuest.TryGetValue(q.Id, out var rows) ? rows.First() : null;
-                    return new OneTimeQuestDto(q.Id, q.Title, q.Description, q.Icon, q.TokenReward,
-                        row != null, row?.CompletedAt);
-                })
+                .Select(q => BuildOneTimeDto(q, doneByQuest.TryGetValue(q.Id, out var rows) ? rows.First() : null))
                 .ToList();
 
-            // Tiered — one card per track
+            // Tiered — one card per track, built via the shared builder so the claim endpoint returns
+            // the exact same shape.
+            var tieredTriggers = allQuests.Where(q => q.Type == QuestType.Tiered)
+                .GroupBy(q => q.TriggerType)
+                .OrderBy(g => g.Min(q => q.SortOrder))
+                .Select(g => g.Key)
+                .ToList();
             var tiered = new List<TieredQuestDto>();
-            foreach (var group in allQuests.Where(q => q.Type == QuestType.Tiered)
-                         .GroupBy(q => q.TriggerType)
-                         .OrderBy(g => g.Min(q => q.SortOrder)))
+            foreach (var trigger in tieredTriggers)
             {
-                var tierQuests = group.OrderBy(q => q.TierThreshold ?? 0).ToList();
-                var metric = await ComputeTierMetricAsync(userId, group.Key);
-                var tiers = tierQuests.Select(q => new TierDto(
-                    q.TierThreshold ?? 0, q.TokenReward, doneByQuest.ContainsKey(q.Id))).ToList();
-                var next = tierQuests.FirstOrDefault(q => (q.TierThreshold ?? 0) > metric && !doneByQuest.ContainsKey(q.Id));
-                var meta = TieredMeta.TryGetValue(group.Key, out var m) ? m : (tierQuests[0].Title, tierQuests[0].Description, tierQuests[0].Icon);
-                tiered.Add(new TieredQuestDto(group.Key.ToString(), meta.Item1, meta.Item2, meta.Item3,
-                    metric, next?.TierThreshold, tiers));
+                var dto = await BuildTieredDtoAsync(userId, trigger);
+                if (dto != null) tiered.Add(dto);
             }
 
             // Repeatable
@@ -318,5 +327,121 @@ namespace Movie.Application.Services.Internal.Implementations
 
             return new QuestsOverviewDto(oneTime, tiered, repeatable, user?.Tokens ?? 0);
         }
+
+        /// <summary>Projects a single tiered track for a user (reached/claimed per tier + claimable state).
+        /// Shared by the board projection and the claim endpoint so both stay in lockstep.</summary>
+        private async Task<TieredQuestDto?> BuildTieredDtoAsync(Guid userId, QuestTriggerType trigger)
+        {
+            var tierQuests = (await _questRepo.GetAllAsync(q => q.Type == QuestType.Tiered && q.TriggerType == trigger))
+                .OrderBy(q => q.TierThreshold ?? 0)
+                .ToList();
+            if (tierQuests.Count == 0) return null;
+
+            var questIds = tierQuests.Select(q => q.Id).ToList();
+            var rows = await _progressRepo.GetAllAsync(p => p.UserId == userId && questIds.Contains(p.QuestId));
+            var rowByQuest = rows.GroupBy(p => p.QuestId).ToDictionary(g => g.Key, g => g.First());
+            var metric = await ComputeTierMetricAsync(userId, trigger);
+
+            var tiers = tierQuests.Select(q =>
+            {
+                rowByQuest.TryGetValue(q.Id, out var row);
+                return new TierDto(q.TierThreshold ?? 0, q.TokenReward, row != null, row?.ClaimedAt != null);
+            }).ToList();
+
+            var next = tierQuests.FirstOrDefault(q => (q.TierThreshold ?? 0) > metric && !rowByQuest.ContainsKey(q.Id));
+            var meta = TieredMeta.TryGetValue(trigger, out var m) ? m : (tierQuests[0].Title, tierQuests[0].Description, tierQuests[0].Icon);
+
+            // Next claim = lowest reached-but-unclaimed tier (tierQuests is threshold-ascending).
+            var nextClaim = tierQuests.FirstOrDefault(q => rowByQuest.TryGetValue(q.Id, out var r) && r.ClaimedAt == null);
+
+            return new TieredQuestDto(
+                trigger.ToString(), meta.Item1, meta.Item2, meta.Item3,
+                metric, next?.TierThreshold, nextClaim != null, nextClaim?.TokenReward ?? 0, tiers);
+        }
+
+        public async Task<ClaimTierResultDto> ClaimTierAsync(Guid userId, QuestTriggerType trigger)
+        {
+            var tierQuests = (await _questRepo.GetAllAsync(q => q.Type == QuestType.Tiered && q.TriggerType == trigger))
+                .OrderBy(q => q.TierThreshold ?? 0)
+                .ToList();
+            if (tierQuests.Count == 0)
+                throw new KeyNotFoundException("Quest not found.");
+
+            var questIds = tierQuests.Select(q => q.Id).ToList();
+            var rows = await _progressRepo.GetAllAsync(
+                p => p.UserId == userId && questIds.Contains(p.QuestId), enableTracking: true);
+            var rowByQuest = rows.GroupBy(p => p.QuestId).ToDictionary(g => g.Key, g => g.First());
+
+            // Lowest reached-but-unclaimed tier — claim exactly one per call.
+            var target = tierQuests.FirstOrDefault(q => rowByQuest.TryGetValue(q.Id, out var r) && r.ClaimedAt == null);
+            if (target == null)
+                throw new InvalidOperationException("No reward available to claim.");
+
+            var row = rowByQuest[target.Id];
+            var user = await _userManager.FindByIdAsync(userId.ToString())
+                ?? throw new KeyNotFoundException("User not found.");
+
+            var reward = target.TokenReward;
+            if (reward > 0)
+            {
+                user.Tokens += reward;
+                await _userManager.UpdateAsync(user);
+            }
+
+            row.ClaimedAt = DateTime.UtcNow;
+            row.Credited = reward > 0;
+            _progressRepo.Update(row);
+            await _progressRepo.SaveChangesAsync();
+
+            var dto = await BuildTieredDtoAsync(userId, trigger);
+            return new ClaimTierResultDto(reward, user.Tokens, dto!);
+        }
+
+        /// <summary>Projects a one-time quest for a user (completed/claimed/claimable). Shared by the board
+        /// projection and the claim endpoint so both stay in lockstep.</summary>
+        private static OneTimeQuestDto BuildOneTimeDto(Quest quest, UserQuestProgress? row)
+        {
+            var completed = row != null;
+            var claimed = row?.ClaimedAt != null;
+            return new OneTimeQuestDto(
+                quest.Id, quest.Title, quest.Description, quest.Icon, quest.TokenReward,
+                completed, row?.CompletedAt, claimed, completed && !claimed);
+        }
+
+        public async Task<ClaimOneTimeResultDto> ClaimOneTimeAsync(Guid userId, Guid questId)
+        {
+            var quest = (await _questRepo.GetAllAsync(q => q.Id == questId && q.Type == QuestType.OneTime)).FirstOrDefault();
+            if (quest == null)
+                throw new KeyNotFoundException("Quest not found.");
+
+            var row = (await _progressRepo.GetAllAsync(
+                p => p.UserId == userId && p.QuestId == questId, enableTracking: true)).FirstOrDefault();
+            if (row == null)
+                throw new InvalidOperationException("Quest not completed yet.");
+            if (row.ClaimedAt != null)
+                throw new InvalidOperationException("Reward already claimed.");
+
+            var user = await _userManager.FindByIdAsync(userId.ToString())
+                ?? throw new KeyNotFoundException("User not found.");
+
+            var reward = quest.TokenReward;
+            if (reward > 0)
+            {
+                user.Tokens += reward;
+                await _userManager.UpdateAsync(user);
+            }
+
+            row.ClaimedAt = DateTime.UtcNow;
+            row.Credited = reward > 0;
+            _progressRepo.Update(row);
+            await _progressRepo.SaveChangesAsync();
+
+            return new ClaimOneTimeResultDto(reward, user.Tokens, BuildOneTimeDto(quest, row));
+        }
+
+        // A row with ClaimedAt == null is exactly a reached tier / completed one-time quest awaiting a claim
+        // (auto-granted repeatable + baseline rows are always stamped claimed), so this one check covers both.
+        public Task<bool> HasClaimableAsync(Guid userId) =>
+            _progressRepo.AnyAsync(p => p.UserId == userId && p.ClaimedAt == null);
     }
 }

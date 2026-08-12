@@ -49,6 +49,8 @@ namespace Movie.Application.Services.Internal.Implementations
             var followingCount = await _followService.GetFollowingCountAsync(userId);
             var isFollowedByMe = viewerId != null && viewerId.Value != userId
                 && await _followService.IsFollowingAsync(viewerId.Value, userId);
+            var hasPendingRequest = viewerId != null && viewerId.Value != userId && !isFollowedByMe
+                && await _followService.HasPendingRequestAsync(viewerId.Value, userId);
             var frameName = await _inventoryService.GetEquippedFrameNameAsync(userId);
 
             return new PublicProfileDto(
@@ -65,7 +67,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 followingCount,
                 isFollowedByMe,
                 user.SubscriptionTier,
-                frameName
+                frameName,
+                hasPendingRequest
             );
         }
 
@@ -77,8 +80,10 @@ namespace Movie.Application.Services.Internal.Implementations
 
             var isFollowedByMe = viewerId != null && viewerId.Value != userId
                 && await _followService.IsFollowingAsync(viewerId.Value, userId);
+            var hasPendingRequest = viewerId != null && viewerId.Value != userId && !isFollowedByMe
+                && await _followService.HasPendingRequestAsync(viewerId.Value, userId);
 
-            return new MinimalProfileDto(user.Id, user.UserName ?? string.Empty, user.ProfilePictureUrl, isFollowedByMe);
+            return new MinimalProfileDto(user.Id, user.UserName ?? string.Empty, user.ProfilePictureUrl, isFollowedByMe, hasPendingRequest);
         }
 
         public async Task<bool> IsProfilePrivateAsync(Guid userId)

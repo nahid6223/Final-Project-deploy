@@ -70,5 +70,16 @@ namespace Movie.API.Controllers
             var result = await _filmService.GetSimilarAsync(filmId);
             return Ok(result);
         }
+
+        // Franchise/collection this film belongs to (name + ordered films present in our
+        // catalog). 204 when the film is standalone or has <2 catalog entries, so the
+        // client can simply skip rendering the section.
+        [HttpGet("{filmId}/collection")]
+        public async Task<IActionResult> GetCollection(Guid filmId)
+        {
+            var result = await _filmService.GetCollectionAsync(filmId);
+            if (result == null) return NoContent();
+            return Ok(result);
+        }
     }
 }

@@ -28,12 +28,15 @@ import SettingsPage from '@/features/settings/SettingsPage';
 import AdminTournamentsPage from '@/features/admin/AdminTournamentsPage';
 import AdminFilmsPage from '@/features/admin/AdminFilmsPage';
 import AdminSeriesPage from '@/features/admin/AdminSeriesPage';
+import AdminActorsPage from '@/features/admin/AdminActorsPage';
 import AdminUsersPage from '@/features/admin/AdminUsersPage';
 import AdminChannelsPage from '@/features/admin/AdminChannelsPage';
 import ActorDetailPage from '@/features/actor/ActorDetailPage';
 import { paths } from './paths';
 
 const Showcase = lazy(() => import('@/pages/Showcase'));
+// Lazy so recharts (only used here) stays out of the main bundle.
+const AdminDashboardPage = lazy(() => import('@/features/admin/AdminDashboardPage'));
 
 export default function AppRoutes() {
   return (
@@ -86,10 +89,10 @@ export default function AppRoutes() {
 
           {/* Everything else — Admin only */}
           <Route element={<RoleRoute role="Admin" />}>
-            <Route path={paths.admin} element={<Placeholder title="Dashboard" eyebrow="Admin" />} />
+            <Route path={paths.admin} element={<Suspense fallback={null}><AdminDashboardPage /></Suspense>} />
             <Route path={paths.adminFilms} element={<AdminFilmsPage />} />
             <Route path={paths.adminSeries} element={<AdminSeriesPage />} />
-            <Route path={paths.adminActors} element={<Placeholder title="Actors" eyebrow="Admin" />} />
+            <Route path={paths.adminActors} element={<AdminActorsPage />} />
             <Route path={paths.adminStore} element={<Placeholder title="Store Items" eyebrow="Admin" />} />
             <Route path={paths.adminTournaments} element={<AdminTournamentsPage />} />
           </Route>

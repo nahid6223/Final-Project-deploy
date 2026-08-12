@@ -62,6 +62,9 @@ const PLANS: {
     perks: [
       'Everything in Pro',
       'Distinct gold “PRO PLUS” badge',
+      '15% off all Store purchases',
+      'Unlimited AI assistant',
+      'Exclusive Platinum Aura profile frame',
     ],
   },
 ];
@@ -172,7 +175,9 @@ export default function PricingPage() {
         )}
       </div>
 
-      <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+      {/* items-stretch → every card fills the row's height, so differing perk counts never make
+          one card taller than the others (the perk list flexes to absorb the difference). */}
+      <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
         {PLANS.map((p) => {
           const { price, period, priceNote } = priceInfo(p);
           const card: PricingTier = {

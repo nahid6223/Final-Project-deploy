@@ -109,6 +109,8 @@ export interface PublicProfileDto {
   isFollowedByMe: boolean;
   subscriptionTier: SubscriptionTier;
   equippedFrameName?: string | null;
+  /** Viewer has a follow request awaiting this (private) user's approval. */
+  hasPendingFollowRequest: boolean;
 }
 /** Current user's subscription state (GET /Subscriptions/me). */
 export interface SubscriptionStatusDto {
@@ -118,6 +120,8 @@ export interface SubscriptionStatusDto {
   isActive: boolean;
   /** Stripe recurring interval of the active plan ("month"/"year"), or null on Standard. */
   interval?: string | null;
+  /** Token-store discount this tier grants, as a percent (0 unless active Pro Plus). */
+  storeDiscountPercent: number;
 }
 
 /** Billing cadence chosen on the Pricing page and sent to checkout. */
@@ -153,6 +157,21 @@ export interface MinimalProfileDto {
   username: string;
   profilePictureUrl?: string | null;
   isFollowedByMe: boolean;
+  /** Viewer has a follow request awaiting this (private) user's approval. */
+  hasPendingFollowRequest: boolean;
+}
+
+/** Outcome of POST follow: "accepted" (public → instant) or "pending" (private → request sent). */
+export interface FollowResultDto {
+  status: 'accepted' | 'pending';
+}
+
+/** One incoming follow request in a private account's requests inbox. */
+export interface FollowRequestDto {
+  requesterId: Guid;
+  username: string;
+  profilePictureUrl?: string | null;
+  requestedAt: IsoDate;
 }
 
 /* ----------------------------- Channels ----------------------------- */
@@ -221,6 +240,60 @@ export interface AdminUserListItemDto {
   isDeleted: boolean;
 }
 
+/* ----------------------------- Admin dashboard ----------------------------- */
+export interface DashboardStatsDto {
+  totalUsers: number;
+  totalFilms: number;
+  totalSeries: number;
+  paidSubscribers: number; // Pro + Pro Plus
+  proSubscribers: number;
+  proPlusSubscribers: number;
+  newUsersToday: number;
+  newUsersThisWeek: number;
+}
+export interface UserGrowthPointDto {
+  date: IsoDate;
+  count: number;
+}
+export interface SubscriptionDistributionDto {
+  standard: number;
+  pro: number;
+  proPlus: number;
+}
+export interface GenrePopularityItemDto {
+  genre: string;
+  count: number;
+}
+export interface RecentUserDto {
+  id: Guid;
+  username: string;
+  email: string;
+  createdAt: IsoDate;
+}
+export interface RecentContentDto {
+  id: Guid;
+  title: string;
+  type: 'Film' | 'Series';
+  posterUrl?: string | null;
+  createdAt: IsoDate;
+}
+export interface RecentSubscriptionDto {
+  userId: Guid;
+  username: string;
+  tier: 'Pro' | 'ProPlus';
+  startedAt: IsoDate;
+}
+export interface RevenuePointDto {
+  date: IsoDate;
+  amount: number; // major currency units (e.g. dollars)
+}
+export interface MrrDto {
+  currentMrr: number;
+  currency: string;
+  paymentCount: number; // 0 = no payments recorded yet
+  trend: RevenuePointDto[];
+}
+
 /* ----------------------------- Films ----------------------------- */
 export interface GetFilmDto {
   id: Guid;
@@ -248,6 +321,18 @@ export interface SimilarFilmDto {
   posterUrl?: string | null;
   imdbRating?: number | null;
   reelRating: number;
+}
+export interface CollectionFilmDto {
+  id: Guid;
+  title: string;
+  posterUrl?: string | null;
+  releaseYear?: number | null;
+  position: number;
+}
+export interface CollectionDto {
+  collectionId: number;
+  name: string;
+  films: CollectionFilmDto[];
 }
 export interface CreateFilmDto {
   title: string;
@@ -377,6 +462,10 @@ export interface ActorListItemDto {
   fullName: string;
   photoUrl?: string | null;
   hasWonOscar: boolean;
+  dateOfBirth?: IsoDate | null;
+  dateOfDeath?: IsoDate | null;
+  countryName?: string | null;
+  gender?: Gender | null;
 }
 export interface CastMemberDto {
   actorId: Guid;
@@ -406,6 +495,7 @@ export interface ActorQuery {
   hasWonOscar?: boolean;
   isAlive?: boolean;
   sortBy?: string;
+  search?: string;
   page?: number;
   pageSize?: number;
 }
@@ -515,6 +605,7 @@ export interface ContinueWatchingDto {
   episodeId?: Guid | null;
   seasonNumber?: number | null;
   episodeNumber?: number | null;
+  episodeTitle?: string | null;
   progressMinutes: number;
   durationMinutes: number;
   progressPercentage: number;
@@ -543,6 +634,7 @@ export interface GetWatchHistoryDto {
   progressMinutes: number;
   isCompleted: boolean;
   watchCount: number;
+  positionSeconds: number;
 }
 /** Result of toggling a single episode's watched state. */
 export interface EpisodeWatchStateDto {
@@ -623,13 +715,21 @@ export interface OneTimeQuestDto {
   description: string;
   icon: string;
   tokenReward: number;
+  /** The quest was satisfied (a progress row exists). */
   completed: boolean;
   completedAt?: string | null;
+  /** The reward has been released. completed && !claimed = claimable. */
+  claimed: boolean;
+  /** completed && !claimed → show the Claim button. */
+  isClaimable: boolean;
 }
 export interface TierDto {
   threshold: number;
   tokenReward: number;
-  completed: boolean;
+  /** The metric has crossed this threshold (a progress row exists). */
+  reached: boolean;
+  /** The reward for this reached tier has been released. reached && !claimed = pending/claimable. */
+  claimed: boolean;
 }
 export interface TieredQuestDto {
   triggerType: string;
@@ -638,7 +738,27 @@ export interface TieredQuestDto {
   icon: string;
   currentValue: number;
   nextThreshold?: number | null;
+  /** At least one reached tier is still unclaimed → show the Claim button. */
+  isClaimable: boolean;
+  /** Token reward of the next tier a claim would release (0 when nothing is claimable). */
+  nextClaimReward: number;
   tiers: TierDto[];
+}
+/** POST /Quests/tiered/{triggerType}/claim — claims the next tier and returns refreshed track state. */
+export interface ClaimTierResultDto {
+  rewardGranted: number;
+  tokens: number;
+  quest: TieredQuestDto;
+}
+/** POST /Quests/onetime/{questId}/claim — claims a one-time quest and returns its refreshed state. */
+export interface ClaimOneTimeResultDto {
+  rewardGranted: number;
+  tokens: number;
+  quest: OneTimeQuestDto;
+}
+/** GET /Quests/claimable — whether the user has anything to claim (navbar dot). */
+export interface ClaimableStatusDto {
+  hasClaimable: boolean;
 }
 export interface RepeatableQuestDto {
   questId: Guid;
@@ -691,6 +811,8 @@ export interface GetStoreItemDto {
   isLimited: boolean;
   availableFrom?: IsoDate | null;
   availableUntil?: IsoDate | null;
+  /** Granted by subscription (Pro Plus frame), not purchasable with tokens. */
+  isSubscriptionExclusive: boolean;
 }
 export interface CreateStoreItemDto {
   name: string;

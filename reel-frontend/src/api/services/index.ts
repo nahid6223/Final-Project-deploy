@@ -21,7 +21,8 @@ export { groupsService, groupMembersService, groupMessagesService, groupModerati
 export { notificationsService } from './notifications';
 export { searchService } from './search';
 export { adminUsersService } from './adminUsers';
+export { adminDashboardService } from './adminDashboard';
 export { channelsService } from './channels';
-export { questsService } from './quests';
+export { questsService, invalidateQuests, QUESTS_QUERY_KEY, QUESTS_CLAIMABLE_KEY } from './quests';
 export { chatService, type ChatMessage } from './chat';
 export { uploadsService } from './uploads';

@@ -17,7 +17,8 @@ namespace Movie.Application.Dtos.Subscription
         string TierName,
         DateTime? ExpiresAt,
         bool IsActive,
-        string? Interval
+        string? Interval,
+        int StoreDiscountPercent  // token-store discount this tier grants (0 unless active Pro Plus)
     );
 
     /// <summary>A purchasable plan with its live Stripe price (amount is in the currency's

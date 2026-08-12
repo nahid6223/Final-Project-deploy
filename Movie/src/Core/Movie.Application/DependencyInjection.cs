@@ -18,6 +18,7 @@ namespace Movie.Application
             services.AddValidatorsFromAssemblyContaining<RegisterDtoValidator>();
 
             services.AddScoped<IAdminUserService, AdminUserService>();
+            services.AddScoped<IAdminDashboardService, AdminDashboardService>();
             services.AddScoped<IFollowService, FollowService>();
             services.AddScoped<IChannelService, ChannelService>();
             services.AddScoped<IFilmService, FilmService>();
@@ -51,6 +52,7 @@ namespace Movie.Application
             services.AddScoped<ISubscriptionService, StripeSubscriptionService>();
             services.AddScoped<IStatisticsService, StatisticsService>();
             services.AddScoped<IQuestService, QuestService>();
+            services.AddScoped<IChatUsageService, ChatUsageService>();
 
             return services;
         }

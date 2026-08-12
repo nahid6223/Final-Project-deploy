@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShinyButton } from '@/components/ui';
 import Skeleton from '@/components/ui/Skeleton';
@@ -21,6 +21,7 @@ import GenreBreakdownCard from '@/features/statistics/GenreBreakdownCard';
 import HighlightsGrid from '@/features/statistics/HighlightsGrid';
 import CompletedGridSection from '@/features/statistics/CompletedGridSection';
 import FollowListModal from './FollowListModal';
+import FollowRequestsModal from './FollowRequestsModal';
 import EditProfileModal from './EditProfileModal';
 import { frameRingClass } from './frameStyles';
 
@@ -64,6 +65,27 @@ export default function ProfilePage() {
 
   const [followModal, setFollowModal] = useState<'followers' | 'following' | null>(null);
   const [editing, setEditing] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+
+  // Open the requests inbox directly when arriving from a follow-request notification
+  // (ActionUrl "/profile?requests=1"), then strip the param so refreshes don't re-open it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (isOwn && searchParams.get('requests') === '1') {
+      setRequestsOpen(true);
+      searchParams.delete('requests');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [isOwn, searchParams, setSearchParams]);
+
+  // Pending follow requests awaiting the current user's approval (own profile only).
+  const requestCountQuery = useQuery({
+    queryKey: ['follow-request-count'],
+    queryFn: () => usersService.followRequestCount(),
+    enabled: isOwn,
+    staleTime: 30_000,
+  });
+  const pendingRequestCount = requestCountQuery.data ?? 0;
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['profile', userId],
@@ -93,11 +115,16 @@ export default function ProfilePage() {
     enabled: !!userId && isPrivate,
   });
 
+  // `following` = true → unfollow / cancel a pending request; false → follow / send request.
   const followMutation = useMutation({
     mutationFn: (following: boolean) => (following ? usersService.unfollow(userId!) : usersService.follow(userId!)),
-    onSuccess: () => {
+    onSuccess: (result, following) => {
       qc.invalidateQueries({ queryKey: ['profile', userId] });
       qc.invalidateQueries({ queryKey: ['minimal-profile', userId] });
+      // Following a PRIVATE profile creates a pending request rather than granting access.
+      if (!following && result && typeof result === 'object' && 'status' in result && result.status === 'pending') {
+        toast.success('Follow request sent');
+      }
     },
     onError: (e) => toast.error(extractApiError(e).message ?? 'Could not update follow.'),
   });
@@ -123,18 +150,22 @@ export default function ProfilePage() {
             This profile is private
           </div>
           <p className="max-w-sm text-sm text-white/45">
-            Follow {minimalQuery.data?.username ?? 'this user'} to see their stats, reviews, and activity.
+            {minimalQuery.data?.hasPendingFollowRequest
+              ? `Your follow request is waiting for ${minimalQuery.data?.username ?? 'this user'} to accept.`
+              : `Follow ${minimalQuery.data?.username ?? 'this user'} to see their stats, reviews, and activity.`}
           </p>
           {currentUserId && minimalQuery.data && (
             <div className="mt-1">
-              {minimalQuery.data.isFollowedByMe ? (
+              {minimalQuery.data.hasPendingFollowRequest ? (
+                // Pending request: clicking cancels it (unfollow removes the pending row).
                 <button
                   type="button"
                   onClick={() => followMutation.mutate(true)}
                   disabled={followMutation.isPending}
-                  className="rounded-full border border-white/20 px-6 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:border-white/40 hover:text-white disabled:opacity-50"
+                  className="group rounded-full border border-white/20 px-6 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:border-reel-red/50 hover:text-white disabled:opacity-50"
                 >
-                  Following
+                  <span className="group-hover:hidden">Requested</span>
+                  <span className="hidden group-hover:inline">Cancel request</span>
                 </button>
               ) : (
                 <ShinyButton onClick={() => followMutation.mutate(false)} disabled={followMutation.isPending}>
@@ -156,7 +187,9 @@ export default function ProfilePage() {
             canFollow={!isOwn && !!currentUserId}
             reviewsCount={reviewsCount}
             followPending={followMutation.isPending}
+            pendingRequestCount={pendingRequestCount}
             onEdit={() => setEditing(true)}
+            onRequestsClick={() => setRequestsOpen(true)}
             onToggleFollow={() => followMutation.mutate(data.isFollowedByMe)}
             onReviewsClick={goToReviews}
             onFollowersClick={() => setFollowModal('followers')}
@@ -169,6 +202,7 @@ export default function ProfilePage() {
           )}
 
           {isOwn && <EditProfileModal open={editing} onClose={() => setEditing(false)} profile={data} />}
+          {isOwn && <FollowRequestsModal open={requestsOpen} onClose={() => setRequestsOpen(false)} />}
         </>
       )}
     </div>
@@ -191,7 +225,9 @@ function Header({
   canFollow,
   reviewsCount,
   followPending,
+  pendingRequestCount,
   onEdit,
+  onRequestsClick,
   onToggleFollow,
   onReviewsClick,
   onFollowersClick,
@@ -202,7 +238,9 @@ function Header({
   canFollow: boolean;
   reviewsCount: number;
   followPending: boolean;
+  pendingRequestCount: number;
   onEdit: () => void;
+  onRequestsClick: () => void;
   onToggleFollow: () => void;
   onReviewsClick: () => void;
   onFollowersClick: () => void;
@@ -231,9 +269,23 @@ function Header({
           {profile.bio && <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/70">{profile.bio}</p>}
         </div>
 
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-2.5">
           {isOwn ? (
-            <ShinyButton onClick={onEdit}>Edit Profile</ShinyButton>
+            <>
+              <button
+                type="button"
+                onClick={onRequestsClick}
+                className="relative rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/80 transition-colors hover:border-white/35 hover:text-white"
+              >
+                Requests
+                {pendingRequestCount > 0 && (
+                  <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-reel-red px-1.5 text-[11px] font-bold leading-none text-white shadow-glow-sm">
+                    {pendingRequestCount > 9 ? '9+' : pendingRequestCount}
+                  </span>
+                )}
+              </button>
+              <ShinyButton onClick={onEdit}>Edit Profile</ShinyButton>
+            </>
           ) : canFollow ? (
             profile.isFollowedByMe ? (
               <button

@@ -13,6 +13,8 @@ import type {
   CompletedSort,
   FollowUserDto,
   MinimalProfileDto,
+  FollowResultDto,
+  FollowRequestDto,
   PagedResult,
 } from '@/types/api';
 
@@ -26,8 +28,21 @@ export const usersService = {
   minimalProfile: (userId: Guid) =>
     api.get<MinimalProfileDto>(`/Users/${userId}/minimal-profile`).then((r) => r.data),
   // Follow / unfollow — IDOR-safe: the follower is the JWT user (no id in the body).
-  follow: (userId: Guid) => api.post(`/Users/${userId}/follow`).then((r) => r.data),
+  // For a PUBLIC target the follow is instant ({ status: 'accepted' }); for a PRIVATE
+  // target a pending request is created ({ status: 'pending' }) until the owner accepts.
+  follow: (userId: Guid) =>
+    api.post<FollowResultDto>(`/Users/${userId}/follow`).then((r) => r.data),
+  // Unfollow, or cancel a still-pending follow request.
   unfollow: (userId: Guid) => api.delete(`/Users/${userId}/follow`).then((r) => r.data),
+  // Incoming follow requests awaiting the current (private) user's approval.
+  followRequests: (params: { page?: number; pageSize?: number } = {}) =>
+    api.get<PagedResult<FollowRequestDto>>('/Users/me/follow-requests', { params }).then((r) => r.data),
+  followRequestCount: () =>
+    api.get<number>('/Users/me/follow-requests/count').then((r) => r.data),
+  acceptFollowRequest: (requesterId: Guid) =>
+    api.post(`/Users/me/follow-requests/${requesterId}/accept`).then((r) => r.data),
+  rejectFollowRequest: (requesterId: Guid) =>
+    api.post(`/Users/me/follow-requests/${requesterId}/reject`).then((r) => r.data),
   followers: (userId: Guid, params: { page?: number; pageSize?: number } = {}) =>
     api.get<PagedResult<FollowUserDto>>(`/Users/${userId}/followers`, { params }).then((r) => r.data),
   following: (userId: Guid, params: { page?: number; pageSize?: number } = {}) =>

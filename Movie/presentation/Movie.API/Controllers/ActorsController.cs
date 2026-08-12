@@ -24,10 +24,11 @@ namespace Movie.API.Controllers
             [FromQuery] bool? hasWonOscar,
             [FromQuery] bool? isAlive,
             [FromQuery] string? sortBy,
+            [FromQuery] string? search,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20)
         {
-            var actors = await _actorService.GetAllAsync(gender, hasWonOscar, isAlive, sortBy, page, pageSize);
+            var actors = await _actorService.GetAllAsync(gender, hasWonOscar, isAlive, sortBy, search, page, pageSize);
             return Ok(actors);
         }
         

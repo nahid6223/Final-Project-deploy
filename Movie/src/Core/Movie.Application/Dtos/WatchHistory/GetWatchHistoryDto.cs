@@ -16,6 +16,7 @@ namespace Movie.Application.Dtos.WatchHistory
         DateTime WatchedAt,
         int ProgressMinutes,
         bool IsCompleted,
-        int WatchCount
+        int WatchCount,
+        int PositionSeconds
     );
 }

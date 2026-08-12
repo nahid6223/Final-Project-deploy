@@ -42,24 +42,56 @@ namespace Movie.API.Seeding
             await questService.RunBaselineAsync();
         }
 
-        /// <summary>Idempotent quest-definition seed (topped up by Title, like Countries/Categories).</summary>
+        /// <summary>
+        /// Idempotent quest-definition seed. Matches existing rows by Title (Titles are unique and encode
+        /// the tier threshold, e.g. "Countries unlocked ×10"): missing quests are inserted, and the mutable
+        /// definition fields of existing quests are reconciled in place — crucially keeping each row's Id,
+        /// so all <c>UserQuestProgress</c> FKs and their reached/claimed state are preserved.
+        ///
+        /// The Countries/Films/Series tiered tracks are generated dynamically up to the real catalog size
+        /// (see <see cref="BuildTierSteps"/>), so the top tier is "unlock every country / watch every film /
+        /// complete every series". Because this runs every startup and tops up by Title, GROWING the catalog
+        /// and restarting adds the new higher tiers automatically. A SHRINKING catalog leaves a now-too-high
+        /// tier in place harmlessly (it just becomes unreachable); it is never deleted here because it may
+        /// already carry user progress.
+        /// </summary>
         private static async Task SeedQuestsAsync(AppDbContext db)
         {
-            var quests = BuildQuestSeed();
+            var countriesMax = await db.Countries.CountAsync();
+            var filmsMax = await db.Films.CountAsync(f => !f.IsDeleted);
+            var seriesMax = await db.Series.CountAsync(s => !s.IsDeleted);
 
-            var existing = new HashSet<string>(
-                await db.Quests.Select(q => q.Title).ToListAsync(),
-                StringComparer.OrdinalIgnoreCase);
+            var quests = BuildQuestSeed(countriesMax, filmsMax, seriesMax);
 
-            var toAdd = quests.Where(q => !existing.Contains(q.Title)).ToList();
-            if (toAdd.Count == 0) return;
+            var existing = await db.Quests.ToListAsync();
+            var byTitle = existing.ToDictionary(q => q.Title, q => q, StringComparer.OrdinalIgnoreCase);
 
-            db.Quests.AddRange(toAdd);
-            await db.SaveChangesAsync();
+            var toAdd = new List<Quest>();
+            foreach (var q in quests)
+            {
+                if (byTitle.TryGetValue(q.Title, out var row))
+                {
+                    // Reconcile definition-only fields (never touches Id / TriggerType / TierThreshold, so
+                    // progress rows stay valid). Re-tuned tier rewards take effect on the next claim.
+                    row.Description = q.Description;
+                    row.TokenReward = q.TokenReward;
+                    row.Icon = q.Icon;
+                    row.SortOrder = q.SortOrder;
+                }
+                else
+                {
+                    toAdd.Add(q);
+                }
+            }
+
+            if (toAdd.Count > 0) db.Quests.AddRange(toAdd);
+            await db.SaveChangesAsync(); // EF emits UPDATEs only for rows whose fields actually changed.
         }
 
-        /// <summary>The canonical quest set. Rewards approved with the product owner.</summary>
-        private static List<Quest> BuildQuestSeed()
+        /// <summary>The canonical quest set. Tiered Countries/Films/Series tracks are generated up to the
+        /// current catalog sizes (<paramref name="countriesMax"/> / <paramref name="filmsMax"/> /
+        /// <paramref name="seriesMax"/>); Followers keeps its fixed coarse tiers.</summary>
+        private static List<Quest> BuildQuestSeed(int countriesMax, int filmsMax, int seriesMax)
         {
             var list = new List<Quest>();
 
@@ -94,14 +126,13 @@ namespace Movie.API.Seeding
                         SortOrder = sort
                     });
             }
-            Tiers(QuestTriggerType.CountriesUnlocked, "Countries unlocked", "🌍", 10,
-                new[] { (1, 30), (5, 60), (10, 100), (15, 150), (25, 220), (35, 300) });
+            // Fine progressive tiers (1, then every 5) up to the real catalog max — see BuildTierSteps.
+            Tiers(QuestTriggerType.CountriesUnlocked, "Countries unlocked", "🌍", 10, BuildTierSteps(countriesMax));
+            // Followers keeps its original coarse tiers (deliberately unchanged).
             Tiers(QuestTriggerType.FollowersGained, "Followers", "👥", 20,
                 new[] { (1, 30), (10, 80), (50, 200) });
-            Tiers(QuestTriggerType.FilmsWatched, "Films watched", "🎬", 30,
-                new[] { (10, 40), (50, 120), (100, 250) });
-            Tiers(QuestTriggerType.SeriesCompleted, "Series completed", "📺", 40,
-                new[] { (1, 30), (5, 90), (10, 200) });
+            Tiers(QuestTriggerType.FilmsWatched, "Films watched", "🎬", 30, BuildTierSteps(filmsMax));
+            Tiers(QuestTriggerType.SeriesCompleted, "Series completed", "📺", 40, BuildTierSteps(seriesMax));
 
             // ---- Repeatable ----
             list.Add(new Quest
@@ -118,6 +149,22 @@ namespace Movie.API.Seeding
             });
 
             return list;
+        }
+
+        /// <summary>
+        /// Progressive tier thresholds for a tiered track: 1, then every multiple of 5 up to
+        /// <paramref name="max"/>, and finally exactly <paramref name="max"/> if it isn't already a
+        /// multiple of 5 (so the last tier lands on the real maximum without overshooting). Reward ramps
+        /// linearly by tier position: 20 + 10·index (e.g. 20, 30, 40, …). Returns empty for max &lt; 1.
+        /// </summary>
+        private static (int threshold, int reward)[] BuildTierSteps(int max)
+        {
+            var thresholds = new List<int>();
+            if (max >= 1) thresholds.Add(1);
+            for (var t = 5; t <= max; t += 5) thresholds.Add(t);
+            if (max > 1 && thresholds[thresholds.Count - 1] != max) thresholds.Add(max); // exact final tier
+
+            return thresholds.Select((th, i) => (th, 20 + 10 * i)).ToArray();
         }
 
         private static async Task SeedCountriesAsync(AppDbContext db)

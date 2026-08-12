@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { userListsService } from '@/api/services';
+import { userListsService, invalidateQuests } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import type { CreateUserListDto, Guid } from '@/types/api';
 
@@ -28,7 +28,8 @@ export function useCreateList() {
   const userId = useCurrentUserId();
   return useMutation({
     mutationFn: (dto: CreateUserListDto) => userListsService.create(dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['my-lists', userId] }),
+    // Creating a list completes the one-time "Curator" quest.
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['my-lists', userId] }); invalidateQuests(qc); },
   });
 }
 

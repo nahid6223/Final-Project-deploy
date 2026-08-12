@@ -31,6 +31,14 @@ namespace Movie.Domain.Models.Content
         /// </summary>
         public int? TmdbId { get; set; }
 
+        /// <summary>
+        /// TMDB "belongs_to_collection" data, backfilled from TMDB. A film with no
+        /// collection leaves both null. Films sharing a TmdbCollectionId form a franchise;
+        /// their in-series order is derived from <see cref="ReleaseDate"/> at query time.
+        /// </summary>
+        public int? TmdbCollectionId { get; set; }
+        public string? CollectionName { get; set; }
+
 
         public ICollection<FilmCategory> FilmCategories { get; set; } = new List<FilmCategory>();
         public ICollection<FilmCast> FilmCasts { get; set; } = new List<FilmCast>();

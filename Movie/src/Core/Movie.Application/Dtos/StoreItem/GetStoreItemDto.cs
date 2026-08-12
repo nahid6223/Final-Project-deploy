@@ -17,6 +17,7 @@ namespace Movie.Application.Dtos.StoreItem
          bool IsActive,
          bool IsLimited,
          DateTime? AvailableFrom,
-         DateTime? AvailableUntil
+         DateTime? AvailableUntil,
+         bool IsSubscriptionExclusive
      );
 }

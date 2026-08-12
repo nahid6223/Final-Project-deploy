@@ -31,5 +31,14 @@ namespace Movie.Domain.Models.Gamification
         /// completed rows with Credited = false so pre-existing progress is never retroactively paid.
         /// </summary>
         public bool Credited { get; set; }
+
+        /// <summary>
+        /// When the reward for this row was claimed (tokens released to the user), or null if the tier
+        /// has been REACHED but is still awaiting a manual claim. Only tiered milestone rows are ever
+        /// left null — they're claimed one tier at a time via the claim endpoint. One-time / weekly
+        /// rows are auto-credited and stamped claimed on creation; baseline (pre-ship) rows are stamped
+        /// claimed too so they can never be retroactively claimed for a payout.
+        /// </summary>
+        public DateTime? ClaimedAt { get; set; }
     }
 }

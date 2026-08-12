@@ -359,25 +359,117 @@ namespace Movie.Application.Services.Internal.Implementations
 
         public async Task<List<ContinueWatchingDto>> GetContinueWatchingAsync(Guid userId, int take = 20)
         {
-            // Continue Watching = oxutma mövqeyi olan, hələ tamamlanmamış qeydlər
-            var histories = await _watchHistoryRepository.GetAllAsync(
-                predicate: w => w.UserId == userId && !w.IsCompleted && w.PositionSeconds > 0,
+            // Each entry carries its own sort key (last-active timestamp). Films and series are
+            // computed separately, then merged and ordered by most-recent — the same ordering the
+            // film-only shelf used before series support was added.
+            var entries = new List<(ContinueWatchingDto Dto, DateTime WatchedAt)>();
+
+            // ---- Films: UNCHANGED — a saved mid-film position that isn't completed yet. ----
+            var filmHistories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.FilmId != null && !w.IsCompleted && w.PositionSeconds > 0,
+                include: q => q.Include(w => w.Film));
+
+            foreach (var w in filmHistories
+                .Where(w => w.Film != null)
+                .GroupBy(w => w.FilmId!.Value)
+                .Select(g => g.OrderByDescending(x => x.WatchedAt).First()))
+            {
+                var duration = w.Film!.DurationMinutes;
+                var pct = duration > 0 ? Math.Round((double)w.ProgressMinutes / duration * 100, 1) : 0;
+                entries.Add((new ContinueWatchingDto(
+                    w.Film.Id, "Film", w.Film.Title, w.Film.PosterUrl,
+                    null, null, null, null,
+                    w.ProgressMinutes, duration, pct, w.PositionSeconds, w.WatchedAt), w.WatchedAt));
+            }
+
+            // ---- Series: any series the user has started (>=1 episode) but not fully completed. ----
+            var epHistories = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.EpisodeId != null,
                 include: q => q
-                    .Include(w => w.Film)
                     .Include(w => w.Episode)
                         .ThenInclude(e => e!.Season)
                             .ThenInclude(s => s.Series));
 
-            var latestPerContent = histories
-                .GroupBy(w => w.FilmId != null
-                    ? $"F-{w.FilmId}"
-                    : $"S-{w.Episode!.Season.SeriesId}")
-                .Select(g => g.OrderByDescending(w => w.WatchedAt).First())
-                .OrderByDescending(w => w.WatchedAt)
-                .Take(take)
+            var bySeries = epHistories
+                .Where(w => w.Episode?.Season?.Series != null)
+                .GroupBy(w => w.Episode!.Season.SeriesId)
                 .ToList();
 
-            return latestPerContent.Select(MapToContinueWatchingDto).ToList();
+            var seriesIds = bySeries.Select(g => g.Key).ToList();
+
+            // All episodes of the involved series in ONE query — needed for the total count and to
+            // order episodes for "next unwatched" resume.
+            var allEpisodes = seriesIds.Count == 0
+                ? new List<Episode>()
+                : await _episodeRepository.GetAllAsync(
+                    predicate: e => seriesIds.Contains(e.Season.SeriesId),
+                    include: q => q.Include(e => e.Season));
+
+            var episodesBySeries = allEpisodes
+                .GroupBy(e => e.Season.SeriesId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderBy(e => e.Season.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList());
+
+            foreach (var group in bySeries)
+            {
+                if (!episodesBySeries.TryGetValue(group.Key, out var ordered) || ordered.Count == 0)
+                    continue;
+
+                var rows = group.ToList();
+                var completed = rows.Where(w => w.IsCompleted).Select(w => w.EpisodeId!.Value).ToHashSet();
+                var inProgress = rows
+                    .Where(w => !w.IsCompleted && w.PositionSeconds > 0)
+                    .OrderByDescending(w => w.WatchedAt)
+                    .FirstOrDefault();
+
+                // Needs at least one started episode; drop the series once every episode is completed.
+                if (completed.Count == 0 && inProgress == null) continue;
+                if (completed.Count >= ordered.Count) continue;
+
+                Episode? resume;
+                int positionSeconds;
+                int progressMinutes;
+
+                if (inProgress != null)
+                {
+                    // Mid-episode: resume THAT episode at its saved position.
+                    resume = ordered.FirstOrDefault(e => e.Id == inProgress.EpisodeId) ?? inProgress.Episode;
+                    positionSeconds = inProgress.PositionSeconds;
+                    progressMinutes = inProgress.ProgressMinutes;
+                }
+                else
+                {
+                    // Mark-watched flow: resume the next unwatched episode AFTER the last completed one
+                    // (series order); fall back to the earliest unwatched if the finale was the last watched.
+                    var lastCompletedIdx = -1;
+                    for (var i = ordered.Count - 1; i >= 0; i--)
+                        if (completed.Contains(ordered[i].Id)) { lastCompletedIdx = i; break; }
+
+                    resume = ordered.Skip(lastCompletedIdx + 1).FirstOrDefault(e => !completed.Contains(e.Id))
+                             ?? ordered.FirstOrDefault(e => !completed.Contains(e.Id));
+                    positionSeconds = 0;
+                    progressMinutes = 0;
+                }
+
+                if (resume == null) continue;
+
+                var series = rows[0].Episode!.Season.Series!;
+                var watchedAt = rows.Max(w => w.WatchedAt);
+                var duration = resume.DurationMinutes;
+                var pct = duration > 0 ? Math.Round((double)progressMinutes / duration * 100, 1) : 0;
+
+                entries.Add((new ContinueWatchingDto(
+                    series.Id, "Series", series.Title, series.PosterUrl,
+                    resume.Id, resume.Season.SeasonNumber, resume.EpisodeNumber, resume.Title,
+                    progressMinutes, duration, pct, positionSeconds, watchedAt), watchedAt));
+            }
+
+            return entries
+                .OrderByDescending(x => x.WatchedAt)
+                .Take(take)
+                .Select(x => x.Dto)
+                .ToList();
         }
 
         public async Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId)
@@ -417,52 +509,6 @@ namespace Movie.Application.Services.Internal.Implementations
                 .ToList();
         }
 
-        private static ContinueWatchingDto MapToContinueWatchingDto(WatchHistory w)
-        {
-            if (w.Film != null)
-            {
-                var percentage = w.Film.DurationMinutes > 0
-                    ? Math.Round((double)w.ProgressMinutes / w.Film.DurationMinutes * 100, 1)
-                    : 0;
-
-                return new ContinueWatchingDto(
-                    w.Film.Id,
-                    "Film",
-                    w.Film.Title,
-                    w.Film.PosterUrl,
-                    null,
-                    null,
-                    null,
-                    w.ProgressMinutes,
-                    w.Film.DurationMinutes,
-                    percentage,
-                    w.PositionSeconds,
-                    w.WatchedAt
-                );
-            }
-
-            var episode = w.Episode!;
-            var series = episode.Season.Series;
-            var episodePercentage = episode.DurationMinutes > 0
-                ? Math.Round((double)w.ProgressMinutes / episode.DurationMinutes * 100, 1)
-                : 0;
-
-            return new ContinueWatchingDto(
-                series.Id,
-                "Series",
-                series.Title,
-                series.PosterUrl,
-                episode.Id,
-                episode.Season.SeasonNumber,
-                episode.EpisodeNumber,
-                w.ProgressMinutes,
-                episode.DurationMinutes,
-                episodePercentage,
-                w.PositionSeconds,
-                w.WatchedAt
-            );
-        }
-
         private static GetWatchHistoryDto MapToDto(WatchHistory watchHistory)
         {
             return new GetWatchHistoryDto(
@@ -475,7 +521,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 watchHistory.WatchedAt,
                 watchHistory.ProgressMinutes,
                 watchHistory.IsCompleted,
-                watchHistory.WatchCount
+                watchHistory.WatchCount,
+                watchHistory.PositionSeconds
             );
         }
     }

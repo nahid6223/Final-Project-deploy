@@ -39,13 +39,14 @@ namespace Movie.Application.Services.Internal.Implementations
             bool? hasWonOscar = null,
             bool? isAlive = null,
             string? sortBy = null,
+            string? search = null,
             int page = 1,
             int pageSize = 20)
         {
-            var cacheKey = $"gender={gender}|oscar={hasWonOscar}|alive={isAlive}|sort={sortBy?.ToLower()}|p={page}|s={pageSize}";
+            var cacheKey = $"gender={gender}|oscar={hasWonOscar}|alive={isAlive}|sort={sortBy?.ToLower()}|q={search?.Trim().ToLower()}|p={page}|s={pageSize}";
 
             return await _cache.GetOrSetAsync(CacheEntities.Actors, cacheKey, TimeSpan.FromMinutes(5), () =>
-                GetAllUncachedAsync(gender, hasWonOscar, isAlive, sortBy, page, pageSize));
+                GetAllUncachedAsync(gender, hasWonOscar, isAlive, sortBy, search, page, pageSize));
         }
 
         private async Task<PagedResultDto<ActorListItemDto>> GetAllUncachedAsync(
@@ -53,12 +54,21 @@ namespace Movie.Application.Services.Internal.Implementations
             bool? hasWonOscar,
             bool? isAlive,
             string? sortBy,
+            string? search,
             int page,
             int pageSize)
         {
             var actors = await _actorRepository.GetAllAsync();
 
             IEnumerable<Actor> filtered = actors;
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                filtered = filtered.Where(a =>
+                    a.FullName != null &&
+                    a.FullName.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
 
             if (gender.HasValue)
                 filtered = filtered.Where(a => a.Gender == gender.Value);
@@ -131,7 +141,9 @@ namespace Movie.Application.Services.Internal.Implementations
             }
 
             var allDtos = sorted
-                .Select(a => new ActorListItemDto(a.Id, a.FullName, a.PhotoUrl, a.HasWonOscar))
+                .Select(a => new ActorListItemDto(
+                    a.Id, a.FullName, a.PhotoUrl, a.HasWonOscar,
+                    a.DateOfBirth, a.DateOfDeath, a.CountryName, a.Gender))
                 .ToList();
 
             return PaginationHelper.ToPaged(allDtos, page, pageSize);
@@ -227,7 +239,19 @@ namespace Movie.Application.Services.Internal.Implementations
                 throw new KeyNotFoundException("Aktyor tapılmadı.");
 
             _actorRepository.Delete(actor);
-            await _actorRepository.SaveChangesAsync();
+            try
+            {
+                await _actorRepository.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // The actor is still referenced by film/series cast rows via a restricted FK.
+                // Surface a clean, actionable message instead of a raw 500 —
+                // InvalidOperationException maps to 400 in GlobalExceptionMiddleware.
+                throw new InvalidOperationException(
+                    "This actor can't be deleted because they're still linked to one or more " +
+                    "films or series. Remove them from those casts first, then try again.");
+            }
             await _cache.BumpVersionAsync(CacheEntities.Actors);
         }
 

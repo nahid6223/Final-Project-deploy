@@ -5,10 +5,22 @@ import { useContentModal } from '@/components/content/ContentModalContext';
 import { posterUrl } from '@/utils/tmdb';
 import { useContinueWatching } from './hooks';
 
-/** Continue-watching row driven by saved playback positions. Poster + title +
- *  resume (click resumes the film at its saved position). Renders nothing when
- *  the user is signed out or has nothing in progress. Season/episode detail lives
- *  in Statistics, not here. */
+/** Small "S1 · E2" chip shown on a series Continue-Watching card. */
+function EpisodeBadge({ season, episode }: { season?: number | null; episode?: number | null }) {
+  if (season == null && episode == null) return null;
+  return (
+    <span className="rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-white ring-1 ring-white/15 backdrop-blur">
+      {season != null ? `S${season}` : ''}
+      {season != null && episode != null ? ' · ' : ''}
+      {episode != null ? `E${episode}` : ''}
+    </span>
+  );
+}
+
+/** Continue-watching row driven by watch history. Films resume at their saved playback
+ *  position; series resume the next episode to watch (mid-progress episode, else the next
+ *  unwatched one after the last watched) with an "S# · E#" badge. Renders nothing when the
+ *  user is signed out or has nothing in progress. */
 export default function ContinueWatchingShelf() {
   const { data, isLoading, isError, fetchStatus } = useContinueWatching();
   const modal = useContentModal();
@@ -32,6 +44,7 @@ export default function ContinueWatchingShelf() {
   return (
     <ContentShelf title="Continue Watching" eyebrow="Pick up where you left off">
       {items.map((item) => {
+        const isSeries = item.mediaType === 'Series';
         const totalSeconds = item.durationMinutes * 60;
         const pct = totalSeconds > 0 ? Math.min(100, (item.positionSeconds / totalSeconds) * 100) : undefined;
         return (
@@ -40,11 +53,20 @@ export default function ContinueWatchingShelf() {
             title={item.title}
             posterUrl={posterUrl(item.posterUrl)}
             progress={pct}
-            onClick={() =>
-              item.mediaType === 'Film'
-                ? modal.playFilmById(item.contentId, item.positionSeconds)
-                : modal.openSeriesById(item.contentId)
+            subtitle={isSeries ? item.episodeTitle ?? undefined : undefined}
+            badge={
+              isSeries ? <EpisodeBadge season={item.seasonNumber} episode={item.episodeNumber} /> : undefined
             }
+            onClick={() => {
+              if (!isSeries) {
+                modal.playFilmById(item.contentId, item.positionSeconds);
+              } else if (item.episodeId) {
+                // Resume the resume-episode the backend selected (mid-progress or next unwatched).
+                modal.playEpisodeById(item.episodeId, item.positionSeconds);
+              } else {
+                modal.openSeriesById(item.contentId);
+              }
+            }}
           />
         );
       })}

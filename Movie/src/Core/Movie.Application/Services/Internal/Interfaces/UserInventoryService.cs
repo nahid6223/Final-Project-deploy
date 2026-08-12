@@ -1,4 +1,5 @@
 ﻿using Movie.Application.Dtos.UserInventory;
+using Movie.Domain.Enums;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,5 +22,11 @@ namespace Movie.Application.Services.Internal.Interfaces
 
         /// <summary>Name of the user's currently-equipped ProfileFrame, or null if none.</summary>
         Task<string?> GetEquippedFrameNameAsync(Guid userId);
+
+        /// <summary>
+        /// Grant (Pro Plus) or revoke (any other tier) the exclusive subscription profile frame,
+        /// keeping the user's inventory in sync with their current tier. Idempotent.
+        /// </summary>
+        Task ReconcileSubscriptionFrameAsync(Guid userId, SubscriptionTier tier);
     }
 }

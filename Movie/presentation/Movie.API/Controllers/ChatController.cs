@@ -12,10 +12,12 @@ namespace Movie.API.Controllers
     public class ChatController : ControllerBase
     {
         private readonly IChatService _chatService;
+        private readonly IChatUsageService _chatUsage;
 
-        public ChatController(IChatService chatService)
+        public ChatController(IChatService chatService, IChatUsageService chatUsage)
         {
             _chatService = chatService;
+            _chatUsage = chatUsage;
         }
 
         // The REEL AI assistant. Stateless: the client sends the last few messages each turn
@@ -27,6 +29,15 @@ namespace Movie.API.Controllers
                 return BadRequest("At least one message is required.");
 
             var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            // Daily per-tier rate limit (Standard/Pro capped, Pro Plus unlimited). Enforced server-side
+            // from the user's tier — a blocked caller gets a friendly reply, no Gemini call is made.
+            var quota = await _chatUsage.TryConsumeAsync(userId);
+            if (!quota.Allowed)
+                return Ok(new ChatResponseDto(
+                    $"You've reached today's limit of {quota.Limit} assistant messages on your plan. " +
+                    "Upgrade to Pro Plus for unlimited AI access, or come back tomorrow. 🎬"));
+
             // Role is read from the (server-validated) JWT — the gate for admin-only tools lives in
             // the service, so the model can never grant itself admin capabilities.
             var isAdmin = User.IsInRole("Admin");

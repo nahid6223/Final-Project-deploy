@@ -55,6 +55,8 @@ export enum NotificationType {
   WeeklyMovieResult = 5,
   CountryUnlocked = 6,
   System = 7,
+  FollowRequest = 8,
+  FollowAccepted = 9,
 }
 
 export enum MediaType {

@@ -10,5 +10,9 @@ namespace Movie.Application.Common
         public const string Series = "series";
         public const string Actors = "actors";
         public const string Countries = "countries";
+
+        /// <summary>Admin dashboard analytics. Never version-bumped — the short (5-min) TTL on
+        /// each cached aggregate drives freshness (dashboards don't need to be real-time).</summary>
+        public const string Dashboard = "dashboard";
     }
 }

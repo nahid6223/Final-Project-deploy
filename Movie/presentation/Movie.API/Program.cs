@@ -5,6 +5,7 @@ using Movie.API.Middlewares;
 using Movie.API.Seeding;
 using Movie.Application;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Application.Settings;
 using Movie.Infrustructure;
 using Movie.Infrustructure.Realtime;
 using Movie.Persistence;
@@ -165,6 +166,26 @@ namespace Movie.API
                         Item("Streak Freeze", "Freeze your streak for one day so a miss won't break it.", "❄️", 100, StoreItemType.StreakFreeze)
                     );
 
+                    await db.SaveChangesAsync();
+                }
+
+                // Idempotent top-up (runs even when the store was seeded before this shipped): ensure the
+                // exclusive Pro Plus profile frame exists. It is subscription-granted, never token-bought.
+                if (!await db.StoreItems.AnyAsync(i => i.IsSubscriptionExclusive && i.Type == StoreItemType.ProfileFrame))
+                {
+                    db.StoreItems.Add(new StoreItem
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = SubscriptionPolicy.ProPlusFrameName,
+                        Description = SubscriptionPolicy.ProPlusFrameDescription,
+                        IconUrl = null,
+                        Price = 0,
+                        Type = StoreItemType.ProfileFrame,
+                        IsActive = true,
+                        IsLimited = false,
+                        IsSubscriptionExclusive = true,
+                        CreatedAt = DateTime.UtcNow,
+                    });
                     await db.SaveChangesAsync();
                 }
             }

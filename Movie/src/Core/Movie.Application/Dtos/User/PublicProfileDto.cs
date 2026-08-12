@@ -24,8 +24,9 @@ namespace Movie.Application.Dtos.User
         bool IsPrivate,
         int FollowersCount,
         int FollowingCount,
-        bool IsFollowedByMe,  // whether the acting viewer follows this profile's owner
+        bool IsFollowedByMe,  // whether the acting viewer follows this profile's owner (accepted)
         SubscriptionTier SubscriptionTier,
-        string? EquippedFrameName
+        string? EquippedFrameName,
+        bool HasPendingFollowRequest  // viewer has a request awaiting this user's approval
     );
 }

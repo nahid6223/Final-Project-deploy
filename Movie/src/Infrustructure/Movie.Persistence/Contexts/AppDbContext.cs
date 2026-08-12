@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Movie.Domain.Models.Billing;
 using Movie.Domain.Models.Common;
 using Movie.Domain.Models.Content;
 using Movie.Domain.Models.Duel;
@@ -75,6 +76,9 @@ namespace Movie.Persistence.Contexts
 
         // Identity / auth
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+
+        // Billing
+        public DbSet<Payment> Payments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

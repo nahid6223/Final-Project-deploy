@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal, ShinyButton, TextField } from '@/components/ui';
-import { usersService, inventoryService, uploadsService } from '@/api/services';
+import { usersService, inventoryService, uploadsService, invalidateQuests } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { toast } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
@@ -10,6 +10,9 @@ import { cn } from '@/utils/cn';
 import { StoreItemType } from '@/types/enums';
 import type { PublicProfileDto } from '@/types/api';
 import { frameRingClass } from './frameStyles';
+
+// The backend Bio column is unbounded (nvarchar(max)), so we cap length client-side for sane UX.
+const BIO_MAX = 300;
 
 /** Edit the current user's profile-specific fields (avatar URL, username, equipped frame).
  *  Account / notification / subscription settings stay on the separate Settings page. */
@@ -40,6 +43,7 @@ export default function EditProfileModal({
 
   const [avatarUrl, setAvatarUrl] = useState(profile.profilePictureUrl ?? '');
   const [username, setUsername] = useState(profile.username);
+  const [bio, setBio] = useState(profile.bio ?? '');
   // undefined = "not chosen yet" → fall back to the currently-equipped frame on save.
   const [frameId, setFrameId] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState<string>();
@@ -82,6 +86,8 @@ export default function EditProfileModal({
       usersService.updateMe({
         profilePictureUrl: avatarUrl.trim(),
         username: username.trim() !== profile.username ? username.trim() : undefined,
+        // Always sent (empty string clears the bio; backend treats null as "leave unchanged").
+        bio: bio.trim(),
         updateFrame: true,
         equippedFrameInventoryId: selectedFrameId,
       }),
@@ -93,6 +99,8 @@ export default function EditProfileModal({
       qc.invalidateQueries({ queryKey: ['minimal-profile', profile.id] });
       qc.invalidateQueries({ queryKey: ['me'] });
       qc.invalidateQueries({ queryKey: ['inventory', userId] });
+      // Setting a bio + picture completes the one-time "Picture perfect" (CompleteProfile) quest.
+      invalidateQuests(qc);
       toast.success('Profile updated');
       onClose();
     },
@@ -192,6 +200,25 @@ export default function EditProfileModal({
           onChange={(e) => { setUsername(e.target.value); setError(undefined); }}
           maxLength={32}
         />
+
+        {/* Bio */}
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <label htmlFor="bio" className="block text-[13px] font-medium text-white/70">Bio</label>
+            <span className={cn('text-[11px] tabular-nums', bio.length >= BIO_MAX ? 'text-reel-red-soft' : 'text-white/35')}>
+              {bio.length}/{BIO_MAX}
+            </span>
+          </div>
+          <textarea
+            id="bio"
+            value={bio}
+            onChange={(e) => setBio(e.target.value.slice(0, BIO_MAX))}
+            maxLength={BIO_MAX}
+            rows={3}
+            placeholder="Tell people a little about yourself…"
+            className="w-full resize-none rounded-xl border border-white/10 bg-noir-200/60 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 transition-colors focus:border-reel-red/60 focus:shadow-glow-sm focus:outline-none"
+          />
+        </div>
 
         {/* Frame selector */}
         <div>

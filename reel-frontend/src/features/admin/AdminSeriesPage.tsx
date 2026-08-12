@@ -8,6 +8,7 @@ import { extractApiError } from '@/api/axiosConfig';
 import { toast } from '@/store/uiStore';
 import { posterUrl } from '@/utils/tmdb';
 import { cn } from '@/utils/cn';
+import AdminSeriesEpisodesModal from './AdminSeriesEpisodesModal';
 import type { GetSeriesDto, CreateSeriesDto, Guid } from '@/types/api';
 
 const PAGE_SIZE = 20;
@@ -38,6 +39,7 @@ export default function AdminSeriesPage() {
   const [editing, setEditing] = useState<GetSeriesDto | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<GetSeriesDto | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [episodesFor, setEpisodesFor] = useState<GetSeriesDto | null>(null);
 
   // Debounce the search box; reset to page 1 on a new query.
   useEffect(() => {
@@ -195,6 +197,13 @@ export default function AdminSeriesPage() {
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
+                          onClick={() => setEpisodesFor(s)}
+                          className="rounded-md border border-white/15 px-2.5 py-1 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
+                        >
+                          Episodes
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => openEdit(s)}
                           className="rounded-md border border-white/15 px-2.5 py-1 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
                         >
@@ -221,6 +230,13 @@ export default function AdminSeriesPage() {
           <PaginationBar page={data!.page} totalPages={data!.totalPages} onPage={setPage} className="pt-6" />
         </div>
       )}
+
+      {/* Seasons & Episodes manager */}
+      <AdminSeriesEpisodesModal
+        open={!!episodesFor}
+        series={episodesFor}
+        onClose={() => setEpisodesFor(null)}
+      />
 
       {/* Create / Edit */}
       <SeriesFormModal

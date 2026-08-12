@@ -257,6 +257,44 @@ namespace Movie.Application.Services.Internal.Implementations
             return result;
         }
 
+        public async Task<CollectionDto?> GetCollectionAsync(Guid filmId)
+        {
+            var film = await _filmRepository.GetByIdAsync(filmId);
+            if (film == null)
+                throw new KeyNotFoundException("Film tapılmadı.");
+
+            // Standalone film (no TMDB collection backfilled) → no section.
+            if (film.TmdbCollectionId == null)
+                return null;
+
+            // All films from the same franchise that exist in OUR catalog, in story order
+            // (release date). TMDB's collection listing isn't reliably ordered, but release
+            // date matches chronological/story order for essentially all live-action sagas.
+            var members = await _filmRepository.GetAllAsync(
+                predicate: f => f.TmdbCollectionId == film.TmdbCollectionId);
+
+            var ordered = members.OrderBy(f => f.ReleaseDate).ToList();
+
+            // A single catalog entry isn't a meaningful "collection" row (nothing else to
+            // navigate to) — hide it. The number badges are 1-based over what we actually have.
+            if (ordered.Count < 2)
+                return null;
+
+            var films = ordered
+                .Select((f, i) => new CollectionFilmDto(
+                    f.Id,
+                    f.Title,
+                    f.PosterUrl,
+                    f.ReleaseDate == default ? (int?)null : f.ReleaseDate.Year,
+                    i + 1))
+                .ToList();
+
+            return new CollectionDto(
+                film.TmdbCollectionId.Value,
+                string.IsNullOrWhiteSpace(film.CollectionName) ? "Collection" : film.CollectionName!,
+                films);
+        }
+
         private static GetFilmDto MapToDto(Film film)
         {
             return new GetFilmDto(

@@ -20,7 +20,7 @@ export function useCompleted(
   contentType: CompletedContentType,
   sortBy: CompletedSort,
   ratingFilter?: number,
-  pageSize = 20,
+  pageSize = 18, // 6-column grid × 3 rows per page
 ) {
   return useQuery({
     queryKey: ['completed', userId, scope, contentType, sortBy, ratingFilter, page, pageSize],

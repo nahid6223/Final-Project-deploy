@@ -10,6 +10,7 @@ namespace Movie.Application.Dtos.User
         Guid Id,
         string Username,
         string? ProfilePictureUrl,
-        bool IsFollowedByMe
+        bool IsFollowedByMe,          // viewer is an ACCEPTED follower
+        bool HasPendingFollowRequest  // viewer has a request awaiting this user's approval
     );
 }

@@ -14,6 +14,7 @@ namespace Movie.Application.Dtos.WatchHistory
         Guid? EpisodeId,       // Yalnız Series-də dolu olur (davam ediləcək epizod)
         int? SeasonNumber,
         int? EpisodeNumber,
+        string? EpisodeTitle,  // Yalnız Series-də dolu olur (davam ediləcək epizodun adı)
         int ProgressMinutes,
         int DurationMinutes,
         double ProgressPercentage,

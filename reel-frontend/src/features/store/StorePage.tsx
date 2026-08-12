@@ -8,10 +8,17 @@ import EmptyState from '@/components/common/EmptyState';
 import { storeService, inventoryService, usersService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
+import { useSubscription } from '@/features/subscription/hooks';
 import { toast } from '@/store/uiStore';
 import { StoreItemType, StoreItemTypeLabel } from '@/types/enums';
 import type { GetStoreItemDto, GetUserInventoryDto } from '@/types/api';
 import { cn } from '@/utils/cn';
+
+/** Apply an integer percent discount to a token price (matches the server's rounding). */
+function discountedPrice(price: number, percent: number): number {
+  if (percent <= 0) return price;
+  return Math.max(0, Math.round((price * (100 - percent)) / 100));
+}
 
 /** Types the user can equip/unequip (StreakFreeze is a consumable, not wearable). */
 const EQUIPPABLE = new Set<StoreItemType>([
@@ -68,23 +75,33 @@ interface CardProps {
   item: GetStoreItemDto;
   owned?: GetUserInventoryDto;
   affordable: boolean;
+  /** Pro Plus store discount percent (0 for everyone else). */
+  discountPercent: number;
   onBuy: (item: GetStoreItemDto) => void;
   onEquip: (inv: GetUserInventoryDto) => void;
   buying: boolean;
   equipping: boolean;
 }
 
-function StoreCard({ item, owned, affordable, onBuy, onEquip, buying, equipping }: CardProps) {
+function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, buying, equipping }: CardProps) {
   const isOwned = !!owned;
   const equippable = EQUIPPABLE.has(item.type);
+  const isExclusive = item.isSubscriptionExclusive;
+  // Discount applies only to real (token) purchases, never the subscription-exclusive frame.
+  const hasDiscount = !isExclusive && discountPercent > 0 && item.price > 0;
+  const finalPrice = hasDiscount ? discountedPrice(item.price, discountPercent) : item.price;
 
   return (
     <div className="group relative flex flex-col rounded-2xl border border-white/10 bg-noir-100/50 p-4 transition-colors hover:border-white/20">
-      {isOwned && (
+      {isOwned ? (
         <span className="absolute right-3 top-3 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
           Owned
         </span>
-      )}
+      ) : isExclusive ? (
+        <span className="absolute right-3 top-3 rounded-full border border-violet-300/40 bg-violet-300/10 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
+          Pro Plus
+        </span>
+      ) : null}
       <div className="flex items-start gap-3">
         <ItemIcon item={item} />
         <div className="min-w-0 flex-1">
@@ -96,12 +113,31 @@ function StoreCard({ item, owned, affordable, onBuy, onEquip, buying, equipping 
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300">
-          <TokenIcon className="h-4 w-4" />
-          {item.price.toLocaleString()}
-        </div>
+        {isExclusive ? (
+          // Granted with a Pro Plus subscription — not a token price.
+          <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-200">
+            Subscription perk
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+            <TokenIcon className="h-4 w-4" />
+            {hasDiscount && (
+              <span className="text-white/40 line-through">{item.price.toLocaleString()}</span>
+            )}
+            <span>{finalPrice.toLocaleString()}</span>
+            {hasDiscount && (
+              <span className="rounded-full bg-violet-300/15 px-1.5 py-0.5 text-[10px] font-bold text-violet-200">
+                -{discountPercent}%
+              </span>
+            )}
+          </div>
+        )}
 
-        {!isOwned ? (
+        {isExclusive && !isOwned ? (
+          <span className="rounded-full border border-violet-300/30 px-4 py-1.5 text-sm font-medium text-violet-200/80">
+            Pro Plus only
+          </span>
+        ) : !isOwned ? (
           <button
             type="button"
             onClick={() => onBuy(item)}
@@ -145,6 +181,8 @@ export default function StorePage() {
   const qc = useQueryClient();
 
   const meQuery = useQuery({ queryKey: ['me'], queryFn: () => usersService.getMe() });
+  const { data: sub } = useSubscription();
+  const discountPercent = sub?.storeDiscountPercent ?? 0;
   const itemsQuery = useQuery({ queryKey: ['store-items'], queryFn: () => storeService.list() });
   const inventoryQuery = useQuery({
     queryKey: ['inventory', userId],
@@ -247,6 +285,12 @@ export default function StorePage() {
         <p className="mt-3 max-w-md text-white/50">
           Frames, colors, emojis and accessories to make your profile yours.
         </p>
+        {discountPercent > 0 && (
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-violet-300/40 bg-violet-300/10 px-4 py-1.5 text-sm font-semibold text-violet-200">
+            <span className="text-base leading-none">✦</span>
+            Pro Plus perk: {discountPercent}% off every purchase — applied automatically at checkout.
+          </div>
+        )}
       </motion.div>
 
       {/* Body */}
@@ -303,12 +347,14 @@ export default function StorePage() {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {section.items.map((item) => {
                       const owned = ownedByItem.get(item.id);
+                      const effPrice = item.isSubscriptionExclusive ? item.price : discountedPrice(item.price, discountPercent);
                       return (
                         <StoreCard
                           key={item.id}
                           item={item}
                           owned={owned}
-                          affordable={tokens >= item.price}
+                          affordable={tokens >= effPrice}
+                          discountPercent={discountPercent}
                           onBuy={(it) => buyMutation.mutate(it)}
                           onEquip={(inv) => equipMutation.mutate(inv)}
                           buying={buyMutation.isPending && buyMutation.variables?.id === item.id}

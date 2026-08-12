@@ -64,6 +64,15 @@ namespace Movie.Domain.Models.Identity
         /// never purchased.</summary>
         public DateTime? SubscriptionStartedAt { get; set; }
 
+        /* ------------------------------ AI assistant usage ------------------------------ */
+        /// <summary>Number of AI-assistant messages sent on <see cref="ChatUsageDate"/> (resets daily).
+        /// Enforces the per-tier daily limit; Pro Plus is unlimited and never blocked.</summary>
+        public int ChatMessagesToday { get; set; } = 0;
+
+        /// <summary>UTC date the <see cref="ChatMessagesToday"/> counter applies to. Null until the
+        /// user's first assistant message; a new UTC day resets the counter.</summary>
+        public DateTime? ChatUsageDate { get; set; }
+
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     }
 

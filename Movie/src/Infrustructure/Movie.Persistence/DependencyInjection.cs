@@ -72,6 +72,7 @@ namespace Movie.Persistence
             services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
             services.AddScoped<IQuestRepository, QuestRepository>();
             services.AddScoped<IUserQuestProgressRepository, UserQuestProgressRepository>();
+            services.AddScoped<IPaymentRepository, PaymentRepository>();
 
             return services;
         }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { groupsService, groupMembersService, groupModerationService } from '@/api/services';
+import { groupsService, groupMembersService, groupModerationService, invalidateQuests } from '@/api/services';
 import type {
   CreateGroupDto,
   UpdateGroupMemberRoleDto,
@@ -38,7 +38,8 @@ export function useCreateGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: CreateGroupDto) => groupsService.create(dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['groups'] }),
+    // Creating a group completes the one-time "Founder" quest.
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['groups'] }); invalidateQuests(qc); },
   });
 }
 

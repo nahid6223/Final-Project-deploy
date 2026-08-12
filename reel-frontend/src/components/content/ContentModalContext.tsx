@@ -1,8 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import FilmPlayer from '@/features/home/FilmPlayer';
-import { filmsService, watchHistoryService } from '@/api/services';
+import VideoPlayerOverlay from '@/components/common/VideoPlayerOverlay';
+import { filmsService, episodesService, watchHistoryService } from '@/api/services';
+import { isPlayable } from '@/utils/video';
 import { toast } from '@/store/uiStore';
-import type { GetFilmDto, GetSeriesDto, Guid } from '@/types/api';
+import type { GetFilmDto, GetSeriesDto, GetEpisodeDto, Guid } from '@/types/api';
 import ContentDetailModal, { type ContentTarget } from './ContentDetailModal';
 
 interface ContentModalApi {
@@ -14,6 +17,10 @@ interface ContentModalApi {
   play: (film: GetFilmDto, startPositionSeconds?: number) => void;
   /** Fetch a film by id then play it (used by Continue Watching resume). */
   playFilmById: (id: Guid, startPositionSeconds?: number) => void;
+  /** Play an episode, optionally resuming at a saved position (seconds). */
+  playEpisode: (episode: GetEpisodeDto, startPositionSeconds?: number) => void;
+  /** Fetch an episode by id then play it (used by Continue Watching + series episode lists). */
+  playEpisodeById: (id: Guid, startPositionSeconds?: number) => void;
   close: () => void;
 }
 
@@ -28,9 +35,17 @@ export function useContentModal(): ContentModalApi {
 }
 
 export function ContentModalProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
   const [target, setTarget] = useState<ContentTarget | null>(null);
   const [playing, setPlaying] = useState<GetFilmDto | null>(null);
   const [startAt, setStartAt] = useState(0);
+  // Episode playback is independent of the film player (its own overlay), so an episode
+  // can be resumed straight from the Continue Watching shelf or on top of the series modal.
+  const [playingEpisode, setPlayingEpisode] = useState<GetEpisodeDto | null>(null);
+  const [episodeStartAt, setEpisodeStartAt] = useState(0);
+  // Mirrors the playing episode so the player's final on-close position save still has a target
+  // AFTER `playingEpisode` is cleared (closing sets state to null before the overlay flushes).
+  const playingEpisodeRef = useRef<GetEpisodeDto | null>(null);
 
   const close = useCallback(() => setTarget(null), []);
 
@@ -54,6 +69,28 @@ export function ContentModalProvider({ children }: { children: ReactNode }) {
     [play],
   );
 
+  const playEpisode = useCallback((episode: GetEpisodeDto, startPositionSeconds = 0) => {
+    if (!isPlayable(episode.videoUrl)) {
+      toast.info('This episode isn’t available to stream yet.');
+      return;
+    }
+    // Note: unlike films, we DON'T close the detail modal — the player sits above it so
+    // the user returns to the series view when they close the episode.
+    playingEpisodeRef.current = episode;
+    setEpisodeStartAt(Math.max(0, Math.floor(startPositionSeconds)));
+    setPlayingEpisode(episode);
+  }, []);
+
+  const playEpisodeById = useCallback(
+    (id: Guid, startPositionSeconds = 0) => {
+      episodesService
+        .get(id)
+        .then((episode) => playEpisode(episode, startPositionSeconds))
+        .catch(() => toast.error('Could not open this episode.'));
+    },
+    [playEpisode],
+  );
+
   const api = useMemo<ContentModalApi>(
     () => ({
       openFilm: (film) => setTarget({ kind: 'film', film }),
@@ -62,9 +99,11 @@ export function ContentModalProvider({ children }: { children: ReactNode }) {
       openSeriesById: (id) => setTarget({ kind: 'series', id }),
       play,
       playFilmById,
+      playEpisode,
+      playEpisodeById,
       close,
     }),
-    [play, playFilmById, close],
+    [play, playFilmById, playEpisode, playEpisodeById, close],
   );
 
   return (
@@ -83,6 +122,30 @@ export function ContentModalProvider({ children }: { children: ReactNode }) {
               }
             : undefined
         }
+      />
+      <VideoPlayerOverlay
+        open={!!playingEpisode}
+        url={playingEpisode?.videoUrl}
+        title={playingEpisode?.title}
+        sourceKey={playingEpisode?.id}
+        startPositionSeconds={episodeStartAt}
+        onClose={() => {
+          setPlayingEpisode(null);
+          // The just-closed episode saved a fresh PositionSeconds — refresh watch history (so the
+          // series list resumes at the right spot next time) and Continue Watching. Prefix-matched
+          // so it covers every user's cached query key.
+          qc.invalidateQueries({ queryKey: ['watch-history'] });
+          qc.invalidateQueries({ queryKey: ['continue-watching'] });
+        }}
+        onProgress={(seconds) => {
+          // Read from the ref (not `playingEpisode`) so the FINAL save on close still fires —
+          // by then `playingEpisode` state has been nulled, but the ref still holds the episode.
+          const ep = playingEpisodeRef.current;
+          if (ep) {
+            // silent playback-position save so the episode resumes + surfaces in Continue Watching
+            void watchHistoryService.saveProgress({ episodeId: ep.id, positionSeconds: seconds });
+          }
+        }}
       />
     </ContentModalContext.Provider>
   );

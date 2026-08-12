@@ -95,7 +95,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 item.IsActive,
                 item.IsLimited,
                 item.AvailableFrom,
-                item.AvailableUntil
+                item.AvailableUntil,
+                item.IsSubscriptionExclusive
             );
         }
     }

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Movie.Application.Dtos.UserInventory;
 using Movie.Application.Services.Internal.Interfaces;
+using Movie.Application.Settings;
 using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Identity;
@@ -50,6 +51,10 @@ namespace Movie.Application.Services.Internal.Implementations
             if (!storeItem.IsActive)
                 throw new InvalidOperationException("Bu məhsul artıq satışda deyil");
 
+            // Subscription-exclusive items (e.g. the Pro Plus frame) are granted by tier, never bought.
+            if (storeItem.IsSubscriptionExclusive)
+                throw new InvalidOperationException("Bu əşya yalnız abunəliklə əldə edilir, jetonla alınmır.");
+
             // Qayda: mövsümi əşyanı yalnız aktiv olduğu tarixlərdə almaq olar
             var now = DateTime.UtcNow;
             if (storeItem.IsLimited && (storeItem.AvailableFrom > now || storeItem.AvailableUntil < now))
@@ -59,10 +64,13 @@ namespace Movie.Application.Services.Internal.Implementations
             if (storeItem.Type == StoreItemType.StreakFreeze && user.HasStreakFreeze)
                 throw new InvalidOperationException("Artıq bir dondurma haqqınız var, əvvəlcə onu istifadə edin");
 
-            if (user.Tokens < storeItem.Price)
+            // Pro Plus gets a server-enforced discount — the client never supplies a price.
+            var price = SubscriptionPolicy.EffectiveStorePrice(user, storeItem.Price);
+
+            if (user.Tokens < price)
                 throw new InvalidOperationException("Kifayət qədər jetonunuz yoxdur");
 
-            user.Tokens -= storeItem.Price;
+            user.Tokens -= price;
 
             if (storeItem.Type == StoreItemType.StreakFreeze)
                 user.HasStreakFreeze = true;
@@ -142,6 +150,45 @@ namespace Movie.Application.Services.Internal.Implementations
             }
 
             await _userInventoryRepository.SaveChangesAsync();
+        }
+
+        public async Task ReconcileSubscriptionFrameAsync(Guid userId, SubscriptionTier tier)
+        {
+            // The exclusive frame is the ProfileFrame StoreItem flagged subscription-exclusive.
+            var frameItem = await _storeItemRepository.GetAsync(
+                i => i.IsSubscriptionExclusive && i.Type == StoreItemType.ProfileFrame);
+            if (frameItem == null) return; // not seeded yet — nothing to reconcile
+
+            var owned = await _userInventoryRepository.GetAsync(
+                i => i.UserId == userId && i.StoreItemId == frameItem.Id, enableTracking: true);
+
+            if (tier == SubscriptionTier.ProPlus)
+            {
+                if (owned != null) return; // already granted
+
+                // Auto-equip only if the user has no frame equipped, so we never clobber a choice.
+                var hasEquippedFrame = (await _userInventoryRepository.GetAllAsync(
+                    predicate: i => i.UserId == userId && i.IsEquipped,
+                    include: q => q.Include(i => i.StoreItem)))
+                    .Any(i => i.StoreItem.Type == StoreItemType.ProfileFrame);
+
+                await _userInventoryRepository.AddAsync(new UserInventory
+                {
+                    UserId = userId,
+                    StoreItemId = frameItem.Id,
+                    PurchasedAt = DateTime.UtcNow,
+                    IsEquipped = !hasEquippedFrame,
+                });
+                await _userInventoryRepository.SaveChangesAsync();
+            }
+            else
+            {
+                // Downgrade/cancel: revoke the exclusive frame entirely (deleting the row also
+                // "unequips" it — GetEquippedFrameNameAsync will no longer return it).
+                if (owned == null) return;
+                _userInventoryRepository.Delete(owned);
+                await _userInventoryRepository.SaveChangesAsync();
+            }
         }
 
         public async Task<string?> GetEquippedFrameNameAsync(Guid userId)

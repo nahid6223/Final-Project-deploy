@@ -38,13 +38,16 @@ export default defineConfig({
     },
   },
   build: {
-    // isolate the heavy 3D globe into its own async chunk
+    // Split the heavy 3D deps into async chunks. `three` core is its own chunk so
+    // both the globe and the chat robot (R3F) share one copy; globe-only and
+    // R3F-only code sit in separate chunks so authenticated users don't download
+    // globe.gl just to render the chat robot (rendered on every page).
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('three') || id.includes('globe.gl') || id.includes('react-globe')) {
-            return 'globe';
-          }
+          if (id.includes('globe.gl') || id.includes('react-globe')) return 'globe';
+          if (id.includes('@react-three') || id.includes('three-stdlib') || id.includes('three-mesh-bvh')) return 'r3f';
+          if (id.includes('node_modules/three/')) return 'three';
         },
       },
     },

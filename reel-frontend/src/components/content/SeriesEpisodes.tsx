@@ -3,10 +3,21 @@ import { useQuery } from '@tanstack/react-query';
 import { seasonsService, episodesService } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { runtime } from '@/utils/tmdb';
+import { isPlayable } from '@/utils/video';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/utils/cn';
 import type { Guid } from '@/types/api';
+import { useContentModal } from './ContentModalContext';
 import { useWatchHistory, useToggleEpisode, useSetSeasonWatched } from './hooks';
+
+/** Small filled play triangle. */
+function PlayGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" className="fill-current">
+      <path d="M8 5v14l11-7z" />
+    </svg>
+  );
+}
 
 type CheckState = 'off' | 'on' | 'partial';
 
@@ -56,10 +67,13 @@ function WatchCheck({
 function SeasonEpisodes({
   seasonId,
   completed,
+  positions,
   requireAuth,
 }: {
   seasonId: Guid;
   completed: Set<Guid>;
+  /** episodeId → saved playback position (seconds), for resume. */
+  positions: Map<Guid, number>;
   requireAuth: () => boolean;
 }) {
   const { data: episodes, isLoading } = useQuery({
@@ -70,6 +84,9 @@ function SeasonEpisodes({
 
   const toggleEpisode = useToggleEpisode();
   const setSeasonWatched = useSetSeasonWatched();
+  // Shared player: mounts VideoPlayerOverlay AND saves playback position (PositionSeconds),
+  // so watching from here resumes + feeds Continue Watching, same as the Home shelf.
+  const modal = useContentModal();
 
   const sorted = useMemo(
     () => [...(episodes ?? [])].sort((a, b) => a.episodeNumber - b.episodeNumber),
@@ -117,6 +134,17 @@ function SeasonEpisodes({
                   <p className="text-xs text-white/35">{runtime(e.durationMinutes)}</p>
                 )}
               </div>
+              {isPlayable(e.videoUrl) && (
+                <button
+                  type="button"
+                  onClick={() => modal.playEpisodeById(e.id, positions.get(e.id) ?? 0)}
+                  aria-label={`Play episode ${e.episodeNumber}`}
+                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-reel-red/50 bg-reel-red/15 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-reel-red/25"
+                >
+                  <PlayGlyph />
+                  Play
+                </button>
+              )}
               <WatchCheck
                 size="sm"
                 state={isWatched ? 'on' : 'off'}
@@ -167,6 +195,13 @@ export default function SeriesEpisodes({ seriesId }: { seriesId: Guid }) {
     return set;
   }, [history.data]);
 
+  // episodeId → saved playback position (seconds), so Play resumes where the user left off.
+  const positions = useMemo(() => {
+    const map = new Map<Guid, number>();
+    for (const r of history.data ?? []) if (r.episodeId && r.positionSeconds > 0) map.set(r.episodeId, r.positionSeconds);
+    return map;
+  }, [history.data]);
+
   const requireAuth = () => {
     if (!userId) {
       toast.info('Sign in to track episodes.');
@@ -207,7 +242,7 @@ export default function SeriesEpisodes({ seriesId }: { seriesId: Guid }) {
           )}
 
           {selectedId && (
-            <SeasonEpisodes seasonId={selectedId} completed={completed} requireAuth={requireAuth} />
+            <SeasonEpisodes seasonId={selectedId} completed={completed} positions={positions} requireAuth={requireAuth} />
           )}
         </div>
       )}

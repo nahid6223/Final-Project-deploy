@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { watchHistoryService, watchlistService, reviewsService } from '@/api/services';
+import { watchHistoryService, watchlistService, reviewsService, invalidateQuests } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import type { Guid, GetWatchHistoryDto, CreateReviewDto } from '@/types/api';
 
@@ -72,6 +72,8 @@ function invalidateWatchDerived(qc: ReturnType<typeof useQueryClient>, userId: s
   qc.invalidateQueries({ queryKey: ['continue-watching'] });
   qc.invalidateQueries({ queryKey: ['in-progress-series'] });
   qc.invalidateQueries({ queryKey: ['completed'] });
+  // Watching drives the FilmsWatched / SeriesCompleted / CountriesUnlocked / WeeklyWinnerWatch quests.
+  invalidateQuests(qc);
   // Discover's "Unwatched only" filter is computed server-side, so its listing must refetch
   // when the watched set changes. These prefixes cover the Discover Films/Series lists
   // (['films', query] / ['series', query]); Home shelves and series-detail share the prefix
@@ -153,7 +155,7 @@ export function useToggleFilmWatchlist() {
   return useMutation({
     mutationFn: ({ filmId, inList }: { filmId: Guid; inList: boolean }) =>
       inList ? watchlistService.removeFilm(filmId) : watchlistService.addFilm(filmId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['film-watchlist', userId] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['film-watchlist', userId] }); invalidateQuests(qc); },
   });
 }
 
@@ -163,7 +165,7 @@ export function useToggleSeriesWatchlist() {
   return useMutation({
     mutationFn: ({ seriesId, inList }: { seriesId: Guid; inList: boolean }) =>
       inList ? watchlistService.removeSeries(seriesId) : watchlistService.addSeries(seriesId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['series-watchlist', userId] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['series-watchlist', userId] }); invalidateQuests(qc); },
   });
 }
 
@@ -198,6 +200,8 @@ export function useSaveReview() {
       qc.invalidateQueries({ queryKey: ['user-reviews'] });
       if (dto.filmId) qc.invalidateQueries({ queryKey: ['film', dto.filmId] });
       if (dto.seriesId) qc.invalidateQueries({ queryKey: ['series', dto.seriesId] });
+      // Writing a review completes the one-time "Critic's debut" quest.
+      invalidateQuests(qc);
     },
   });
 }

@@ -9,6 +9,8 @@ using Movie.Application.Dtos.Subscription;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Application.Settings;
 using Movie.Domain.Enums;
+using Movie.Domain.Interfaces.Repositories;
+using Movie.Domain.Models.Billing;
 using Movie.Domain.Models.Identity;
 using Newtonsoft.Json.Linq;
 using Stripe;
@@ -21,12 +23,20 @@ namespace Movie.Application.Services.Internal.Implementations
     public class StripeSubscriptionService : ISubscriptionService
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly IPaymentRepository _paymentRepository;
+        private readonly IUserInventoryService _inventoryService;
         private readonly StripeSettings _settings;
         private readonly StripeClient _client;
 
-        public StripeSubscriptionService(UserManager<AppUser> userManager, IOptions<StripeSettings> options)
+        public StripeSubscriptionService(
+            UserManager<AppUser> userManager,
+            IPaymentRepository paymentRepository,
+            IUserInventoryService inventoryService,
+            IOptions<StripeSettings> options)
         {
             _userManager = userManager;
+            _paymentRepository = paymentRepository;
+            _inventoryService = inventoryService;
             _settings = options.Value;
             _client = new StripeClient(_settings.SecretKey);
         }
@@ -108,7 +118,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.SubscriptionTier.ToString(),
                 user.SubscriptionExpiresAt,
                 active,
-                user.SubscriptionTier == SubscriptionTier.Standard ? null : user.SubscriptionInterval);
+                user.SubscriptionTier == SubscriptionTier.Standard ? null : user.SubscriptionInterval,
+                Movie.Application.Settings.SubscriptionPolicy.StoreDiscountPercentFor(user));
         }
 
         public async Task<List<SubscriptionPlanDto>> GetPlansAsync()
@@ -187,6 +198,18 @@ namespace Movie.Application.Services.Internal.Implementations
                     break;
                 }
 
+                case EventTypes.InvoicePaymentSucceeded:
+                {
+                    // Fires for both the first charge (at checkout) and every recurring renewal —
+                    // the real source of revenue/MRR data. Idempotent (dedup on the invoice id).
+                    // Parse the invoice straight from the raw event payload: event-sourced entities
+                    // carry no RawJObject (see ResolvePeriodEndAsync), and reading the JSON directly
+                    // keeps us immune to Stripe SDK/API-version property drift.
+                    if (JObject.Parse(json)["data"]?["object"] is JObject invoice)
+                        await RecordInvoicePaymentAsync(invoice);
+                    break;
+                }
+
                 case EventTypes.CustomerSubscriptionUpdated:
                 {
                     var sub = (Subscription)stripeEvent.Data.Object;
@@ -207,6 +230,8 @@ namespace Movie.Application.Services.Internal.Implementations
                         user.SubscriptionInterval = null;
                         user.UpdatedAt = DateTime.UtcNow;
                         await _userManager.UpdateAsync(user);
+                        // Cancelled → no longer Pro Plus: revoke the exclusive frame.
+                        await _inventoryService.ReconcileSubscriptionFrameAsync(user.Id, SubscriptionTier.Standard);
                     }
                     break;
                 }
@@ -214,6 +239,67 @@ namespace Movie.Application.Services.Internal.Implementations
         }
 
         /* ------------------------------- helpers ------------------------------- */
+
+        /// <summary>
+        /// Records a successful Stripe invoice (raw JSON) as a <see cref="Payment"/> row. Idempotent:
+        /// skips if the invoice id was already recorded (webhook retries), with the unique DB index as a
+        /// backstop. Reads everything from the raw JObject so it survives Stripe SDK/API-version property
+        /// drift (mirrors the period-end handling above).
+        /// </summary>
+        private async Task RecordInvoicePaymentAsync(JObject invoice)
+        {
+            var invoiceId = invoice["id"]?.Value<string>();
+            if (string.IsNullOrEmpty(invoiceId)) return;
+
+            // Idempotency: don't double-record a retried invoice.
+            if (await _paymentRepository.AnyAsync(p => p.StripeInvoiceId == invoiceId))
+                return;
+
+            var user = await FindByCustomerAsync(ReadId(invoice["customer"]));
+            if (user == null) return;
+
+            var line = invoice["lines"]?["data"]?.FirstOrDefault();
+            var priceId = line?["price"]?["id"]?.Value<string>()
+                          ?? line?["pricing"]?["price_details"]?["price"]?.Value<string>();
+            var interval = line?["price"]?["recurring"]?["interval"]?.Value<string>();
+
+            var paidUnix = invoice["status_transitions"]?["paid_at"]?.Value<long?>()
+                           ?? invoice["created"]?.Value<long?>();
+            var paidAt = paidUnix is long secs && secs > 0
+                ? DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime
+                : DateTime.UtcNow;
+
+            var payment = new Payment
+            {
+                AppUserId = user.Id,
+                Amount = invoice["amount_paid"]?.Value<long?>() ?? 0,
+                Currency = invoice["currency"]?.Value<string>() ?? "usd",
+                Tier = TierFromPriceId(priceId),
+                BillingInterval = interval,
+                StripeInvoiceId = invoiceId,
+                StripePaymentIntentId = ReadId(invoice["payment_intent"]),
+                PaidAt = paidAt,
+            };
+
+            try
+            {
+                await _paymentRepository.AddAsync(payment);
+                await _paymentRepository.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Lost a race with a concurrent retry — the unique StripeInvoiceId index rejected the
+                // duplicate. Exactly the idempotency outcome we want, so swallow it.
+            }
+        }
+
+        // A Stripe id field may be a bare string ("cus_123") or an expanded object ({ "id": "cus_123", ... }).
+        private static string? ReadId(JToken? token) => token?.Type switch
+        {
+            JTokenType.String => token.Value<string>(),
+            JTokenType.Object => token["id"]?.Value<string>(),
+            _ => null,
+        };
 
         private Task<AppUser?> FindByCustomerAsync(string? customerId)
         {
@@ -253,12 +339,21 @@ namespace Movie.Application.Services.Internal.Implementations
         {
             var price = sub.Items?.Data?.FirstOrDefault()?.Price;
             user.SubscriptionTier = TierFromPriceId(price?.Id);
+            // Backstop for the purchase timestamp: normally stamped by checkout.session.completed, but
+            // that event isn't always delivered (webhook event-selection gaps) while this path — reached
+            // from both checkout and customer.subscription.updated — is. Set it only when still unset so
+            // renewals/plan-changes don't reset the original purchase date.
+            user.SubscriptionStartedAt ??= DateTime.UtcNow;
             user.StripeSubscriptionId = sub.Id;
             user.SubscriptionExpiresAt = await ResolvePeriodEndAsync(sub);
             // Record which cadence was purchased ("month"/"year") straight from the Stripe price.
             user.SubscriptionInterval = price?.Recurring?.Interval;
             user.UpdatedAt = DateTime.UtcNow;
             await _userManager.UpdateAsync(user);
+
+            // Keep the exclusive Pro Plus frame in sync with the (possibly changed) tier — grants it
+            // on upgrade to Pro Plus, revokes it on a downgrade to Pro/Standard.
+            await _inventoryService.ReconcileSubscriptionFrameAsync(user.Id, user.SubscriptionTier);
         }
 
         /// <summary>

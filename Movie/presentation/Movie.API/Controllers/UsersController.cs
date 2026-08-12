@@ -106,20 +106,59 @@ namespace Movie.API.Controllers
         }
 
         // Follow a user (JWT-scoped: the follower is always the caller).
+        // Public target → instant follow ({ status: "accepted" }).
+        // Private target → a pending follow request is created ({ status: "pending" });
+        // access is granted only after the target accepts.
         [Authorize]
         [HttpPost("{userId}/follow")]
         public async Task<IActionResult> Follow(Guid userId)
         {
-            await _followService.FollowAsync(GetCurrentUserId(), userId);
-            return NoContent();
+            var result = await _followService.FollowAsync(GetCurrentUserId(), userId);
+            return Ok(result);
         }
 
-        // Unfollow a user.
+        // Unfollow a user, or cancel a pending follow request.
         [Authorize]
         [HttpDelete("{userId}/follow")]
         public async Task<IActionResult> Unfollow(Guid userId)
         {
             await _followService.UnfollowAsync(GetCurrentUserId(), userId);
+            return NoContent();
+        }
+
+        // Incoming follow requests awaiting the caller's approval (private-account inbox).
+        [Authorize]
+        [HttpGet("me/follow-requests")]
+        public async Task<IActionResult> GetFollowRequests([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        {
+            var result = await _followService.GetIncomingRequestsAsync(GetCurrentUserId(), page, pageSize);
+            return Ok(result);
+        }
+
+        // Count of pending requests — for a badge on the requests inbox.
+        [Authorize]
+        [HttpGet("me/follow-requests/count")]
+        public async Task<IActionResult> GetFollowRequestCount()
+        {
+            var count = await _followService.GetPendingRequestCountAsync(GetCurrentUserId());
+            return Ok(count);
+        }
+
+        // Accept a pending request → the requester becomes an accepted follower.
+        [Authorize]
+        [HttpPost("me/follow-requests/{requesterId}/accept")]
+        public async Task<IActionResult> AcceptFollowRequest(Guid requesterId)
+        {
+            await _followService.AcceptRequestAsync(GetCurrentUserId(), requesterId);
+            return NoContent();
+        }
+
+        // Reject a pending request → it is removed, no follow relationship created.
+        [Authorize]
+        [HttpPost("me/follow-requests/{requesterId}/reject")]
+        public async Task<IActionResult> RejectFollowRequest(Guid requesterId)
+        {
+            await _followService.RejectRequestAsync(GetCurrentUserId(), requesterId);
             return NoContent();
         }
 

@@ -27,6 +27,10 @@ function iconFor(type: NotificationType): { glyph: string; tint: string } {
       return { glyph: '🏆', tint: 'bg-amber-500/15' };
     case NotificationType.CountryUnlocked:
       return { glyph: '🌍', tint: 'bg-emerald-500/15' };
+    case NotificationType.FollowRequest:
+      return { glyph: '🙋', tint: 'bg-violet-500/15' };
+    case NotificationType.FollowAccepted:
+      return { glyph: '✅', tint: 'bg-emerald-500/15' };
     default:
       return { glyph: '🔔', tint: 'bg-white/10' };
   }

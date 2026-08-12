@@ -19,6 +19,12 @@ namespace Movie.Persistence.Configurations
                 .HasForeignKey(f => f.FollowingId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Status is always written explicitly by the service. We deliberately do NOT use a
+            // store default here: FollowStatus.Pending == 0 is the CLR default, and a fluent
+            // HasDefaultValue would make EF treat "Pending" as unset and persist the store
+            // default (Accepted) instead — silently granting access to unapproved requests.
+            builder.Property(f => f.Status);
+
             // One follow per (follower, following) pair.
             builder.HasIndex(f => new { f.FollowerId, f.FollowingId }).IsUnique();
         }
