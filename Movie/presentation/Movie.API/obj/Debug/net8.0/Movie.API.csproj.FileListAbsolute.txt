@@ -675,3 +675,4 @@ C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.API.runtimeconfig.json
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.API.dll
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.API.pdb
+C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

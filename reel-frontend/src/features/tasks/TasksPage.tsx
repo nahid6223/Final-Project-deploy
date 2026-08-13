@@ -4,11 +4,15 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
 import TokenIcon from '@/components/ui/TokenIcon';
-import { questsService, QUESTS_QUERY_KEY, invalidateQuests } from '@/api/services';
+import { questsService, QUESTS_QUERY_KEY, QUESTS_CLAIMABLE_KEY } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/utils/cn';
-import type { OneTimeQuestDto, RepeatableQuestDto, TieredQuestDto } from '@/types/api';
+import type {
+  OneTimeQuestDto, RepeatableQuestDto, TieredQuestDto,
+  QuestsOverviewDto, ClaimTierResultDto, ClaimOneTimeResultDto,
+  ClaimableStatusDto, GetProfileDto,
+} from '@/types/api';
 
 const CheckIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -68,8 +72,21 @@ function QuestHead({ icon, title, description, badge }: { icon: string; title: s
   );
 }
 
+/** Merge a claim's authoritative refreshed quest DTO back into the cached board, and stamp
+ *  the new balance. Discriminates tiered (has `triggerType`) vs one-time (has `questId`). */
+function applyClaim(
+  board: QuestsOverviewDto,
+  quest: TieredQuestDto | OneTimeQuestDto,
+  tokens: number,
+): QuestsOverviewDto {
+  if ('triggerType' in quest) {
+    return { ...board, tokens, tiered: board.tiered.map((t) => (t.triggerType === quest.triggerType ? quest : t)) };
+  }
+  return { ...board, tokens, oneTime: board.oneTime.map((o) => (o.questId === quest.questId ? quest : o)) };
+}
+
 /* Shared Claim button + "+N" reward flash used by BOTH tiered and one-time cards. */
-function ClaimButton({ reward, claimFn }: { reward: number; claimFn: () => Promise<{ rewardGranted: number }> }) {
+function ClaimButton({ reward, claimFn }: { reward: number; claimFn: () => Promise<ClaimTierResultDto | ClaimOneTimeResultDto> }) {
   const qc = useQueryClient();
   const [flash, setFlash] = useState<number | null>(null);
   const claim = useMutation({
@@ -78,8 +95,23 @@ function ClaimButton({ reward, claimFn }: { reward: number; claimFn: () => Promi
       setFlash(res.rewardGranted);
       window.setTimeout(() => setFlash(null), 1400);
       toast.success(`Claimed +${res.rewardGranted} tokens`);
-      invalidateQuests(qc);                       // board + navbar claimable dot (['quests'] prefix)
-      qc.invalidateQueries({ queryKey: ['me'] }); // navbar token balance
+
+      // Write the claim's OWN authoritative response straight into the caches instead of
+      // relying on invalidate→refetch. In production the follow-up GET /me and /Quests/me
+      // were coming back stale-looking (React Query's structural sharing then skipped the
+      // re-render), so the navbar balance and Claim button stayed frozen until a manual
+      // reload. setQueryData with a fresh object reference always notifies observers, and it
+      // trusts the value the write itself just returned — no second round-trip to go stale.
+      qc.setQueryData<GetProfileDto>(['me'], (old) => (old ? { ...old, tokens: res.tokens } : old)); // navbar balance
+      const nextBoard = qc.setQueryData<QuestsOverviewDto>(
+        QUESTS_QUERY_KEY,
+        (old) => (old ? applyClaim(old, res.quest, res.tokens) : old),
+      );
+      // Navbar Tasks dot: re-derive locally from the updated board (no refetch to go stale).
+      if (nextBoard) {
+        const hasClaimable = nextBoard.oneTime.some((o) => o.isClaimable) || nextBoard.tiered.some((t) => t.isClaimable);
+        qc.setQueryData<ClaimableStatusDto>(QUESTS_CLAIMABLE_KEY, { hasClaimable });
+      }
     },
     onError: (e) => toast.error(extractApiError(e).message ?? 'Could not claim reward.'),
   });
