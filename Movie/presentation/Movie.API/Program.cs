@@ -92,6 +92,24 @@ namespace Movie.API
 
             app.UseHttpsRedirection();
 
+            // Authenticated JSON API: never let the browser OR an intermediary (the production
+            // reverse proxy / CDN in the Docker stack) cache API responses. React Query is the
+            // client-side cache of record; a stale HTTP-layer cache in production was serving
+            // out-of-date /Quests/me and /Users/me after a claim (invalidate→refetch hit a cached
+            // 200 instead of Kestrel), which never reproduced on dev (the Vite proxy doesn't cache).
+            // `no-store` makes every refetch reach the origin and get the fresh Tokens/quest state.
+            app.Use(async (context, next) =>
+            {
+                context.Response.OnStarting(() =>
+                {
+                    var headers = context.Response.Headers;
+                    headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                    headers["Pragma"] = "no-cache";
+                    return Task.CompletedTask;
+                });
+                await next();
+            });
+
             app.UseCors("AllowAll");
 
             app.UseMiddleware<GlobalExceptionMiddleware>();

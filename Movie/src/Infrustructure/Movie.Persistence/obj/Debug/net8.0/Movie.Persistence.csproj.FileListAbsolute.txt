@@ -272,3 +272,7 @@ C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\bbc38a5d-6b5
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\bbc38a5d-6b50-4f33-b928-e91c40913539\scratchpad\build4\Movie.Persistence.runtimeconfig.json
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\bbc38a5d-6b50-4f33-b928-e91c40913539\scratchpad\build4\Movie.Persistence.dll
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\bbc38a5d-6b50-4f33-b928-e91c40913539\scratchpad\build4\Movie.Persistence.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.Persistence.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.Persistence.runtimeconfig.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.Persistence.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\cfc132e3-257a-49de-9449-4d9cc5c598d8\scratchpad\build-check\Movie.Persistence.pdb
