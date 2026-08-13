@@ -65,6 +65,13 @@ function Row({ thumb, title, subtitle, onClick }: { thumb: ReactNode; title: str
   );
 }
 
+const SearchIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-white/45">
+    <circle cx="11" cy="11" r="7" />
+    <path d="M21 21l-4.3-4.3" />
+  </svg>
+);
+
 /** Navbar search overlay: pick a category, type, see live paginated results — all
  *  in place, never navigating to a separate page. */
 export default function NavSearch() {
@@ -145,11 +152,22 @@ export default function NavSearch() {
 
   return (
     <div ref={ref} className="relative">
-      <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-reel-red/40">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-white/45">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M21 21l-4.3-4.3" />
-        </svg>
+      {/* Mobile (< md): icon-only trigger. The full input pill would push the token/
+          bell/avatar past the pill edge on narrow screens, so below md the search
+          collapses to a button that opens the overlay (which carries its own input). */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Search"
+        aria-expanded={open}
+        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:text-white md:hidden"
+      >
+        <SearchIcon />
+      </button>
+
+      {/* Desktop (md+): inline input pill (unchanged). */}
+      <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 focus-within:border-reel-red/40 md:flex">
+        <SearchIcon />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -157,7 +175,7 @@ export default function NavSearch() {
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           placeholder="Search…"
           aria-label="Search"
-          className="w-28 bg-transparent text-sm text-white placeholder:text-white/35 focus:outline-none sm:w-40"
+          className="w-40 bg-transparent text-sm text-white placeholder:text-white/35 focus:outline-none"
         />
       </div>
 
@@ -170,6 +188,17 @@ export default function NavSearch() {
             transition={{ duration: 0.15 }}
             className="absolute right-0 top-full mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-noir-100/95 p-2 shadow-2xl backdrop-blur-xl"
           >
+            {/* Mobile query input (the icon trigger has none; desktop types in the inline pill). */}
+            <input
+              autoFocus
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+              placeholder="Search…"
+              aria-label="Search"
+              className="mb-2 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white placeholder:text-white/35 focus:border-reel-red/50 focus:outline-none md:hidden"
+            />
+
             {/* category pills */}
             <div className="flex flex-wrap gap-1.5 pb-2">
               {CATEGORIES.map((c) => (
