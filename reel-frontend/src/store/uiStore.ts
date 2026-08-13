@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { ToastData, ToastKind } from '@/components/ui/Toast';
+import { generateId } from '@/utils/id';
 
 interface UiState {
   toasts: ToastData[];
@@ -11,7 +12,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   toasts: [],
 
   pushToast: (kind, message, ttl = 4000) => {
-    const id = crypto.randomUUID();
+    const id = generateId();
     set((s) => ({ toasts: [...s.toasts, { id, kind, message }] }));
     if (ttl > 0) {
       window.setTimeout(() => get().dismissToast(id), ttl);
