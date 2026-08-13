@@ -186,7 +186,7 @@ export default function NavSearch() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-noir-100/95 p-2 shadow-2xl backdrop-blur-xl"
+            className="fixed inset-x-4 top-[4.5rem] w-auto overflow-hidden rounded-2xl border border-white/10 bg-noir-100/95 p-2 shadow-2xl backdrop-blur-xl md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-[min(24rem,calc(100vw-2rem))]"
           >
             {/* Mobile query input (the icon trigger has none; desktop types in the inline pill). */}
             <input
