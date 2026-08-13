@@ -19,7 +19,7 @@ export default function DiscoverPage() {
     <div className="mx-auto max-w-6xl px-6 pb-10">
       <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-6">
         <p className="eyebrow mb-2">Browse</p>
-        <h1 className="font-display text-5xl font-extrabold tracking-tightest text-white sm:text-6xl">Discover</h1>
+        <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl md:text-6xl">Discover</h1>
       </motion.header>
 
       {/* tabs */}

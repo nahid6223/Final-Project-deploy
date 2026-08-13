@@ -28,7 +28,7 @@ export default function GroupsPage() {
       >
         <div>
           <p className="eyebrow mb-2">Community</p>
-          <h1 className="font-display text-5xl font-extrabold tracking-tightest text-white sm:text-6xl">Groups</h1>
+          <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl md:text-6xl">Groups</h1>
           <p className="mt-3 max-w-xl text-white/50">
             Find your people. Public groups are open to join; private ones are invite-only.
           </p>

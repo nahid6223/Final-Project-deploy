@@ -156,7 +156,7 @@ export default function RobotToggle({ onClick, label }: RobotToggleProps) {
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       aria-label={label}
-      className="fixed bottom-8 right-6 z-[60] h-40 w-40 cursor-pointer rounded-full transition-transform active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-reel-red/70"
+      className="fixed bottom-5 right-4 z-[60] h-24 w-24 cursor-pointer rounded-full transition-transform active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-reel-red/70 sm:bottom-6 sm:right-5 sm:h-32 sm:w-32 md:bottom-8 md:right-6 md:h-40 md:w-40"
       style={{ touchAction: 'manipulation' }}
     >
       <Canvas

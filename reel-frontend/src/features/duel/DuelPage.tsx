@@ -61,7 +61,7 @@ export default function DuelPage() {
       <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-10">
         <p className="eyebrow mb-2">Tournaments</p>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-5xl font-extrabold tracking-tightest text-white sm:text-6xl">Duels</h1>
+          <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl md:text-6xl">Duels</h1>
           {tournament && (
             <span className="inline-flex items-center gap-2 rounded-full border border-reel-red/50 bg-reel-red/10 px-3 py-1 text-sm font-medium text-white">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-reel-red shadow-glow-sm" />

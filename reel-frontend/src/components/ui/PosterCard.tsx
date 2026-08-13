@@ -29,7 +29,7 @@ export default function PosterCard({
   subtitle,
   rating,
   progress,
-  width = 172,
+  width,
   fullWidth,
   badge,
   onClick,
@@ -40,8 +40,15 @@ export default function PosterCard({
       whileHover={{ y: -5 }}
       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
       onClick={onClick}
-      style={fullWidth ? undefined : { width }}
-      className={cn('group text-left focus:outline-none', fullWidth ? 'w-full' : 'shrink-0', className)}
+      style={!fullWidth && width != null ? { width } : undefined}
+      className={cn(
+        'group text-left focus:outline-none',
+        fullWidth ? 'w-full' : 'shrink-0',
+        // Shelf default (no explicit width): scale the poster down on small screens
+        // instead of the old fixed 172px, which was oversized on mobile.
+        !fullWidth && width == null && 'w-36 sm:w-40 lg:w-[172px]',
+        className,
+      )}
     >
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-noir-200 transition-colors duration-300 group-hover:border-reel-red/50 group-hover:shadow-[0_16px_50px_-16px_rgba(239,35,60,0.5)]">
         <div className="aspect-[2/3] w-full">
