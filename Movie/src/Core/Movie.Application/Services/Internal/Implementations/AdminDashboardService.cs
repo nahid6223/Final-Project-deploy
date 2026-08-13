@@ -22,7 +22,7 @@ namespace Movie.Application.Services.Internal.Implementations
     /// </summary>
     public class AdminDashboardService : IAdminDashboardService
     {
-        private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(1);
 
         private readonly UserManager<AppUser> _userManager;
         private readonly IFilmRepository _filmRepository;
