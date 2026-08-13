@@ -33,7 +33,10 @@ namespace Movie.Application.Services.Internal.Implementations
             if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
 
             var frameName = await _inventoryService.GetEquippedFrameNameAsync(userId);
-            return MapToDto(user, frameName);
+            var textColorName = await _inventoryService.GetEquippedTextColorNameAsync(userId);
+            var emoji = await _inventoryService.GetEquippedEmojiAsync(userId);
+            var accessoryName = await _inventoryService.GetEquippedAccessoryNameAsync(userId);
+            return MapToDto(user, frameName, textColorName, emoji, accessoryName);
         }
 
         public async Task<PublicProfileDto?> GetPublicProfileAsync(Guid userId, Guid? viewerId = null)
@@ -52,6 +55,9 @@ namespace Movie.Application.Services.Internal.Implementations
             var hasPendingRequest = viewerId != null && viewerId.Value != userId && !isFollowedByMe
                 && await _followService.HasPendingRequestAsync(viewerId.Value, userId);
             var frameName = await _inventoryService.GetEquippedFrameNameAsync(userId);
+            var textColorName = await _inventoryService.GetEquippedTextColorNameAsync(userId);
+            var emoji = await _inventoryService.GetEquippedEmojiAsync(userId);
+            var accessoryName = await _inventoryService.GetEquippedAccessoryNameAsync(userId);
 
             return new PublicProfileDto(
                 user.Id,
@@ -68,7 +74,10 @@ namespace Movie.Application.Services.Internal.Implementations
                 isFollowedByMe,
                 user.SubscriptionTier,
                 frameName,
-                hasPendingRequest
+                hasPendingRequest,
+                textColorName,
+                emoji,
+                accessoryName
             );
         }
 
@@ -184,7 +193,8 @@ namespace Movie.Application.Services.Internal.Implementations
             }
         }
 
-        private static GetProfileDto MapToDto(AppUser user, string? equippedFrameName)
+        private static GetProfileDto MapToDto(AppUser user, string? equippedFrameName, string? equippedTextColorName,
+            string? equippedEmoji, string? equippedAccessoryName)
         {
             return new GetProfileDto(
                 user.Id,
@@ -197,7 +207,10 @@ namespace Movie.Application.Services.Internal.Implementations
                 user.CurrentStreak,
                 user.LongestStreak,
                 user.IsPrivate,
-                equippedFrameName
+                equippedFrameName,
+                equippedTextColorName,
+                equippedEmoji,
+                equippedAccessoryName
             );
         }
     }

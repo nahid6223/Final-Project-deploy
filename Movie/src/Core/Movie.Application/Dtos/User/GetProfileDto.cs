@@ -17,6 +17,9 @@ namespace Movie.Application.Dtos.User
         int CurrentStreak,
         int LongestStreak,
         bool IsPrivate,
-        string? EquippedFrameName
+        string? EquippedFrameName,
+        string? EquippedTextColorName,
+        string? EquippedEmoji,
+        string? EquippedAccessoryName
     );
 }

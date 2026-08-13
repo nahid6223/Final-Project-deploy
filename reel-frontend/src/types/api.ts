@@ -82,6 +82,9 @@ export interface GetProfileDto {
   longestStreak: number;
   isPrivate: boolean;
   equippedFrameName?: string | null;
+  equippedTextColorName?: string | null;
+  equippedEmoji?: string | null;
+  equippedAccessoryName?: string | null;
 }
 export interface UpdateProfileDto {
   profilePictureUrl?: string | null;
@@ -111,6 +114,9 @@ export interface PublicProfileDto {
   equippedFrameName?: string | null;
   /** Viewer has a follow request awaiting this (private) user's approval. */
   hasPendingFollowRequest: boolean;
+  equippedTextColorName?: string | null;
+  equippedEmoji?: string | null;
+  equippedAccessoryName?: string | null;
 }
 /** Current user's subscription state (GET /Subscriptions/me). */
 export interface SubscriptionStatusDto {
@@ -893,6 +899,7 @@ export interface GetReviewDto {
   rating?: number | null;
   comment?: string | null;
   createdAt: IsoDate;
+  equippedTextColorName?: string | null;
 }
 export interface CreateReviewDto {
   filmId?: Guid | null;

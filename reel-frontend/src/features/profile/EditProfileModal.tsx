@@ -10,6 +10,7 @@ import { cn } from '@/utils/cn';
 import { StoreItemType } from '@/types/enums';
 import type { PublicProfileDto } from '@/types/api';
 import { frameRingClass } from './frameStyles';
+import FramedAvatar from '@/components/common/FramedAvatar';
 
 // The backend Bio column is unbounded (nvarchar(max)), so we cap length client-side for sane UX.
 const BIO_MAX = 300;
@@ -153,14 +154,14 @@ export default function EditProfileModal({
       <div className="space-y-4">
         {/* Live avatar + frame preview */}
         <div className="flex items-center gap-4">
-          <div className={cn('relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-red-sheen', frameRingClass(frames.find((f) => f.id === selectedFrameId)?.storeItemName))}>
+          <FramedAvatar frameName={frames.find((f) => f.id === selectedFrameId)?.storeItemName} sizeClass="h-20 w-20">
             <div className="absolute inset-0 flex items-center justify-center font-display text-2xl font-extrabold text-white/90">
               {(previewName.charAt(0) || '?').toUpperCase()}
             </div>
             {avatarUrl.trim() && (
               <img src={avatarUrl.trim()} alt="" className="relative h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             )}
-          </div>
+          </FramedAvatar>
           <div className="min-w-0 flex-1">
             <label className="mb-1.5 block text-[13px] font-medium text-white/70">Profile picture</label>
             <input

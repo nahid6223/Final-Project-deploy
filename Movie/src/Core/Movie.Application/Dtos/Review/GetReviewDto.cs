@@ -18,6 +18,7 @@ namespace Movie.Application.Dtos.Review
         string? PosterUrl,
         int? Rating,
         string? Comment,
-        DateTime CreatedAt
+        DateTime CreatedAt,
+        string? EquippedTextColorName
     );
 }

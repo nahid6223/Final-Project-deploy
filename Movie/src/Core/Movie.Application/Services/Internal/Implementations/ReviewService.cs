@@ -19,18 +19,25 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IFilmRepository _filmRepository;
         private readonly ISeriesRepository _seriesRepository;
         private readonly IQuestService _questService;
+        private readonly IUserInventoryService _inventoryService;
 
         public ReviewService(
             IReviewRepository reviewRepository,
             IFilmRepository filmRepository,
             ISeriesRepository seriesRepository,
-            IQuestService questService)
+            IQuestService questService,
+            IUserInventoryService inventoryService)
         {
             _reviewRepository = reviewRepository;
             _filmRepository = filmRepository;
             _seriesRepository = seriesRepository;
             _questService = questService;
+            _inventoryService = inventoryService;
         }
+
+        // Resolve equipped text-colour names for a set of review authors (batched, no N+1).
+        private async Task<Dictionary<Guid, string?>> AuthorColorsAsync(IEnumerable<Review> reviews) =>
+            await _inventoryService.GetEquippedTextColorNamesAsync(reviews.Select(r => r.UserId));
 
         public async Task<GetReviewDto> CreateOrUpdateAsync(Guid userId, CreateReviewDto dto)
         {
@@ -98,7 +105,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 include: q => q.Include(r => r.User).Include(r => r.Film).Include(r => r.Series),
                 enableTracking: false);
 
-            return MapToDto(result!);
+            var colors = await _inventoryService.GetEquippedTextColorNamesAsync(new[] { result!.UserId });
+            return MapToDto(result!, colors);
         }
 
         public async Task DeleteAsync(Guid reviewId, Guid userId)
@@ -137,7 +145,9 @@ namespace Movie.Application.Services.Internal.Implementations
                     r => r.UserId == userId && r.SeriesId == seriesId,
                     include: q => q.Include(r => r.User).Include(r => r.Film).Include(r => r.Series));
 
-            return review == null ? null : MapToDto(review);
+            if (review == null) return null;
+            var colors = await _inventoryService.GetEquippedTextColorNamesAsync(new[] { review.UserId });
+            return MapToDto(review, colors);
         }
 
         public async Task<PagedResultDto<GetReviewDto>> GetByFilmAsync(Guid filmId, int page = 1, int pageSize = 10)
@@ -146,7 +156,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 predicate: r => r.FilmId == filmId,
                 include: q => q.Include(r => r.User));
 
-            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            var colors = await AuthorColorsAsync(reviews);
+            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(r => MapToDto(r, colors)).ToList();
             return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
@@ -156,7 +167,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 predicate: r => r.SeriesId == seriesId,
                 include: q => q.Include(r => r.User));
 
-            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            var colors = await AuthorColorsAsync(reviews);
+            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(r => MapToDto(r, colors)).ToList();
             return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
@@ -166,7 +178,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 predicate: r => r.UserId == userId,
                 include: q => q.Include(r => r.Film).Include(r => r.Series));
 
-            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(MapToDto).ToList();
+            var colors = await AuthorColorsAsync(reviews);
+            var allDtos = reviews.OrderByDescending(r => r.CreatedAt).Select(r => MapToDto(r, colors)).ToList();
             return PaginationHelper.ToPaged(allDtos, page, pageSize);
         }
 
@@ -216,7 +229,7 @@ namespace Movie.Application.Services.Internal.Implementations
             await _seriesRepository.SaveChangesAsync();
         }
 
-        private static GetReviewDto MapToDto(Review r) => new(
+        private static GetReviewDto MapToDto(Review r, IReadOnlyDictionary<Guid, string?> colors) => new(
             r.Id,
             r.UserId,
             r.User?.UserName ?? string.Empty,
@@ -228,7 +241,8 @@ namespace Movie.Application.Services.Internal.Implementations
             r.Film?.PosterUrl ?? r.Series?.PosterUrl,
             r.Rating,
             r.Comment,
-            r.CreatedAt
+            r.CreatedAt,
+            colors.TryGetValue(r.UserId, out var c) ? c : null
         );
     }
 }

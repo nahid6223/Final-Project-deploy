@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import Skeleton from '@/components/ui/Skeleton';
 import FilterPill from '@/components/ui/FilterPill';
@@ -11,8 +11,12 @@ import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useSubscription } from '@/features/subscription/hooks';
 import { toast } from '@/store/uiStore';
 import { StoreItemType, StoreItemTypeLabel } from '@/types/enums';
-import type { GetStoreItemDto, GetUserInventoryDto } from '@/types/api';
+import type { GetStoreItemDto, GetUserInventoryDto, GetProfileDto, PublicProfileDto } from '@/types/api';
 import { cn } from '@/utils/cn';
+import { posterUrl } from '@/utils/tmdb';
+import { usernameColorProps } from '@/features/profile/textColorStyles';
+import FramedAvatar from '@/components/common/FramedAvatar';
+import { accessoryIcon } from './accessoryIcons';
 
 /** Apply an integer percent discount to a token price (matches the server's rounding). */
 function discountedPrice(price: number, percent: number): number {
@@ -51,24 +55,104 @@ function isImageUrl(icon?: string | null): boolean {
   return !!icon && /^https?:\/\//i.test(icon);
 }
 
-function ItemIcon({ item }: { item: GetStoreItemDto }) {
+const UserGlyph = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-white/70" aria-hidden>
+    <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.42 0-8 2.69-8 6v2h16v-2c0-3.31-3.58-6-8-6z" />
+  </svg>
+);
+
+/** ProfileFrame preview: the same CSS frame ring used on profiles (frameStyles.ts), wrapped around a
+ *  small avatar (the signed-in user's photo when available, else a placeholder) — so it matches what
+ *  the user sees once equipped. The ring/glow is box-shadow, so the circle's overflow-hidden (which
+ *  clips the photo to a circle) doesn't clip it. */
+function FramePreview({ name, avatarSrc, avatarName }: { name: string; avatarSrc?: string | null; avatarName?: string | null }) {
+  const url = posterUrl(avatarSrc);
+  const initial = (avatarName?.trim().charAt(0) || '').toUpperCase();
+  return (
+    <div className="flex h-20 w-20 shrink-0 items-center justify-center">
+      <FramedAvatar frameName={name} sizeClass="h-14 w-14">
+        <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white/90">
+          {initial || <UserGlyph />}
+        </div>
+        {url && (
+          <img src={url} alt="" className="relative h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        )}
+      </FramedAvatar>
+    </div>
+  );
+}
+
+/** TextColor preview: an "Aa" sample rendered with the item's actual colour/effect (textColorStyles.ts). */
+function ColorPreview({ name }: { name: string }) {
+  const fx = usernameColorProps(name);
+  return (
+    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-noir-300 ring-1 ring-white/10">
+      <span className={cn('font-display text-3xl font-extrabold leading-none', fx.className)} style={fx.style}>
+        Aa
+      </span>
+    </div>
+  );
+}
+
+function ItemIcon({ item, avatarSrc, avatarName }: { item: GetStoreItemDto; avatarSrc?: string | null; avatarName?: string | null }) {
+  // A real uploaded image asset (admin-set) always wins.
   if (isImageUrl(item.iconUrl)) {
     return (
-      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
+      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
         <img src={item.iconUrl!} alt="" className="h-full w-full object-cover" />
       </div>
     );
   }
+  // Frames & colors have no icon glyph — preview the actual cosmetic instead of a letter box.
+  if (item.type === StoreItemType.ProfileFrame) return <FramePreview name={item.name} avatarSrc={avatarSrc} avatarName={avatarName} />;
+  if (item.type === StoreItemType.TextColor) return <ColorPreview name={item.name} />;
+
+  // Accessories with bespoke Red-Noir SVG art (keyed by name). Others fall through to the glyph.
+  const accessorySvg = item.type === StoreItemType.Accessory ? accessoryIcon(item.name) : undefined;
+  if (accessorySvg) {
+    return (
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-noir-300 ring-1 ring-white/10">
+        <img src={accessorySvg} alt="" className="h-11 w-11" />
+      </div>
+    );
+  }
+
+  // Emoji / StreakFreeze (and any unmapped item) carry their glyph inline in iconUrl.
   const accent = TYPE_ACCENT[item.type] ?? TYPE_ACCENT[StoreItemType.Accessory];
   return (
-    <div className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ring-white/10', accent)}>
+    <div className={cn('flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ring-white/10', accent)}>
       {item.iconUrl ? (
-        <span className="text-2xl leading-none">{item.iconUrl}</span>
+        <span className="text-4xl leading-none">{item.iconUrl}</span>
       ) : (
-        <span className="font-display text-xl font-bold">{item.name.trim().charAt(0).toUpperCase()}</span>
+        <span className="font-display text-2xl font-bold">{item.name.trim().charAt(0).toUpperCase()}</span>
       )}
     </div>
   );
+}
+
+/** Push an equip/unequip straight into the cached profiles so equipped cosmetics change without a
+ *  refetch (same setQueryData pattern as the quest-claim fix). `nowEquipped` is the post-toggle state. */
+function applyEquipToProfile(qc: QueryClient, userId: string | null | undefined, item: GetStoreItemDto, nowEquipped: boolean) {
+  let patch: Partial<Pick<GetProfileDto, 'equippedFrameName' | 'equippedTextColorName' | 'equippedEmoji' | 'equippedAccessoryName'>>;
+  switch (item.type) {
+    case StoreItemType.ProfileFrame: patch = { equippedFrameName: nowEquipped ? item.name : null }; break;
+    case StoreItemType.TextColor: patch = { equippedTextColorName: nowEquipped ? item.name : null }; break;
+    case StoreItemType.Emoji: patch = { equippedEmoji: nowEquipped ? (item.iconUrl ?? null) : null }; break;
+    case StoreItemType.Accessory: patch = { equippedAccessoryName: nowEquipped ? item.name : null }; break;
+    default: return;
+  }
+  qc.setQueryData<GetProfileDto>(['me'], (old) => (old ? { ...old, ...patch } : old));
+  if (userId) qc.setQueryData<PublicProfileDto>(['profile', userId], (old) => (old ? { ...old, ...patch } : old));
+}
+
+/** Rarity tier derived from price — premium (animated/gradient) items are seeded at higher prices. */
+function rarityOf(item: GetStoreItemDto): { label: string; cls: string } {
+  if (item.isSubscriptionExclusive) return { label: 'Exclusive', cls: 'border-violet-300/40 bg-violet-300/10 text-violet-200' };
+  const p = item.price;
+  if (p >= 500) return { label: 'Legendary', cls: 'border-amber-300/40 bg-amber-300/10 text-amber-200' };
+  if (p >= 250) return { label: 'Epic', cls: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-200' };
+  if (p >= 100) return { label: 'Rare', cls: 'border-sky-400/40 bg-sky-400/10 text-sky-200' };
+  return { label: 'Common', cls: 'border-white/15 bg-white/5 text-white/55' };
 }
 
 interface CardProps {
@@ -81,18 +165,22 @@ interface CardProps {
   onEquip: (inv: GetUserInventoryDto) => void;
   buying: boolean;
   equipping: boolean;
+  /** Signed-in user's avatar — shown inside ProfileFrame previews so they match once equipped. */
+  avatarSrc?: string | null;
+  avatarName?: string | null;
 }
 
-function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, buying, equipping }: CardProps) {
+function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, buying, equipping, avatarSrc, avatarName }: CardProps) {
   const isOwned = !!owned;
   const equippable = EQUIPPABLE.has(item.type);
   const isExclusive = item.isSubscriptionExclusive;
   // Discount applies only to real (token) purchases, never the subscription-exclusive frame.
   const hasDiscount = !isExclusive && discountPercent > 0 && item.price > 0;
   const finalPrice = hasDiscount ? discountedPrice(item.price, discountPercent) : item.price;
+  const rarity = rarityOf(item);
 
   return (
-    <div className="group relative flex flex-col rounded-2xl border border-white/10 bg-noir-100/50 p-4 transition-colors hover:border-white/20">
+    <div className="group relative flex h-full min-h-[17rem] flex-col items-center rounded-2xl border border-white/10 bg-noir-100/50 p-5 text-center transition-colors hover:border-white/20">
       {isOwned ? (
         <span className="absolute right-3 top-3 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
           Owned
@@ -102,22 +190,30 @@ function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, b
           Pro Plus
         </span>
       ) : null}
-      <div className="flex items-start gap-3">
-        <ItemIcon item={item} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate pr-14 font-semibold text-white">{item.name}</h3>
-          {item.description && (
-            <p className="mt-1 line-clamp-2 text-sm leading-snug text-white/50">{item.description}</p>
-          )}
-        </div>
+
+      {/* 1. Preview — centered near the top */}
+      <div className="mt-2 flex justify-center">
+        <ItemIcon item={item} avatarSrc={avatarSrc} avatarName={avatarName} />
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
+      {/* 2. Name */}
+      <h3 className="mt-4 line-clamp-2 px-1 font-semibold text-white">{item.name}</h3>
+
+      {/* 3. Type + Rarity pills */}
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+        <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/60">
+          {StoreItemTypeLabel[item.type]}
+        </span>
+        <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', rarity.cls)}>
+          {rarity.label}
+        </span>
+      </div>
+
+      {/* 4. Price + action, anchored to the bottom */}
+      <div className="mt-auto flex w-full flex-col items-center gap-2.5 pt-5">
         {isExclusive ? (
           // Granted with a Pro Plus subscription — not a token price.
-          <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-200">
-            Subscription perk
-          </div>
+          <div className="text-sm font-semibold text-violet-200">Subscription perk</div>
         ) : (
           <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300">
             <TokenIcon className="h-4 w-4" />
@@ -134,7 +230,7 @@ function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, b
         )}
 
         {isExclusive && !isOwned ? (
-          <span className="rounded-full border border-violet-300/30 px-4 py-1.5 text-sm font-medium text-violet-200/80">
+          <span className="w-full rounded-full border border-violet-300/30 px-4 py-2 text-sm font-medium text-violet-200/80">
             Pro Plus only
           </span>
         ) : !isOwned ? (
@@ -144,7 +240,7 @@ function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, b
             disabled={buying || !affordable}
             title={!affordable ? 'Not enough tokens' : undefined}
             className={cn(
-              'rounded-full px-4 py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              'w-full rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
               affordable
                 ? 'bg-reel-red text-white shadow-glow-sm hover:bg-reel-red-soft'
                 : 'border border-white/15 bg-white/5 text-white/60',
@@ -158,16 +254,23 @@ function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, b
             onClick={() => onEquip(owned!)}
             disabled={equipping}
             className={cn(
-              'rounded-full px-4 py-1.5 text-sm font-semibold transition-colors disabled:opacity-50',
+              'group/eq w-full rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50',
               owned!.isEquipped
-                ? 'border border-emerald-400/50 bg-emerald-400/15 text-emerald-200'
+                ? 'border border-emerald-400/50 bg-emerald-400/15 text-emerald-200 hover:border-reel-red/50 hover:bg-reel-red/15 hover:text-reel-red-soft'
                 : 'border border-white/20 text-white/85 hover:border-white/40 hover:text-white',
             )}
           >
-            {owned!.isEquipped ? 'Equipped' : 'Equip'}
+            {owned!.isEquipped ? (
+              <>
+                <span className="group-hover/eq:hidden">Equipped</span>
+                <span className="hidden group-hover/eq:inline">Unequip</span>
+              </>
+            ) : (
+              'Equip'
+            )}
           </button>
         ) : (
-          <span className="rounded-full border border-white/10 px-4 py-1.5 text-sm font-medium text-white/45">
+          <span className="w-full rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-white/45">
             In inventory
           </span>
         )}
@@ -214,8 +317,11 @@ export default function StorePage() {
   const equipMutation = useMutation({
     mutationFn: (inv: GetUserInventoryDto) => inventoryService.equip({ userInventoryId: inv.id }),
     onSuccess: (_data, inv) => {
-      toast.success(inv.isEquipped ? 'Unequipped' : `Equipped ${inv.storeItemName}`);
+      const nowEquipped = !inv.isEquipped; // EquipAsync toggles
+      toast.success(nowEquipped ? `Equipped ${inv.storeItemName}` : 'Unequipped');
       qc.invalidateQueries({ queryKey: ['inventory', userId] });
+      const item = (itemsQuery.data ?? []).find((i) => i.id === inv.storeItemId);
+      if (item) applyEquipToProfile(qc, userId, item, nowEquipped);
     },
     onError: (e) => toast.error(extractApiError(e).message ?? 'Could not equip item.'),
   });
@@ -230,44 +336,16 @@ export default function StorePage() {
     })).filter((s) => s.items.length > 0);
   }, [itemsQuery.data]);
 
-  // --- Sticky category quick-nav: refs + scroll-spy ---
-  const sectionRefs = useRef<Partial<Record<StoreItemType, HTMLElement | null>>>({});
-  const visibleRef = useRef<Set<StoreItemType>>(new Set());
+  // Category filter — the selected tab renders ONLY its own section (a true tab switch).
   const [activeType, setActiveType] = useState<StoreItemType | null>(null);
 
-  const scrollToType = (type: StoreItemType) => {
-    setActiveType(type);
-    sectionRefs.current[type]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
+  // Default to the first available category, and keep the selection valid as items load.
   useEffect(() => {
     const present = sections.map((s) => s.type);
-    if (present.length === 0) return;
-
-    // Keep a valid active section as the visible set changes.
-    setActiveType((cur) => (cur != null && present.includes(cur) ? cur : present[0]));
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          const type = Number((e.target as HTMLElement).dataset.type) as StoreItemType;
-          if (e.isIntersecting) visibleRef.current.add(type);
-          else visibleRef.current.delete(type);
-        }
-        // The topmost section (in fixed order) currently in the active band wins.
-        const top = present.find((t) => visibleRef.current.has(t));
-        if (top != null) setActiveType(top);
-      },
-      // Active band = just under the sticky bars down to ~45% of the viewport.
-      { rootMargin: '-150px 0px -55% 0px', threshold: 0 },
-    );
-
-    present.forEach((t) => {
-      const el = sectionRefs.current[t];
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
+    setActiveType((cur) => (cur != null && present.includes(cur) ? cur : present[0] ?? null));
   }, [sections]);
+
+  const activeSection = sections.find((s) => s.type === activeType) ?? null;
 
   const isLoading = itemsQuery.isLoading || (!!userId && inventoryQuery.isLoading);
 
@@ -314,12 +392,12 @@ export default function StorePage() {
           <EmptyState title="The store is empty" description="Check back soon — new items are on the way." />
         ) : (
           <>
-            {/* Sticky category quick-nav — smooth-scrolls to each section, highlights the active one */}
+            {/* Category tabs — selecting one renders ONLY that category (a true filter, not an anchor). */}
             <div className="sticky top-[92px] z-30 -mx-6 mb-8 border-b border-white/[0.06] bg-noir-0/75 px-6 py-3 backdrop-blur-md">
               <div className="no-scrollbar flex gap-2 overflow-x-auto">
                 {sections.map((section) => (
                   <div key={section.type} className="shrink-0">
-                    <FilterPill active={activeType === section.type} onClick={() => scrollToType(section.type)}>
+                    <FilterPill active={activeType === section.type} onClick={() => setActiveType(section.type)}>
                       {section.label}
                     </FilterPill>
                   </div>
@@ -327,45 +405,40 @@ export default function StorePage() {
               </div>
             </div>
 
-            <div className="space-y-12">
-              {sections.map((section) => (
-                <motion.section
-                  key={section.type}
-                  data-type={section.type}
-                  ref={(el) => {
-                    sectionRefs.current[section.type] = el;
-                  }}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="scroll-mt-[172px]"
-                >
-                  <div className="mb-4 flex items-baseline gap-3">
-                    <h2 className="font-display text-2xl font-bold tracking-tight text-white">{section.label}</h2>
-                    <span className="text-sm text-white/35">{section.items.length}</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {section.items.map((item) => {
-                      const owned = ownedByItem.get(item.id);
-                      const effPrice = item.isSubscriptionExclusive ? item.price : discountedPrice(item.price, discountPercent);
-                      return (
-                        <StoreCard
-                          key={item.id}
-                          item={item}
-                          owned={owned}
-                          affordable={tokens >= effPrice}
-                          discountPercent={discountPercent}
-                          onBuy={(it) => buyMutation.mutate(it)}
-                          onEquip={(inv) => equipMutation.mutate(inv)}
-                          buying={buyMutation.isPending && buyMutation.variables?.id === item.id}
-                          equipping={equipMutation.isPending && equipMutation.variables?.storeItemId === item.id}
-                        />
-                      );
-                    })}
-                  </div>
-                </motion.section>
-              ))}
-            </div>
+            {activeSection && (
+              <motion.section
+                key={activeSection.type}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <div className="mb-4 flex items-baseline gap-3">
+                  <h2 className="font-display text-2xl font-bold tracking-tight text-white">{activeSection.label}</h2>
+                  <span className="text-sm text-white/35">{activeSection.items.length}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeSection.items.map((item) => {
+                    const owned = ownedByItem.get(item.id);
+                    const effPrice = item.isSubscriptionExclusive ? item.price : discountedPrice(item.price, discountPercent);
+                    return (
+                      <StoreCard
+                        key={item.id}
+                        item={item}
+                        owned={owned}
+                        affordable={tokens >= effPrice}
+                        discountPercent={discountPercent}
+                        onBuy={(it) => buyMutation.mutate(it)}
+                        onEquip={(inv) => equipMutation.mutate(inv)}
+                        buying={buyMutation.isPending && buyMutation.variables?.id === item.id}
+                        equipping={equipMutation.isPending && equipMutation.variables?.storeItemId === item.id}
+                        avatarSrc={meQuery.data?.profilePictureUrl}
+                        avatarName={meQuery.data?.username}
+                      />
+                    );
+                  })}
+                </div>
+              </motion.section>
+            )}
           </>
         )}
       </div>

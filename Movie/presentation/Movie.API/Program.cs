@@ -206,6 +206,47 @@ namespace Movie.API
                     });
                     await db.SaveChangesAsync();
                 }
+
+                // Idempotent top-up: premium cosmetics (animated / gradient / glow), added after the
+                // initial seed. Insert any missing by name so existing databases pick them up too.
+                // Priced above the flat colours / simple rings to read as more premium.
+                var premiumCosmetics = new (string Name, string Desc, int Price, StoreItemType Type)[]
+                {
+                    ("Aurora Stream", "An animated rainbow that flows through your name.", 600, StoreItemType.TextColor),
+                    ("Molten Gold", "A polished, metallic-gold gradient for your name.", 500, StoreItemType.TextColor),
+                    ("Neon Voltage", "A glowing electric-cyan neon that lights up your name.", 320, StoreItemType.TextColor),
+                    ("Prism Halo", "A spinning rainbow-gradient ring around your avatar.", 650, StoreItemType.ProfileFrame),
+                    ("Neon Circuit", "A pulsing neon ring that glows around your avatar.", 450, StoreItemType.ProfileFrame),
+                    ("Pixel Edge", "A retro squared frame with a pixel-art edge.", 400, StoreItemType.ProfileFrame),
+                };
+                foreach (var (name, desc, price, type) in premiumCosmetics)
+                {
+                    if (await db.StoreItems.AnyAsync(i => i.Name == name)) continue;
+                    db.StoreItems.Add(new StoreItem
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = name,
+                        Description = desc,
+                        IconUrl = null,
+                        Price = price,
+                        Type = type,
+                        IsActive = true,
+                        IsLimited = false,
+                        CreatedAt = DateTime.UtcNow,
+                    });
+                }
+                await db.SaveChangesAsync();
+
+                // Remove the retired "Crown Royale" frame if an earlier seed added it — delete any
+                // inventory rows referencing it first to satisfy the FK. Idempotent (no-op if absent).
+                var retiredFrame = await db.StoreItems.FirstOrDefaultAsync(i => i.Name == "Crown Royale");
+                if (retiredFrame != null)
+                {
+                    var refs = await db.Set<UserInventory>().Where(inv => inv.StoreItemId == retiredFrame.Id).ToListAsync();
+                    if (refs.Count > 0) db.Set<UserInventory>().RemoveRange(refs);
+                    db.StoreItems.Remove(retiredFrame);
+                    await db.SaveChangesAsync();
+                }
             }
 
             using (var scope = app.Services.CreateScope())

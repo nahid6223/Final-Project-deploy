@@ -23,6 +23,22 @@ namespace Movie.Application.Services.Internal.Interfaces
         /// <summary>Name of the user's currently-equipped ProfileFrame, or null if none.</summary>
         Task<string?> GetEquippedFrameNameAsync(Guid userId);
 
+        /// <summary>Name of the user's currently-equipped TextColor item, or null if none.</summary>
+        Task<string?> GetEquippedTextColorNameAsync(Guid userId);
+
+        /// <summary>
+        /// Batch variant of <see cref="GetEquippedTextColorNameAsync"/> — maps each of the given user ids
+        /// to their equipped TextColor name (absent when none). Avoids N+1 queries when colouring lists
+        /// (reviews, messages, …).
+        /// </summary>
+        Task<Dictionary<Guid, string?>> GetEquippedTextColorNamesAsync(IEnumerable<Guid> userIds);
+
+        /// <summary>The emoji glyph of the user's equipped Emoji item (its IconUrl), or null if none.</summary>
+        Task<string?> GetEquippedEmojiAsync(Guid userId);
+
+        /// <summary>Name of the user's equipped Accessory item (frontend maps it to art), or null if none.</summary>
+        Task<string?> GetEquippedAccessoryNameAsync(Guid userId);
+
         /// <summary>
         /// Grant (Pro Plus) or revoke (any other tier) the exclusive subscription profile frame,
         /// keeping the user's inventory in sync with their current tier. Idempotent.

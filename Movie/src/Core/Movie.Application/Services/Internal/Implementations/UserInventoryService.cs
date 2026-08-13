@@ -104,6 +104,16 @@ namespace Movie.Application.Services.Internal.Implementations
             if (itemToEquip == null || itemToEquip.UserId != userId)
                 throw new KeyNotFoundException("Əşya tapılmadı");
 
+            // Toggle: re-equipping the currently-equipped item UNEQUIPS it, leaving that category
+            // (frame / colour / emoji / accessory) with nothing equipped.
+            if (itemToEquip.IsEquipped)
+            {
+                itemToEquip.IsEquipped = false;
+                _userInventoryRepository.Update(itemToEquip);
+                await _userInventoryRepository.SaveChangesAsync();
+                return;
+            }
+
             // Qayda: eyni tipdən yalnız bir əşya taxıla bilər
             var sameTypeItems = await _userInventoryRepository.GetAllAsync(
                 predicate: i => i.UserId == userId && i.IsEquipped,
@@ -199,6 +209,58 @@ namespace Movie.Application.Services.Internal.Implementations
 
             return equipped
                 .Where(i => i.StoreItem.Type == StoreItemType.ProfileFrame)
+                .Select(i => i.StoreItem.Name)
+                .FirstOrDefault();
+        }
+
+        public async Task<string?> GetEquippedTextColorNameAsync(Guid userId)
+        {
+            var equipped = await _userInventoryRepository.GetAllAsync(
+                predicate: i => i.UserId == userId && i.IsEquipped,
+                include: q => q.Include(i => i.StoreItem));
+
+            return equipped
+                .Where(i => i.StoreItem.Type == StoreItemType.TextColor)
+                .Select(i => i.StoreItem.Name)
+                .FirstOrDefault();
+        }
+
+        public async Task<Dictionary<Guid, string?>> GetEquippedTextColorNamesAsync(IEnumerable<Guid> userIds)
+        {
+            var ids = userIds.Distinct().ToList();
+            if (ids.Count == 0) return new Dictionary<Guid, string?>();
+
+            var equipped = await _userInventoryRepository.GetAllAsync(
+                predicate: i => ids.Contains(i.UserId) && i.IsEquipped,
+                include: q => q.Include(i => i.StoreItem));
+
+            return equipped
+                .Where(i => i.StoreItem.Type == StoreItemType.TextColor)
+                .GroupBy(i => i.UserId)
+                .ToDictionary(g => g.Key, g => (string?)g.Select(i => i.StoreItem.Name).FirstOrDefault());
+        }
+
+        public async Task<string?> GetEquippedEmojiAsync(Guid userId)
+        {
+            var equipped = await _userInventoryRepository.GetAllAsync(
+                predicate: i => i.UserId == userId && i.IsEquipped,
+                include: q => q.Include(i => i.StoreItem));
+
+            // Emoji items store the glyph itself in IconUrl.
+            return equipped
+                .Where(i => i.StoreItem.Type == StoreItemType.Emoji)
+                .Select(i => i.StoreItem.IconUrl)
+                .FirstOrDefault();
+        }
+
+        public async Task<string?> GetEquippedAccessoryNameAsync(Guid userId)
+        {
+            var equipped = await _userInventoryRepository.GetAllAsync(
+                predicate: i => i.UserId == userId && i.IsEquipped,
+                include: q => q.Include(i => i.StoreItem));
+
+            return equipped
+                .Where(i => i.StoreItem.Type == StoreItemType.Accessory)
                 .Select(i => i.StoreItem.Name)
                 .FirstOrDefault();
         }

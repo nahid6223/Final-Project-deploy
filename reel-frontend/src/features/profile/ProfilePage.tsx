@@ -23,19 +23,26 @@ import CompletedGridSection from '@/features/statistics/CompletedGridSection';
 import FollowListModal from './FollowListModal';
 import FollowRequestsModal from './FollowRequestsModal';
 import EditProfileModal from './EditProfileModal';
-import { frameRingClass } from './frameStyles';
+import { usernameColorProps } from './textColorStyles';
+import FramedAvatar from '@/components/common/FramedAvatar';
+import { accessoryIcon } from '@/features/store/accessoryIcons';
 
-function ProfileAvatar({ name, src, frameName }: { name: string; src?: string | null; frameName?: string | null }) {
+function ProfileAvatar({ name, src, frameName, accessoryName }: { name: string; src?: string | null; frameName?: string | null; accessoryName?: string | null }) {
   const url = posterUrl(src);
+  const accSvg = accessoryIcon(accessoryName);
   return (
-    <div className={cn('relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-red-sheen sm:h-28 sm:w-28', frameRingClass(frameName))}>
+    <FramedAvatar
+      frameName={frameName}
+      sizeClass="h-24 w-24 sm:h-28 sm:w-28"
+      accessory={accSvg ? <img src={accSvg} alt="" className="h-3/4 w-3/4" /> : undefined}
+    >
       <div className="absolute inset-0 flex items-center justify-center font-display text-4xl font-extrabold text-white/90">
         {(name.trim().charAt(0) || '?').toUpperCase()}
       </div>
       {url && (
         <img src={url} alt="" className="relative h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
       )}
-    </div>
+    </FramedAvatar>
   );
 }
 
@@ -246,17 +253,21 @@ function Header({
   onFollowersClick: () => void;
   onFollowingClick: () => void;
 }) {
+  const nameFx = usernameColorProps(profile.equippedTextColorName);
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pt-6">
       <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
-        <ProfileAvatar name={profile.username} src={profile.profilePictureUrl} frameName={profile.equippedFrameName} />
+        <ProfileAvatar name={profile.username} src={profile.profilePictureUrl} frameName={profile.equippedFrameName} accessoryName={profile.equippedAccessoryName} />
         <div className="min-w-0 flex-1">
           {/* Username left, with the Instagram-style counts centered in the space that remains
               between it and the Edit/Follow button (stats grow to fill + center their content on
               desktop). On mobile everything stacks and stays centered. */}
           <div className="flex flex-col items-center gap-y-2 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
-              <h1 className="font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl">{profile.username}</h1>
+              <h1 className={cn('font-display text-4xl font-extrabold tracking-tightest text-white sm:text-5xl', nameFx.className)} style={nameFx.style}>{profile.username}</h1>
+              {profile.equippedEmoji && (
+                <span className="text-2xl leading-none" title="Status emoji" aria-label="Status emoji">{profile.equippedEmoji}</span>
+              )}
               <TierBadge tier={profile.subscriptionTier} />
             </div>
             <div className="flex items-center justify-center gap-8 sm:flex-1">

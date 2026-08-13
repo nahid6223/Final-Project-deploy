@@ -129,3 +129,45 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+/* ============================================================
+   Cosmetic effects for premium Store items (equipped names + frames).
+   Text-color effects: see textColorStyles.ts. Frame effects: frameStyles.ts.
+   ============================================================ */
+@layer components {
+  /* Animated rainbow gradient name (Store "Aurora Stream"). */
+  .text-fx-rainbow {
+    background: linear-gradient(90deg, #ff4d63, #ffb03a, #4ade80, #38bdf8, #a855f7, #ff4d63);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: text-rainbow 4s linear infinite;
+  }
+  /* Metallic gold gradient name (Store "Molten Gold"). */
+  .text-fx-gold {
+    background: linear-gradient(180deg, #fff6cf 0%, #f7d774 35%, #c8912a 72%, #f7d774 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  /* Neon glow — pairs with an inline `color` (Store "Neon Voltage"). */
+  .text-fx-neon {
+    text-shadow: 0 0 6px currentColor, 0 0 14px currentColor;
+  }
+  /* Animated pulsing neon ring around an avatar (Store frame "Neon Circuit"). */
+  .frame-neon {
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.85), 0 0 14px 0 rgba(34, 211, 238, 0.55);
+    animation: frame-neon-pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes text-rainbow {
+  to { background-position: 200% center; }
+}
+@keyframes frame-neon-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.85), 0 0 10px 0 rgba(34, 211, 238, 0.4); }
+  50% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.95), 0 0 24px 2px rgba(34, 211, 238, 0.8); }
+}
