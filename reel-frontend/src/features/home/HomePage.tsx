@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Hero from './Hero';
 import Shelf from './Shelf';
 import ContinueWatchingShelf from './ContinueWatchingShelf';
+import ComingSoonShelf from './ComingSoonShelf';
 import { useMixedShelf, type MixedShelfItem } from './hooks';
 import { useContentModal } from '@/components/content/ContentModalContext';
 import { posterUrl } from '@/utils/tmdb';
@@ -40,6 +41,7 @@ export default function HomePage() {
     posterUrl: posterUrl(m.posterUrl),
     rating: m.rating,
     subtitle: m.subtitle,
+    releaseDate: m.releaseDate,
     badge: m.kind === 'series' ? <SeriesBadge /> : undefined,
   });
 
@@ -55,6 +57,7 @@ export default function HomePage() {
 
       <div className="mx-auto max-w-6xl space-y-14 px-6 pb-10">
         <ContinueWatchingShelf />
+        <ComingSoonShelf />
 
         <Shelf title="Trending Now" eyebrow="What everyone’s watching" query={trending} toCard={mixedCard} onSelect={openItem} />
         <Shelf title="Popular" eyebrow="Fan favourites" query={popular} toCard={mixedCard} onSelect={openItem} />

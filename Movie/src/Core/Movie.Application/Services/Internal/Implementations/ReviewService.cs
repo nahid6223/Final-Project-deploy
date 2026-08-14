@@ -53,6 +53,20 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.Rating != null && (dto.Rating < 1 || dto.Rating > 10))
                 throw new InvalidOperationException("Xal 1 ilə 10 arasında olmalıdır.");
 
+            // Can't rate/review a title that hasn't been released yet.
+            if (dto.FilmId != null)
+            {
+                var film = await _filmRepository.GetByIdAsync(dto.FilmId.Value);
+                if (film != null && film.ReleaseDate > DateTime.UtcNow)
+                    throw new InvalidOperationException("This content has not been released yet.");
+            }
+            else if (dto.SeriesId != null)
+            {
+                var series = await _seriesRepository.GetByIdAsync(dto.SeriesId.Value);
+                if (series != null && series.ReleaseDate > DateTime.UtcNow)
+                    throw new InvalidOperationException("This content has not been released yet.");
+            }
+
             Review? existing;
 
             if (dto.FilmId != null)

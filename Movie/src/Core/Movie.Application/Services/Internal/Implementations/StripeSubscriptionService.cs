@@ -25,6 +25,7 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly UserManager<AppUser> _userManager;
         private readonly IPaymentRepository _paymentRepository;
         private readonly IUserInventoryService _inventoryService;
+        private readonly IQuestService _questService;
         private readonly StripeSettings _settings;
         private readonly StripeClient _client;
 
@@ -32,11 +33,13 @@ namespace Movie.Application.Services.Internal.Implementations
             UserManager<AppUser> userManager,
             IPaymentRepository paymentRepository,
             IUserInventoryService inventoryService,
+            IQuestService questService,
             IOptions<StripeSettings> options)
         {
             _userManager = userManager;
             _paymentRepository = paymentRepository;
             _inventoryService = inventoryService;
+            _questService = questService;
             _settings = options.Value;
             _client = new StripeClient(_settings.SecretKey);
         }
@@ -354,6 +357,24 @@ namespace Movie.Application.Services.Internal.Implementations
             // Keep the exclusive Pro Plus frame in sync with the (possibly changed) tier — grants it
             // on upgrade to Pro Plus, revokes it on a downgrade to Pro/Standard.
             await _inventoryService.ReconcileSubscriptionFrameAsync(user.Id, user.SubscriptionTier);
+
+            // Award the one-time "Become Pro" / "Become Pro Plus" achievements for the tier just reached.
+            await GrantSubscriptionAchievementsAsync(user.Id, user.SubscriptionTier);
+        }
+
+        /// <summary>
+        /// Marks the one-time subscription achievements completed (awaiting manual claim) for the tier the
+        /// user just reached. Reached via checkout.session.completed and portal plan-changes (both call
+        /// <see cref="ApplySubscriptionAsync"/>). Pro Plus subsumes Pro, so reaching Pro Plus completes
+        /// both. Idempotent — the quest service no-ops once an achievement is already completed — and it
+        /// never revokes: a later downgrade/cancel leaves earned achievements intact.
+        /// </summary>
+        private async Task GrantSubscriptionAchievementsAsync(Guid userId, SubscriptionTier tier)
+        {
+            if (tier is SubscriptionTier.Pro or SubscriptionTier.ProPlus)
+                await _questService.EvaluateAsync(userId, QuestTriggerType.BecamePro);
+            if (tier == SubscriptionTier.ProPlus)
+                await _questService.EvaluateAsync(userId, QuestTriggerType.BecameProPlus);
         }
 
         /// <summary>

@@ -1756,6 +1756,16 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.HomeController",
+    "Method": "GetUpcoming",
+    "RelativePath": "api/Home/upcoming",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.NotificationsController",
     "Method": "GetMy",
     "RelativePath": "api/Notifications",
@@ -2361,6 +2371,16 @@
         "IsRequired": true
       }
     ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.StoreItemsController",
+    "Method": "GetAllForAdmin",
+    "RelativePath": "api/StoreItems/all",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {

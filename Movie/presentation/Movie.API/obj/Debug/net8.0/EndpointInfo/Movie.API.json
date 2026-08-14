@@ -2953,6 +2953,18 @@
         }
       }
     },
+    "/api/Home/upcoming": {
+      "get": {
+        "tags": [
+          "Home"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Notifications": {
       "get": {
         "tags": [
@@ -3709,6 +3721,18 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/StoreItems/all": {
+      "get": {
+        "tags": [
+          "StoreItems"
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -6082,6 +6106,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/Rarity"
           }
         },
         "additionalProperties": false
@@ -6279,6 +6306,16 @@
           }
         },
         "additionalProperties": false
+      },
+      "Rarity": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "ReactToPostDto": {
         "type": "object",
@@ -6804,6 +6841,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/Rarity"
           }
         },
         "additionalProperties": false

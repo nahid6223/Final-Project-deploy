@@ -3,6 +3,7 @@ export { default as GlassNavbar } from './GlassNavbar';
 export type { NavItem } from './GlassNavbar';
 export { default as PosterCard } from './PosterCard';
 export type { PosterCardProps } from './PosterCard';
+export { default as ComingSoonBadge } from './ComingSoonBadge';
 export { default as BentoCard } from './BentoCard';
 export { default as PricingCard } from './PricingCard';
 export type { PricingTier } from './PricingCard';

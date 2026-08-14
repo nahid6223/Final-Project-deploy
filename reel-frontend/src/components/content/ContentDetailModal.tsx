@@ -9,6 +9,7 @@ import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useContentModal } from './ContentModalContext';
 import { paths } from '@/routes/paths';
 import { posterUrl, year, runtime } from '@/utils/tmdb';
+import { isFuture } from '@/utils/date';
 import { youTubeEmbed } from '@/utils/video';
 import { cn } from '@/utils/cn';
 import { toast } from '@/store/uiStore';
@@ -450,6 +451,8 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
   };
 
   const rating = film.imdbRating ?? film.reelRating;
+  // Unreleased films can't be watched or reviewed — hide those actions entirely.
+  const upcoming = isFuture(film.releaseDate);
 
   return (
     <DetailBody
@@ -472,9 +475,11 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
               Play
             </ShinyButton>
 
-            <ActionButton active={watched} onClick={toggleWatched} disabled={watchPending} icon={<CheckIcon filled={watched} />}>
-              {watched ? 'Watched' : 'Mark watched'}
-            </ActionButton>
+            {!upcoming && (
+              <ActionButton active={watched} onClick={toggleWatched} disabled={watchPending} icon={<CheckIcon filled={watched} />}>
+                {watched ? 'Watched' : 'Mark watched'}
+              </ActionButton>
+            )}
 
             {/* Hide watchlist once watched — no need to watchlist something already seen. */}
             {!watched && (
@@ -494,7 +499,7 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
       }
       cast={<CastSection kind="film" id={film.id} />}
       collection={<CollectionSection filmId={film.id} />}
-      review={<YourReview target={{ filmId: film.id }} />}
+      review={upcoming ? undefined : <YourReview target={{ filmId: film.id }} />}
     />
   );
 }
@@ -541,6 +546,8 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
 
   const rating = series.imdbRating ?? series.reelRating;
   const seasonsLine = `${series.seasonsCount} season${series.seasonsCount === 1 ? '' : 's'}`;
+  // Unreleased series can't be watched or reviewed — hide those actions entirely.
+  const upcoming = isFuture(series.releaseDate);
 
   return (
     <DetailBody
@@ -555,8 +562,8 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
       seasonsLine={seasonsLine}
       actions={
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          {/* Only meaningful once the series actually has episodes. */}
-          {total > 0 && (
+          {/* Only meaningful once the series is released AND actually has episodes. */}
+          {!upcoming && total > 0 && (
             <ActionButton
               active={watchedAll}
               onClick={toggleSeriesWatched}
@@ -576,7 +583,7 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
       review={
         <>
           <SeriesEpisodes seriesId={series.id} />
-          <YourReview target={{ seriesId: series.id }} />
+          {!upcoming && <YourReview target={{ seriesId: series.id }} />}
         </>
       }
     />

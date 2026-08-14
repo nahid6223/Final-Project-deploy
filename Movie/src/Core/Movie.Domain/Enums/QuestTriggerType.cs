@@ -15,6 +15,8 @@ namespace Movie.Domain.Enums
         FirstList = 4,
         CompleteProfile = 5,
         FirstComment = 6,
+        BecamePro = 7,       // subscribed to Pro (or higher — Pro Plus subsumes Pro)
+        BecameProPlus = 8,   // subscribed to Pro Plus
 
         // Tiered (metric compared against Quest.TierThreshold)
         CountriesUnlocked = 100,

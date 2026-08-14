@@ -18,13 +18,15 @@ namespace Movie.Application.Services.Internal.Implementations
     {
         private readonly IWatchHistoryRepository _watchHistoryRepository;
         private readonly IEpisodeRepository _episodeRepository;
+        private readonly IFilmRepository _filmRepository;
         private readonly ICacheService _cache;
         private readonly IQuestService _questService;
 
-        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository, ICacheService cache, IQuestService questService)
+        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository, IFilmRepository filmRepository, ICacheService cache, IQuestService questService)
         {
             _watchHistoryRepository = watchHistoryRepository;
             _episodeRepository = episodeRepository;
+            _filmRepository = filmRepository;
             _cache = cache;
             _questService = questService;
         }
@@ -67,6 +69,23 @@ namespace Movie.Application.Services.Internal.Implementations
 
             if (dto.FilmId != null && dto.EpisodeId != null)
                 throw new InvalidOperationException("FilmId və EpisodeId eyni anda göndərilə bilməz.");
+
+            // Can't record a watch for a title that hasn't been released yet. For an episode
+            // the gate is the parent Series' release date (Episode → Season → Series).
+            if (dto.FilmId != null)
+            {
+                var film = await _filmRepository.GetByIdAsync(dto.FilmId.Value);
+                if (film != null && film.ReleaseDate > DateTime.UtcNow)
+                    throw new InvalidOperationException("This content has not been released yet.");
+            }
+            else if (dto.EpisodeId != null)
+            {
+                var episode = await _episodeRepository.GetByIdAsync(
+                    dto.EpisodeId.Value,
+                    include: q => q.Include(e => e.Season).ThenInclude(s => s.Series));
+                if (episode?.Season?.Series != null && episode.Season.Series.ReleaseDate > DateTime.UtcNow)
+                    throw new InvalidOperationException("This content has not been released yet.");
+            }
 
             // Qayda 2: Mövcud qeyd varsa, yenilə (yeni sətir yaratma)
             WatchHistory? existing;

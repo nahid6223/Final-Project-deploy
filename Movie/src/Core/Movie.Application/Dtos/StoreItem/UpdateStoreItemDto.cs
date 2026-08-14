@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Movie.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,6 +15,7 @@ namespace Movie.Application.Dtos.StoreItem
         bool? IsActive,
         bool? IsLimited,
         DateTime? AvailableFrom,
-        DateTime? AvailableUntil
+        DateTime? AvailableUntil,
+        Rarity? Rarity = null
     );
 }

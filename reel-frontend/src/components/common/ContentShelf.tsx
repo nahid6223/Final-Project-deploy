@@ -10,12 +10,15 @@ import { cn } from '@/utils/cn';
 export default function ContentShelf({
   title,
   eyebrow,
+  icon,
   action,
   children,
   className,
 }: {
   title: string;
   eyebrow?: string;
+  /** Optional glyph rendered inline just before the title. */
+  icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -37,7 +40,10 @@ export default function ContentShelf({
       <div className="mb-3 flex items-end justify-between px-1">
         <div>
           {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-          <h2 className="text-xl font-extrabold text-white sm:text-2xl">{title}</h2>
+          <h2 className="flex items-center gap-2 text-xl font-extrabold text-white sm:text-2xl">
+            {icon}
+            {title}
+          </h2>
         </div>
         <div className="flex items-center gap-2">
           {action}

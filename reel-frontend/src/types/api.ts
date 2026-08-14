@@ -4,7 +4,7 @@
  * response shapes here come from reading the actual source. Dates arrive as ISO
  * strings over JSON.
  */
-import type { Gender, StoreItemType, NotificationType, GroupMemberRole, GroupVisibility, GroupReportStatus, ChannelStatus, ReactionType, SubscriptionTier } from './enums';
+import type { Gender, StoreItemType, Rarity, NotificationType, GroupMemberRole, GroupVisibility, GroupReportStatus, ChannelStatus, ReactionType, SubscriptionTier } from './enums';
 
 export type Guid = string;
 export type IsoDate = string;
@@ -339,6 +339,14 @@ export interface CollectionDto {
   collectionId: number;
   name: string;
   films: CollectionFilmDto[];
+}
+/** A "Coming Soon" item (Home upcoming shelf) — a future-dated Film or Series. */
+export interface UpcomingContentDto {
+  id: Guid;
+  title: string;
+  posterUrl?: string | null;
+  releaseDate: IsoDate;
+  contentType: 'Film' | 'Series';
 }
 export interface CreateFilmDto {
   title: string;
@@ -819,6 +827,7 @@ export interface GetStoreItemDto {
   availableUntil?: IsoDate | null;
   /** Granted by subscription (Pro Plus frame), not purchasable with tokens. */
   isSubscriptionExclusive: boolean;
+  rarity: Rarity;
 }
 export interface CreateStoreItemDto {
   name: string;
@@ -829,6 +838,7 @@ export interface CreateStoreItemDto {
   isLimited: boolean;
   availableFrom?: IsoDate | null;
   availableUntil?: IsoDate | null;
+  rarity: Rarity;
 }
 export interface UpdateStoreItemDto {
   name?: string | null;
@@ -839,6 +849,7 @@ export interface UpdateStoreItemDto {
   isLimited?: boolean | null;
   availableFrom?: IsoDate | null;
   availableUntil?: IsoDate | null;
+  rarity?: Rarity | null;
 }
 export interface GetUserInventoryDto {
   id: Guid;

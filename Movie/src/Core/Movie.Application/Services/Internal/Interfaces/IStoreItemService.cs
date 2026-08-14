@@ -10,6 +10,8 @@ namespace Movie.Application.Services.Internal.Interfaces
     public interface IStoreItemService
     {
         Task<List<GetStoreItemDto>> GetAvailableAsync();
+        /// <summary>Every store item, unfiltered (inactive + outside their availability window) — for the admin panel.</summary>
+        Task<List<GetStoreItemDto>> GetAllForAdminAsync();
         Task<GetStoreItemDto?> GetByIdAsync(Guid id);
         Task<GetStoreItemDto> CreateAsync(CreateStoreItemDto dto);
         Task UpdateAsync(Guid id, UpdateStoreItemDto dto);

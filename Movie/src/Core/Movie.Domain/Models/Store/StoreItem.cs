@@ -15,6 +15,10 @@ namespace Movie.Domain.Models.Store
         public string? IconUrl { get; set; }
         public int Price { get; set; }
         public StoreItemType Type { get; set; }
+
+        /// <summary>Cosmetic rarity tier (Common..Legendary), admin-set. Defaults to Common.</summary>
+        public Rarity Rarity { get; set; } = Rarity.Common;
+
         public bool IsActive { get; set; } = true;
 
         public bool IsLimited { get; set; } = false;

@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { cn } from '@/utils/cn';
+import { isFuture } from '@/utils/date';
 import ProgressBar from './ProgressBar';
+import ComingSoonBadge from './ComingSoonBadge';
 
 export interface PosterCardProps {
   title: string;
@@ -10,6 +12,9 @@ export interface PosterCardProps {
   rating?: number | null;
   /** 0..100 — renders a Continue-Watching progress bar + overlay play glyph */
   progress?: number;
+  /** ISO release date; when in the future the card shows a "Coming Soon" badge
+   *  instead of the hover play action (unreleased content can't be watched). */
+  releaseDate?: string | null;
   width?: number;
   /** Fill the parent (for grids) instead of a fixed pixel width. */
   fullWidth?: boolean;
@@ -29,12 +34,14 @@ export default function PosterCard({
   subtitle,
   rating,
   progress,
+  releaseDate,
   width,
   fullWidth,
   badge,
   onClick,
   className,
 }: PosterCardProps) {
+  const upcoming = isFuture(releaseDate);
   return (
     <motion.button
       whileHover={{ y: -5 }}
@@ -79,14 +86,21 @@ export default function PosterCard({
           </div>
         )}
 
-        {/* hover play glyph */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-reel-red/90 shadow-glow">
-            <svg width="18" height="18" viewBox="0 0 24 24" className="translate-x-[1px] fill-white">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </span>
-        </div>
+        {/* Unreleased: a "Coming Soon · {date}" badge replaces the hover play action. */}
+        {upcoming ? (
+          <div className="absolute bottom-2 left-2">
+            <ComingSoonBadge releaseDate={releaseDate!} />
+          </div>
+        ) : (
+          /* hover play glyph */
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-reel-red/90 shadow-glow">
+              <svg width="18" height="18" viewBox="0 0 24 24" className="translate-x-[1px] fill-white">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </span>
+          </div>
+        )}
 
         {typeof progress === 'number' && (
           <div className="absolute inset-x-0 bottom-0 p-2">

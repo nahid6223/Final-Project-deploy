@@ -194,8 +194,18 @@ namespace Movie.Application.Services.Internal.Implementations
             QuestTriggerType.FirstList => await _userListRepo.AnyAsync(l => l.UserId == userId),
             QuestTriggerType.FirstComment => await _groupMessageRepo.AnyAsync(m => m.SenderId == userId),
             QuestTriggerType.CompleteProfile => await IsProfileCompleteAsync(userId),
+            // Subscription achievements: satisfied by the user's CURRENT tier. Pro Plus subsumes Pro,
+            // so ">= Pro" completes "Become Pro" for both Pro and Pro Plus subscribers.
+            QuestTriggerType.BecamePro => await HasAtLeastTierAsync(userId, SubscriptionTier.Pro),
+            QuestTriggerType.BecameProPlus => await HasAtLeastTierAsync(userId, SubscriptionTier.ProPlus),
             _ => false,
         };
+
+        private async Task<bool> HasAtLeastTierAsync(Guid userId, SubscriptionTier min)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            return user != null && user.SubscriptionTier >= min;
+        }
 
         private async Task<bool> IsProfileCompleteAsync(Guid userId)
         {

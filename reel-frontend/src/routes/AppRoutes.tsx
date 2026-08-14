@@ -31,6 +31,7 @@ import AdminSeriesPage from '@/features/admin/AdminSeriesPage';
 import AdminActorsPage from '@/features/admin/AdminActorsPage';
 import AdminUsersPage from '@/features/admin/AdminUsersPage';
 import AdminChannelsPage from '@/features/admin/AdminChannelsPage';
+import AdminStorePage from '@/features/admin/AdminStorePage';
 import ActorDetailPage from '@/features/actor/ActorDetailPage';
 import { paths } from './paths';
 
@@ -93,7 +94,7 @@ export default function AppRoutes() {
             <Route path={paths.adminFilms} element={<AdminFilmsPage />} />
             <Route path={paths.adminSeries} element={<AdminSeriesPage />} />
             <Route path={paths.adminActors} element={<AdminActorsPage />} />
-            <Route path={paths.adminStore} element={<Placeholder title="Store Items" eyebrow="Admin" />} />
+            <Route path={paths.adminStore} element={<AdminStorePage />} />
             <Route path={paths.adminTournaments} element={<AdminTournamentsPage />} />
           </Route>
         </Route>

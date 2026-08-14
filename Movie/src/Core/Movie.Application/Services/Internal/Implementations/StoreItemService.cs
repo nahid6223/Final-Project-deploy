@@ -23,9 +23,22 @@ namespace Movie.Application.Services.Internal.Implementations
         {
             var now = DateTime.UtcNow;
 
+            // Seasonal availability window: a null bound means "unbounded", so both null = always
+            // available (preserves existing items' behaviour). Evaluated live against UtcNow — the
+            // store listing isn't Redis-cached, so items leave/enter their window with no stale cache.
             var items = await _storeItemRepository.GetAllAsync(
-                predicate: i => i.IsActive && (!i.IsLimited || (i.AvailableFrom <= now && i.AvailableUntil >= now)));
+                predicate: i => i.IsActive
+                    && (i.AvailableFrom == null || i.AvailableFrom <= now)
+                    && (i.AvailableUntil == null || i.AvailableUntil >= now));
 
+            return items.Select(MapToDto).ToList();
+        }
+
+        public async Task<List<GetStoreItemDto>> GetAllForAdminAsync()
+        {
+            // No availability/active filter — the admin manages every item, including seasonal ones
+            // currently outside their window and deactivated ones.
+            var items = await _storeItemRepository.GetAllAsync();
             return items.Select(MapToDto).ToList();
         }
 
@@ -44,6 +57,7 @@ namespace Movie.Application.Services.Internal.Implementations
                 IconUrl = dto.IconUrl,
                 Price = dto.Price,
                 Type = dto.Type,
+                Rarity = dto.Rarity,
                 IsLimited = dto.IsLimited,
                 AvailableFrom = dto.AvailableFrom,
                 AvailableUntil = dto.AvailableUntil,
@@ -65,10 +79,13 @@ namespace Movie.Application.Services.Internal.Implementations
             if (dto.Description != null) item.Description = dto.Description;
             if (dto.IconUrl != null) item.IconUrl = dto.IconUrl;
             if (dto.Price.HasValue) item.Price = dto.Price.Value;
+            if (dto.Rarity.HasValue) item.Rarity = dto.Rarity.Value;
             if (dto.IsActive.HasValue) item.IsActive = dto.IsActive.Value;
             if (dto.IsLimited.HasValue) item.IsLimited = dto.IsLimited.Value;
-            if (dto.AvailableFrom.HasValue) item.AvailableFrom = dto.AvailableFrom;
-            if (dto.AvailableUntil.HasValue) item.AvailableUntil = dto.AvailableUntil;
+            // Seasonal window assigned unconditionally (including null) so an admin can CLEAR a window
+            // by blanking the date fields — the admin Store form is the sole writer and always sends both.
+            item.AvailableFrom = dto.AvailableFrom;
+            item.AvailableUntil = dto.AvailableUntil;
 
             _storeItemRepository.Update(item);
             await _storeItemRepository.SaveChangesAsync();
@@ -96,7 +113,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 item.IsLimited,
                 item.AvailableFrom,
                 item.AvailableUntil,
-                item.IsSubscriptionExclusive
+                item.IsSubscriptionExclusive,
+                item.Rarity
             );
         }
     }

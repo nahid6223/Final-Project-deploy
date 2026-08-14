@@ -15,6 +15,7 @@ namespace Movie.Application.Dtos.StoreItem
         StoreItemType Type,
         bool IsLimited,
         DateTime? AvailableFrom,
-        DateTime? AvailableUntil
+        DateTime? AvailableUntil,
+        Rarity Rarity = Rarity.Common
     );
 }

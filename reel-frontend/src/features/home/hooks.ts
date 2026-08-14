@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { filmsService, seriesService, watchHistoryService } from '@/api/services';
+import { filmsService, homeService, seriesService, watchHistoryService } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import type { FilmQuery, GetFilmDto, GetSeriesDto } from '@/types/api';
 
@@ -79,6 +79,15 @@ export function useMixedShelf(sortBy: FilmSort, pageSize = SHELF_SIZE) {
     isLoading: films.isLoading || series.isLoading,
     isError: films.isError && series.isError,
   };
+}
+
+/** Coming-soon row — upcoming films + series (future ReleaseDate), date-sorted, top 10. */
+export function useUpcoming() {
+  return useQuery({
+    queryKey: ['home', 'upcoming'],
+    queryFn: () => homeService.upcoming(),
+    staleTime: 10 * 60_000,
+  });
 }
 
 /** Continue-watching row — position-based (PositionSeconds>0, not completed), JWT userId. */

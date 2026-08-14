@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import Skeleton from '@/components/ui/Skeleton';
 import EmptyState from '@/components/common/EmptyState';
+import { ComingSoonBadge } from '@/components/ui';
 import { posterUrl } from '@/utils/tmdb';
+import { isFuture } from '@/utils/date';
 import { cn } from '@/utils/cn';
 
 /** Common shape a Movies/Series item is projected into for the Discover grids. */
@@ -13,6 +15,8 @@ export interface DiscoverItem {
   backdropUrl?: string | null;
   rating?: number | null;
   year?: string;
+  /** ISO release date; when in the future the card shows a "Coming Soon" badge. */
+  releaseDate?: string | null;
   genres?: string[];
   description?: string | null;
 }
@@ -119,6 +123,12 @@ function Card({
 
       {/* legibility scrim + title bottom-left */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+
+      {isFuture(item.releaseDate) && (
+        <div className="absolute left-2 top-2">
+          <ComingSoonBadge releaseDate={item.releaseDate!} />
+        </div>
+      )}
       <h3
         className={cn(
           'absolute inset-x-0 bottom-0 line-clamp-2 p-3 font-display font-bold tracking-tight text-white',

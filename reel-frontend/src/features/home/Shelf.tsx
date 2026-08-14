@@ -10,6 +10,7 @@ interface ShelfCard {
   rating?: number | null;
   subtitle?: string;
   progress?: number;
+  releaseDate?: string | null;
   badge?: ReactNode;
 }
 
@@ -55,6 +56,7 @@ export default function Shelf<T>({ title, eyebrow, query, toCard, onSelect }: Sh
             rating={card.rating}
             subtitle={card.subtitle}
             progress={card.progress}
+            releaseDate={card.releaseDate}
             badge={card.badge}
             onClick={() => onSelect?.(item)}
           />

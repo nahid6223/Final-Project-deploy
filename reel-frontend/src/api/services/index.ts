@@ -1,6 +1,7 @@
 export { authService } from './auth';
 export { usersService } from './users';
 export { filmsService } from './films';
+export { homeService } from './home';
 export { seriesService } from './series';
 export { seasonsService } from './seasons';
 export { episodesService } from './episodes';

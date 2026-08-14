@@ -46,6 +46,19 @@ export const StoreItemTypeLabel: Record<StoreItemType, string> = {
   [StoreItemType.StreakFreeze]: 'Streak Freeze',
 };
 
+export enum Rarity {
+  Common = 0,
+  Rare = 1,
+  Epic = 2,
+  Legendary = 3,
+}
+export const RarityLabel: Record<Rarity, string> = {
+  [Rarity.Common]: 'Common',
+  [Rarity.Rare]: 'Rare',
+  [Rarity.Epic]: 'Epic',
+  [Rarity.Legendary]: 'Legendary',
+};
+
 export enum NotificationType {
   StreakReminder = 0,
   StreakLost = 1,

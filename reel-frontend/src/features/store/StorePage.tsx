@@ -10,7 +10,7 @@ import { extractApiError } from '@/api/axiosConfig';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useSubscription } from '@/features/subscription/hooks';
 import { toast } from '@/store/uiStore';
-import { StoreItemType, StoreItemTypeLabel } from '@/types/enums';
+import { StoreItemType, StoreItemTypeLabel, Rarity, RarityLabel } from '@/types/enums';
 import type { GetStoreItemDto, GetUserInventoryDto, GetProfileDto, PublicProfileDto } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { posterUrl } from '@/utils/tmdb';
@@ -145,14 +145,32 @@ function applyEquipToProfile(qc: QueryClient, userId: string | null | undefined,
   if (userId) qc.setQueryData<PublicProfileDto>(['profile', userId], (old) => (old ? { ...old, ...patch } : old));
 }
 
-/** Rarity tier derived from price — premium (animated/gradient) items are seeded at higher prices. */
-function rarityOf(item: GetStoreItemDto): { label: string; cls: string } {
-  if (item.isSubscriptionExclusive) return { label: 'Exclusive', cls: 'border-violet-300/40 bg-violet-300/10 text-violet-200' };
-  const p = item.price;
-  if (p >= 500) return { label: 'Legendary', cls: 'border-amber-300/40 bg-amber-300/10 text-amber-200' };
-  if (p >= 250) return { label: 'Epic', cls: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-200' };
-  if (p >= 100) return { label: 'Rare', cls: 'border-sky-400/40 bg-sky-400/10 text-sky-200' };
-  return { label: 'Common', cls: 'border-white/15 bg-white/5 text-white/55' };
+/** Day-based countdown for a time-limited item, e.g. "Ends in 3 days" / "Ends today".
+ *  Returns null when there's no end date or it's already past (such items are filtered out server-side). */
+function endsInLabel(until?: string | null): string | null {
+  if (!until) return null;
+  const ms = new Date(until).getTime() - Date.now();
+  if (Number.isNaN(ms) || ms <= 0) return null;
+  const DAY = 86_400_000;
+  if (ms < DAY) return 'Ends today';
+  const days = Math.round(ms / DAY);
+  return `Ends in ${days} day${days === 1 ? '' : 's'}`;
+}
+
+/** Pill classes per stored rarity tier (StoreItem.Rarity, admin-set). */
+const RARITY_CLS: Record<Rarity, string> = {
+  [Rarity.Common]: 'border-white/15 bg-white/5 text-white/55',
+  [Rarity.Rare]: 'border-sky-400/40 bg-sky-400/10 text-sky-200',
+  [Rarity.Epic]: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-200',
+  [Rarity.Legendary]: 'border-amber-300/40 bg-amber-300/10 text-amber-200',
+};
+
+/** The rarity pill for a card: the item's stored rarity tier, except subscription-exclusive items
+ *  which get their own "Exclusive" pill (they're granted by tier, not part of the rarity ladder). */
+function rarityBadge(item: GetStoreItemDto): { label: string; cls: string } {
+  if (item.isSubscriptionExclusive)
+    return { label: 'Exclusive', cls: 'border-violet-300/40 bg-violet-300/10 text-violet-200' };
+  return { label: RarityLabel[item.rarity], cls: RARITY_CLS[item.rarity] };
 }
 
 interface CardProps {
@@ -177,10 +195,18 @@ function StoreCard({ item, owned, affordable, discountPercent, onBuy, onEquip, b
   // Discount applies only to real (token) purchases, never the subscription-exclusive frame.
   const hasDiscount = !isExclusive && discountPercent > 0 && item.price > 0;
   const finalPrice = hasDiscount ? discountedPrice(item.price, discountPercent) : item.price;
-  const rarity = rarityOf(item);
+  const rarity = rarityBadge(item);
+  const endsIn = endsInLabel(item.availableUntil);
 
   return (
     <div className="group relative flex h-full min-h-[17rem] flex-col items-center rounded-2xl border border-white/10 bg-noir-100/50 p-5 text-center transition-colors hover:border-white/20">
+      {/* Seasonal countdown — top-left, so it never collides with the Owned/Pro Plus badge (top-right). */}
+      {endsIn && (
+        <span className="absolute left-3 top-3 rounded-full bg-reel-red px-2 py-0.5 text-[11px] font-semibold text-white shadow-glow-sm">
+          {endsIn}
+        </span>
+      )}
+
       {isOwned ? (
         <span className="absolute right-3 top-3 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
           Owned

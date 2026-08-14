@@ -108,6 +108,8 @@ namespace Movie.API.Seeding
             list.Add(One("Curator", "Create your first custom list", QuestTriggerType.FirstList, 30, "📃", 5));
             list.Add(One("Founder", "Create your first group", QuestTriggerType.FirstGroup, 40, "🏠", 6));
             list.Add(One("Say hello", "Post your first message in a group", QuestTriggerType.FirstComment, 25, "💬", 7));
+            list.Add(One("Become Pro", "Subscribe to the Pro plan", QuestTriggerType.BecamePro, 200, "⭐", 8));
+            list.Add(One("Become Pro Plus", "Subscribe to the Pro Plus plan", QuestTriggerType.BecameProPlus, 400, "💎", 9));
 
             // ---- Tiered (one row per tier; SortOrder groups the cards) ----
             void Tiers(QuestTriggerType trigger, string noun, string icon, int sort, (int threshold, int reward)[] tiers)

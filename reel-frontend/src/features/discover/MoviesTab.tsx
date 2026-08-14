@@ -16,6 +16,7 @@ export default function MoviesTab() {
         backdropUrl: f.backdropUrl,
         rating: f.imdbRating ?? f.reelRating,
         year: year(f.releaseDate),
+        releaseDate: f.releaseDate,
         genres: f.categoryNames,
         description: f.description,
       })}

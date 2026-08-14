@@ -24,6 +24,15 @@ namespace Movie.API.Controllers
             return Ok(items);
         }
 
+        // Admin-only: full catalogue (inactive + out-of-window items included) for the admin panel.
+        [Authorize(Roles = "Admin")]
+        [HttpGet("all")]
+        public async Task<IActionResult> GetAllForAdmin()
+        {
+            var items = await _storeItemService.GetAllForAdminAsync();
+            return Ok(items);
+        }
+
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id)
         {

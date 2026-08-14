@@ -18,6 +18,7 @@ namespace Movie.Application.Dtos.StoreItem
          bool IsLimited,
          DateTime? AvailableFrom,
          DateTime? AvailableUntil,
-         bool IsSubscriptionExclusive
+         bool IsSubscriptionExclusive,
+         Rarity Rarity
      );
 }

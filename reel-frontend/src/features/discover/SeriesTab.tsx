@@ -16,6 +16,7 @@ export default function SeriesTab() {
         backdropUrl: s.backdropUrl,
         rating: s.imdbRating ?? s.reelRating,
         year: year(s.releaseDate),
+        releaseDate: s.releaseDate,
         genres: s.categoryNames,
         description: s.description,
       })}

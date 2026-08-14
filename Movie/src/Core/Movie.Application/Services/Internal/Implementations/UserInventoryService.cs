@@ -55,10 +55,13 @@ namespace Movie.Application.Services.Internal.Implementations
             if (storeItem.IsSubscriptionExclusive)
                 throw new InvalidOperationException("Bu əşya yalnız abunəliklə əldə edilir, jetonla alınmır.");
 
-            // Qayda: mövsümi əşyanı yalnız aktiv olduğu tarixlərdə almaq olar
+            // Defense in depth: a time-limited item can only be bought inside its availability window,
+            // even if the client somehow still shows it. Null bounds mean "unbounded" (always available),
+            // mirroring the store-listing filter exactly.
             var now = DateTime.UtcNow;
-            if (storeItem.IsLimited && (storeItem.AvailableFrom > now || storeItem.AvailableUntil < now))
-                throw new InvalidOperationException("Bu məhsulun satış müddəti bitib");
+            if ((storeItem.AvailableFrom != null && storeItem.AvailableFrom > now)
+                || (storeItem.AvailableUntil != null && storeItem.AvailableUntil < now))
+                throw new InvalidOperationException("This item isn't available right now.");
 
             // Qayda: StreakFreeze üçün, artıq bir dənə varsa, yenidən almaq olmaz
             if (storeItem.Type == StoreItemType.StreakFreeze && user.HasStreakFreeze)
