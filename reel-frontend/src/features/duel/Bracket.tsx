@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { GetDuelDto, GetFilmDto } from '@/types/api';
 import { posterUrl } from '@/utils/tmdb';
 import { cn } from '@/utils/cn';
@@ -29,9 +30,11 @@ export default function Bracket({
   // fixed height so justify-around fans the earlier rounds out and converges later ones
   const widest = Math.max(1, ...leftColumns.concat(rightColumns).map((c) => c.list.length));
   const height = Math.max(300, widest * 112);
+  // content signature — re-measure the scroll affordance when the bracket changes shape
+  const contentKey = `${leftColumns.length}:${rightColumns.length}:${duels.length}`;
 
   return (
-    <div className="no-scrollbar overflow-x-auto pb-4">
+    <ScrollAffordance contentKey={contentKey}>
       <div className="mx-auto flex min-w-max items-stretch justify-center gap-5" style={{ height }}>
         {/* left half: rounds ascending toward centre */}
         {leftColumns.map((col) => (
@@ -39,7 +42,7 @@ export default function Bracket({
         ))}
 
         {/* centre: grand final + champion */}
-        <div className="flex w-56 flex-col items-center justify-center gap-4">
+        <div className="flex w-56 snap-center flex-col items-center justify-center gap-4">
           <p className="eyebrow">Grand Final</p>
           {finalMatch ? (
             <BracketMatch duel={finalMatch} posterMap={posterMap} side="center" large />
@@ -56,6 +59,112 @@ export default function Bracket({
           <Column key={`R${col.round}`} col={col} side="right" posterMap={posterMap} />
         ))}
       </div>
+    </ScrollAffordance>
+  );
+}
+
+/* --------------------------- scroll affordance --------------------------- */
+
+/**
+ * Wraps the horizontally-scrolling bracket with mobile-only affordances:
+ *  - edge fade gradients (right when more is to the right, left once scrolled)
+ *  - a one-time "swipe" hint that fades out after the first scroll
+ *  - smooth touch scrolling + light proximity snapping
+ * All overlays are `sm:hidden`, so desktop is untouched. The gradients only show
+ * when the content actually overflows, so a bracket that fits shows nothing.
+ */
+function ScrollAffordance({ contentKey, children }: { contentKey: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  const [hintDismissed, setHintDismissed] = useState(false);
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setOverflowing(max > 4);
+    setAtStart(el.scrollLeft <= 2);
+    setAtEnd(el.scrollLeft >= max - 2);
+  }, []);
+
+  // Re-measure on mount, whenever the bracket's shape changes, and on resize/orientation.
+  useEffect(() => {
+    measure();
+    const el = ref.current;
+    if (!el) return;
+    const onScroll = () => {
+      measure();
+      if (el.scrollLeft > 12) setHintDismissed(true);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+    };
+  }, [measure, contentKey]);
+
+  const showHint = overflowing && !atEnd && !hintDismissed;
+
+  return (
+    <div className="relative">
+      <div
+        ref={ref}
+        className="no-scrollbar snap-x snap-proximity overflow-x-auto overflow-y-hidden overscroll-x-contain pb-4 [-webkit-overflow-scrolling:touch] sm:snap-none"
+      >
+        {children}
+      </div>
+
+      {/* left edge fade — appears once the user has scrolled away from the start */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-noir-0 to-transparent transition-opacity duration-300 sm:hidden',
+          overflowing && !atStart ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+      {/* right edge fade — signals there's more bracket to the right */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-noir-0 to-transparent transition-opacity duration-300 sm:hidden',
+          overflowing && !atEnd ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+
+      {/* one-time swipe hint (mobile only) */}
+      <AnimatePresence>
+        {showHint && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.35 }}
+            className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 sm:hidden"
+          >
+            <span className="flex items-center gap-1.5 rounded-full border border-reel-red/40 bg-noir-0/85 px-3 py-1.5 text-[11px] font-medium text-white/85 shadow-glow-sm backdrop-blur">
+              Swipe to explore the bracket
+              <motion.svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-reel-red"
+                animate={{ x: [0, 5, 0] }}
+                transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </motion.svg>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -100,7 +209,7 @@ function buildBracket(duels: GetDuelDto[]) {
 
 function Column({ col, side, posterMap }: { col: Col; side: Side; posterMap: Map<string, GetFilmDto> }) {
   return (
-    <div className="flex w-52 flex-col justify-around">
+    <div className="flex w-52 snap-start flex-col justify-around">
       {col.list.map((d) => (
         <BracketMatch key={d.id} duel={d} posterMap={posterMap} side={side} />
       ))}
