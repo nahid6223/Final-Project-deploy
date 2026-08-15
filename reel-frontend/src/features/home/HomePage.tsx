@@ -3,6 +3,7 @@ import Hero from './Hero';
 import Shelf from './Shelf';
 import ContinueWatchingShelf from './ContinueWatchingShelf';
 import ComingSoonShelf from './ComingSoonShelf';
+import HomeChampionsRow from './HomeChampionsRow';
 import { useMixedShelf, type MixedShelfItem } from './hooks';
 import { useContentModal } from '@/components/content/ContentModalContext';
 import { posterUrl } from '@/utils/tmdb';
@@ -57,6 +58,11 @@ export default function HomePage() {
 
       <div className="mx-auto max-w-6xl space-y-14 px-6 pb-10">
         <ContinueWatchingShelf />
+
+        {/* Weekly Movie Vote winner + reigning Duel champion. Hides entirely when
+            neither exists yet, so a fresh catalog never shows a blank row. */}
+        <HomeChampionsRow />
+
         <ComingSoonShelf />
 
         <Shelf title="Trending Now" eyebrow="What everyone’s watching" query={trending} toCard={mixedCard} onSelect={openItem} />

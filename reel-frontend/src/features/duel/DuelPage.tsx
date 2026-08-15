@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import DuelVoteCard from './DuelVoteCard';
 import Bracket from './Bracket';
+import ChampionBanner from './ChampionBanner';
 import WeeklyVoteSection from './WeeklyVoteSection';
 import { useActiveTournament, useTournamentDuels, useActiveDuels, useFilmPosterMap, useVoteDuel, useMyDuelVotes } from './hooks';
 import { toast } from '@/store/uiStore';
@@ -73,6 +74,10 @@ export default function DuelPage() {
           Vote in daily film-vs-film matchups and watch the bracket fight its way to a Grand Final.
         </p>
       </motion.header>
+
+      {/* Reigning champion — the most recently completed tournament's winning film.
+          Hides itself until at least one tournament has finished. */}
+      <ChampionBanner variant="banner" />
 
       {noTournament ? (
         <div className="mb-14 rounded-2xl border border-white/10 bg-noir-100/50 px-6 py-16 text-center">

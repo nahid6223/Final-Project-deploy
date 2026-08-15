@@ -13,6 +13,22 @@ import type { CreateDuelVoteDto, CreateWeeklyMovieVoteDto, GetFilmDto } from '@/
 export function useTournaments() {
   return useQuery({ queryKey: ['tournaments'], queryFn: tournamentsService.list, staleTime: 5 * 60_000 });
 }
+
+/**
+ * The most recently completed tournament — i.e. the reigning Duel champion. A
+ * tournament is "completed" once it has a WinnerFilmId; we take the latest by
+ * end date. Returns `null` (not undefined) once loaded with no completed
+ * tournament, so widgets can cleanly render nothing.
+ */
+export function useLatestChampion() {
+  const q = useTournaments();
+  const champion = useMemo(() => {
+    const completed = (q.data ?? []).filter((t) => t.winnerFilmId);
+    completed.sort((a, b) => +new Date(b.endDate) - +new Date(a.endDate));
+    return completed[0] ?? null;
+  }, [q.data]);
+  return { champion, isLoading: q.isLoading };
+}
 /**
  * The single currently-live tournament (or null). Kept fresh — always refetches
  * on mount and window focus — so a tournament that becomes active (or is created
