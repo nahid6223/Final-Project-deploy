@@ -779,4 +779,3 @@ C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\8fffe16f-108
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\8fffe16f-1085-42ff-9d56-50ded2026547\scratchpad\build7\Movie.API.runtimeconfig.json
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\8fffe16f-1085-42ff-9d56-50ded2026547\scratchpad\build7\Movie.API.dll
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\8fffe16f-1085-42ff-9d56-50ded2026547\scratchpad\build7\Movie.API.pdb
-C:\Users\user\Desktop\Movie\Movie\presentation\Movie.API\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

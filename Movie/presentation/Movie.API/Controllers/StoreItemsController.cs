@@ -33,7 +33,11 @@ namespace Movie.API.Controllers
             return Ok(items);
         }
 
-        [HttpGet("{id}")]
+        // NOTE: {id:guid} — the route is constrained to a GUID so a non-GUID segment (e.g. "all")
+        // can never fall through to this action and 400 on model binding. Literal routes like
+        // "all" already win over "{id}", but the constraint makes that guarantee explicit and turns
+        // any unmatched path into a clean 404 instead of a confusing "value 'x' is not valid" 400.
+        [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
             var item = await _storeItemService.GetByIdAsync(id);
@@ -49,7 +53,7 @@ namespace Movie.API.Controllers
         }
 
         [Authorize(Roles = "Admin")]
-        [HttpPut("{id}")]
+        [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateStoreItemDto dto)
         {
             await _storeItemService.UpdateAsync(id, dto);
@@ -57,7 +61,7 @@ namespace Movie.API.Controllers
         }
 
         [Authorize(Roles = "Admin")]
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {
             await _storeItemService.DeleteAsync(id);

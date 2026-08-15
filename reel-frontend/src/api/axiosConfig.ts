@@ -145,9 +145,21 @@ api.interceptors.response.use(
         original.headers.Authorization = `Bearer ${newToken}`;
         return api(original);
       } catch (refreshError) {
-        // Refresh itself failed (401 / reuse / expired) → fully logged out.
         flushQueue(refreshError, null);
-        forceLogout();
+        // Only a DEFINITIVE auth failure means the session is really gone: the /Auth/refresh
+        // endpoint actually answered 401/403 (refresh token invalid / expired / reused). A
+        // transient failure with NO response — the backend restarting in dev (VS rebuild),
+        // a dropped connection, CORS/proxy hiccup — must NOT log the user out: the refresh
+        // cookie is still valid, so a later request refreshes cleanly once the API is back.
+        // Previously ANY refresh error forced logout, which silently signed users out whenever
+        // the access token happened to expire during a brief backend outage.
+        const refreshStatus = (refreshError as AxiosError)?.response?.status;
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          forceLogout();
+        } else if (!(refreshError as AxiosError)?.response) {
+          // Transient/network failure — surface it like any other network error, keep the session.
+          toast.error('Network error — is the API running and the Vite /api proxy reachable?');
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
