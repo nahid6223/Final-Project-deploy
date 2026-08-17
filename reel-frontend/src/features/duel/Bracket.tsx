@@ -26,7 +26,7 @@ export default function Bracket({
     return <p className="text-sm text-white/40">No bracket has been drawn for this tournament yet.</p>;
   }
 
-  const { leftColumns, rightColumns, finalMatch } = model;
+  const { leftColumns, rightColumns, finalMatch, rounds } = model;
   // fixed height so justify-around fans the earlier rounds out and converges later ones
   const widest = Math.max(1, ...leftColumns.concat(rightColumns).map((c) => c.list.length));
   const height = Math.max(300, widest * 112);
@@ -34,32 +34,97 @@ export default function Bracket({
   const contentKey = `${leftColumns.length}:${rightColumns.length}:${duels.length}`;
 
   return (
-    <ScrollAffordance contentKey={contentKey}>
-      <div className="mx-auto flex min-w-max items-stretch justify-center gap-5" style={{ height }}>
-        {/* left half: rounds ascending toward centre */}
-        {leftColumns.map((col) => (
-          <Column key={`L${col.round}`} col={col} side="left" posterMap={posterMap} />
-        ))}
+    <>
+      {/* ─ Desktop / tablet (sm+): classic two-sided fanned bracket ──────────────
+          Lives inside a very tall, horizontally-scrolling strip. That layout has
+          room to breathe on wide screens, but on a phone the ~1800px-tall,
+          GPU-promoted scroll layer (`-webkit-overflow-scrolling:touch`) leaves a
+          frozen "ghost" of the glowing Grand Final card during vertical page
+          scroll — so it is desktop-only and the mobile stack below replaces it. */}
+      <div className="hidden sm:block">
+        <ScrollAffordance contentKey={contentKey}>
+          <div className="mx-auto flex min-w-max items-stretch justify-center gap-5" style={{ height }}>
+            {/* left half: rounds ascending toward centre */}
+            {leftColumns.map((col) => (
+              <Column key={`L${col.round}`} col={col} side="left" posterMap={posterMap} />
+            ))}
 
-        {/* centre: grand final + champion */}
-        <div className="flex w-56 snap-center flex-col items-center justify-center gap-4">
-          <p className="eyebrow">Grand Final</p>
-          {finalMatch ? (
-            <BracketMatch duel={finalMatch} posterMap={posterMap} side="center" large />
-          ) : (
-            <div className="w-full rounded-xl border border-dashed border-white/15 bg-noir-200/40 p-4 text-center text-xs text-white/35">
-              Awaiting finalists
+            {/* centre: grand final + champion */}
+            <div className="flex w-56 snap-center flex-col items-center justify-center gap-4">
+              <p className="eyebrow">Grand Final</p>
+              {finalMatch ? (
+                <BracketMatch duel={finalMatch} posterMap={posterMap} side="center" large />
+              ) : (
+                <div className="w-full rounded-xl border border-dashed border-white/15 bg-noir-200/40 p-4 text-center text-xs text-white/35">
+                  Awaiting finalists
+                </div>
+              )}
+              <ChampionCard title={championTitle} />
             </div>
-          )}
-          <ChampionCard title={championTitle} />
-        </div>
 
-        {/* right half: rounds descending away from centre (round 1 furthest out) */}
-        {rightColumns.map((col) => (
-          <Column key={`R${col.round}`} col={col} side="right" posterMap={posterMap} />
-        ))}
+            {/* right half: rounds descending away from centre (round 1 furthest out) */}
+            {rightColumns.map((col) => (
+              <Column key={`R${col.round}`} col={col} side="right" posterMap={posterMap} />
+            ))}
+          </div>
+        </ScrollAffordance>
       </div>
-    </ScrollAffordance>
+
+      {/* ─ Mobile (< sm): single-column vertical stack in normal document flow ────
+          Rounds run top-to-bottom, then the Grand Final, then the Champion — each
+          in its own in-flow section. No fixed height and no promoted scroll layer,
+          so nothing can stay pinned/ghost behind the scrolling list. */}
+      <MobileBracket rounds={rounds} finalMatch={finalMatch} posterMap={posterMap} championTitle={championTitle} />
+    </>
+  );
+}
+
+/* ---------------------------- mobile stack ---------------------------- */
+
+/** Human label for a round based on how many matches it holds. */
+function roundLabel(matches: number) {
+  if (matches === 2) return 'Semi-finals';
+  if (matches === 4) return 'Quarter-finals';
+  return `Round of ${matches * 2}`;
+}
+
+function MobileBracket({
+  rounds,
+  finalMatch,
+  posterMap,
+  championTitle,
+}: {
+  rounds: Col[];
+  finalMatch?: GetDuelDto;
+  posterMap: Map<string, GetFilmDto>;
+  championTitle?: string | null;
+}) {
+  return (
+    <div className="space-y-7 sm:hidden">
+      {rounds.map((col) => (
+        <section key={col.round}>
+          <p className="eyebrow mb-2">{roundLabel(col.list.length)}</p>
+          <div className="space-y-2">
+            {col.list.map((d) => (
+              <BracketMatch key={d.id} duel={d} posterMap={posterMap} side="center" />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <section>
+        <p className="eyebrow mb-2">Grand Final</p>
+        {finalMatch ? (
+          <BracketMatch duel={finalMatch} posterMap={posterMap} side="center" large />
+        ) : (
+          <div className="rounded-xl border border-dashed border-white/15 bg-noir-200/40 p-4 text-center text-xs text-white/35">
+            Awaiting finalists
+          </div>
+        )}
+      </section>
+
+      <ChampionCard title={championTitle} />
+    </div>
   );
 }
 
@@ -202,7 +267,8 @@ function buildBracket(duels: GetDuelDto[]) {
   // right side: innermost round nearest the centre, round 1 furthest out
   rightColumns.reverse();
 
-  return { leftColumns, rightColumns, finalMatch };
+  // full ordered rounds (final excluded) for the mobile top-to-bottom stack
+  return { leftColumns, rightColumns, finalMatch, rounds: splitRounds };
 }
 
 /* ------------------------------- pieces ------------------------------- */
