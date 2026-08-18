@@ -61,12 +61,24 @@ export default {
           '0%, 100%': { opacity: '0.15' },
           '50%': { opacity: '0.7' },
         },
+        // Very slow, barely-perceptible zoom/pan so the cinema background photo isn't frozen.
+        kenburns: {
+          '0%, 100%': { transform: 'scale(1.04) translate(0, 0)' },
+          '50%': { transform: 'scale(1.08) translate(-1.2%, -0.8%)' },
+        },
+        // Soft light flicker from the "playing" screen (glow overlay).
+        'screen-flicker': {
+          '0%, 100%': { opacity: '0.45', transform: 'scale(1)' },
+          '50%': { opacity: '0.8', transform: 'scale(1.05)' },
+        },
       },
       animation: {
         'spin-slow': 'spin-slow 4s linear infinite',
         'fade-up': 'fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
         shimmer: 'shimmer 1.6s infinite',
         'pulse-glow': 'pulse-glow 2.6s ease-in-out infinite',
+        kenburns: 'kenburns 38s ease-in-out infinite',
+        'screen-flicker': 'screen-flicker 5s ease-in-out infinite',
       },
     },
   },

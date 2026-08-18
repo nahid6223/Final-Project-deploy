@@ -54,6 +54,8 @@ namespace Movie.Application
             services.AddScoped<IQuestService, QuestService>();
             services.AddScoped<IChatUsageService, ChatUsageService>();
             services.AddScoped<IHomeService, HomeService>();
+            services.AddScoped<IWatchRoomService, WatchRoomService>();
+            services.AddScoped<IWatchRoomCleanupJobService, WatchRoomCleanupJobService>();
 
             return services;
         }

@@ -3459,6 +3459,38 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.WatchRoomsController",
+    "Method": "Create",
+    "RelativePath": "api/WatchRooms",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "Movie.Application.Dtos.WatchRoom.CreateWatchRoomDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.WatchRoomsController",
+    "Method": "GetByCode",
+    "RelativePath": "api/WatchRooms/{roomCode}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "roomCode",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.StripeWebhookController",
     "Method": "Stripe",
     "RelativePath": "api/webhooks/stripe",

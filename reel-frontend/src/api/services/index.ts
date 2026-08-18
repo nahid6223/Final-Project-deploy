@@ -27,3 +27,4 @@ export { channelsService } from './channels';
 export { questsService, invalidateQuests, QUESTS_QUERY_KEY, QUESTS_CLAIMABLE_KEY } from './quests';
 export { chatService, type ChatMessage } from './chat';
 export { uploadsService } from './uploads';
+export { watchRoomsService } from './watchRooms';

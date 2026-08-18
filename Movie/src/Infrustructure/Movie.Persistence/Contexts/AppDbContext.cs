@@ -57,6 +57,10 @@ namespace Movie.Persistence.Contexts
         public DbSet<ChannelReaction> ChannelReactions { get; set; }
         public DbSet<ChannelSubscription> ChannelSubscriptions { get; set; }
 
+        // Watch Together (synchronized watch rooms)
+        public DbSet<WatchRoom> WatchRooms { get; set; }
+        public DbSet<WatchRoomParticipant> WatchRoomParticipants { get; set; }
+
         // Duel
         public DbSet<Tournament> Tournaments { get; set; }
         public DbSet<Duel> Duels { get; set; }

@@ -21,6 +21,9 @@ export const paths = {
   watchlist: '/watchlist',
   list: (id = ':id') => `/lists/${id}`,
   settings: '/settings',
+  // watch together
+  watchRoom: (code = ':roomCode') => `/watch-room/${code}`,
+  watchRoomPreview: (code = ':roomCode') => `/watch-room/${code}/preview`,
   // auth
   login: '/login',
   register: '/register',

@@ -7,6 +7,7 @@ import { isPlayable } from '@/utils/video';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/utils/cn';
 import type { Guid } from '@/types/api';
+import WatchTogetherButton from '@/features/watchRoom/WatchTogetherButton';
 import { useContentModal } from './ContentModalContext';
 import { useWatchHistory, useToggleEpisode, useSetSeasonWatched } from './hooks';
 
@@ -135,15 +136,18 @@ function SeasonEpisodes({
                 )}
               </div>
               {isPlayable(e.videoUrl) && (
-                <button
-                  type="button"
-                  onClick={() => modal.playEpisodeById(e.id, positions.get(e.id) ?? 0)}
-                  aria-label={`Play episode ${e.episodeNumber}`}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-reel-red/50 bg-reel-red/15 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-reel-red/25"
-                >
-                  <PlayGlyph />
-                  Play
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => modal.playEpisodeById(e.id, positions.get(e.id) ?? 0)}
+                    aria-label={`Play episode ${e.episodeNumber}`}
+                    className="flex shrink-0 items-center gap-1.5 rounded-full border border-reel-red/50 bg-reel-red/15 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-reel-red/25"
+                  >
+                    <PlayGlyph />
+                    Play
+                  </button>
+                  <WatchTogetherButton episodeId={e.id} contentTitle={e.title} variant="compact" />
+                </>
               )}
               <WatchCheck
                 size="sm"

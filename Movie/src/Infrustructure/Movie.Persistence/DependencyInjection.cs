@@ -73,6 +73,8 @@ namespace Movie.Persistence
             services.AddScoped<IQuestRepository, QuestRepository>();
             services.AddScoped<IUserQuestProgressRepository, UserQuestProgressRepository>();
             services.AddScoped<IPaymentRepository, PaymentRepository>();
+            services.AddScoped<IWatchRoomRepository, WatchRoomRepository>();
+            services.AddScoped<IWatchRoomParticipantRepository, WatchRoomParticipantRepository>();
 
             return services;
         }

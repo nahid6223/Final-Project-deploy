@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 
@@ -19,7 +20,11 @@ export default function Modal({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' };
-  return (
+  // Portal to <body> so the fixed overlay is centred on the viewport, not trapped inside an
+  // ancestor that establishes a containing block for `position: fixed` — e.g. the glass navbar's
+  // `backdrop-filter` (which was pinning modals opened from the profile menu to the top).
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -66,6 +71,7 @@ export default function Modal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

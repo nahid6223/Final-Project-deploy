@@ -1821,6 +1821,122 @@ namespace Movie.Persistence.Migrations
                     b.ToTable("UserFollows");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Social.WatchRoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("CurrentPlaybackPositionSeconds")
+                        .HasColumnType("float");
+
+                    b.Property<Guid?>("EpisodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("FilmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPlaying")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastActivityAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MaxSeats")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RoomCode")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("EpisodeId");
+
+                    b.HasIndex("FilmId");
+
+                    b.HasIndex("RoomCode")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "LastActivityAt");
+
+                    b.ToTable("WatchRooms", t =>
+                        {
+                            t.HasCheckConstraint("CK_WatchRoom_ExactlyOneContent", "([FilmId] IS NOT NULL AND [EpisodeId] IS NULL) OR ([FilmId] IS NULL AND [EpisodeId] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Social.WatchRoomParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConnectionId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsConnected")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SeatNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WatchRoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WatchRoomId", "SeatNumber")
+                        .IsUnique()
+                        .HasFilter("[IsConnected] = 1");
+
+                    b.HasIndex("WatchRoomId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("WatchRoomParticipants");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Store.StoreItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2652,6 +2768,50 @@ namespace Movie.Persistence.Migrations
                     b.Navigation("Following");
                 });
 
+            modelBuilder.Entity("Movie.Domain.Models.Social.WatchRoom", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Content.Episode", "Episode")
+                        .WithMany()
+                        .HasForeignKey("EpisodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Movie.Domain.Models.Content.Film", "Film")
+                        .WithMany()
+                        .HasForeignKey("FilmId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Episode");
+
+                    b.Navigation("Film");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Social.WatchRoomParticipant", b =>
+                {
+                    b.HasOne("Movie.Domain.Models.Identity.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Movie.Domain.Models.Social.WatchRoom", "WatchRoom")
+                        .WithMany("Participants")
+                        .HasForeignKey("WatchRoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("WatchRoom");
+                });
+
             modelBuilder.Entity("Movie.Domain.Models.Store.UserInventory", b =>
                 {
                     b.HasOne("Movie.Domain.Models.Store.StoreItem", "StoreItem")
@@ -2787,6 +2947,11 @@ namespace Movie.Persistence.Migrations
             modelBuilder.Entity("Movie.Domain.Models.Social.Group", b =>
                 {
                     b.Navigation("GroupMembers");
+                });
+
+            modelBuilder.Entity("Movie.Domain.Models.Social.WatchRoom", b =>
+                {
+                    b.Navigation("Participants");
                 });
 #pragma warning restore 612, 618
         }

@@ -25,6 +25,8 @@ import TasksPage from '@/features/tasks/TasksPage';
 import ListDetailPage from '@/features/lists/ListDetailPage';
 import PricingPage from '@/features/pricing/PricingPage';
 import SettingsPage from '@/features/settings/SettingsPage';
+import WatchRoomPage from '@/features/watchRoom/WatchRoomPage';
+import WatchRoomPreviewPage from '@/features/watchRoom/WatchRoomPreviewPage';
 import AdminTournamentsPage from '@/features/admin/AdminTournamentsPage';
 import AdminFilmsPage from '@/features/admin/AdminFilmsPage';
 import AdminSeriesPage from '@/features/admin/AdminSeriesPage';
@@ -78,6 +80,8 @@ export default function AppRoutes() {
           <Route path={paths.reviews} element={<ReviewsPage />} />
           <Route path={paths.watchlist} element={<WatchlistPage />} />
           <Route path={paths.settings} element={<SettingsPage />} />
+          <Route path={paths.watchRoomPreview()} element={<WatchRoomPreviewPage />} />
+          <Route path={paths.watchRoom()} element={<WatchRoomPage />} />
         </Route>
       </Route>
 

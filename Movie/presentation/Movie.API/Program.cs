@@ -121,6 +121,7 @@ namespace Movie.API
 
             app.MapHub<NotificationHub>("/hubs/notifications");
             app.MapHub<GroupChatHub>("/hubs/group-chat");
+            app.MapHub<WatchRoomHub>("/hubs/watchroom");
 
             app.UseHangfireDashboard("/hangfire");
 
@@ -280,6 +281,13 @@ namespace Movie.API
                     "notify-expired-group-bans",
                     service => service.NotifyExpiredBansAsync(),
                     Cron.Minutely());
+
+                // Reap stale (24h idle) and orphaned (zero live seats) watch rooms — the safety net
+                // for connections that dropped without firing OnDisconnectedAsync.
+                RecurringJob.AddOrUpdate<IWatchRoomCleanupJobService>(
+                    "cleanup-stale-watch-rooms",
+                    service => service.CleanupStaleRoomsAsync(),
+                    "*/30 * * * *");
             }
 
             app.Run();

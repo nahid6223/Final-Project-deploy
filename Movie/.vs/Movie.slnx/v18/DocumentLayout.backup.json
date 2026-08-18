@@ -1097,8 +1097,7 @@
               "RelativeToolTip": "presentation\\Movie.API\\appsettings.json",
               "ViewState": "AgIAAAYAAAAAAAAAAAAAAB8AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-07-09T06:01:05.63Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-09T06:01:05.63Z"
             },
             {
               "$type": "Document",
@@ -1122,8 +1121,7 @@
               "RelativeToolTip": "src\\Infrustructure\\Movie.Infrustructure\\Services\\EmailService.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-07-15T13:29:02.258Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-07-15T13:29:02.258Z"
             },
             {
               "$type": "Document",
@@ -1147,8 +1145,7 @@
               "RelativeToolTip": "presentation\\Movie.API\\appsettings.Development.json",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-08-01T13:44:41.432Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-08-01T13:44:41.432Z"
             },
             {
               "$type": "Document",
@@ -1158,7 +1155,7 @@
               "RelativeDocumentMoniker": "presentation\\Movie.API\\Program.cs",
               "ToolTip": "C:\\Users\\user\\Desktop\\Movie\\Movie\\presentation\\Movie.API\\Program.cs",
               "RelativeToolTip": "presentation\\Movie.API\\Program.cs",
-              "ViewState": "AgIAAAkBAAAAAAAAAAAIwBoBAAANAAAAAAAAAA==",
+              "ViewState": "AgIAAAkBAAAAAAAAAAAIwBIBAABEAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-09T06:03:18.706Z",
               "EditorCaption": ""

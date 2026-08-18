@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usersService } from '@/api/services';
 import { useAuthStore } from '@/store/authStore';
 import { paths } from '@/routes/paths';
+import RoomEntryModal from '@/features/watchRoom/RoomEntryModal';
 
 /** Avatar button + dropdown for authenticated users. */
 export default function UserMenu() {
@@ -29,6 +30,7 @@ export default function UserMenu() {
   const canAccessAdmin = isAdmin || roles.includes('Moderator');
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export default function UserMenu() {
 
   const items: Array<{ label: string; to?: string; action?: () => void; danger?: boolean; admin?: boolean }> = [
     { label: 'Profile', to: paths.profile },
+    { label: 'Room', action: () => { setOpen(false); setRoomOpen(true); } },
     { label: 'Watchlist', to: paths.watchlist },
     { label: 'My Reviews', to: paths.reviews },
     { label: 'Settings', to: paths.settings },
@@ -97,6 +100,8 @@ export default function UserMenu() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <RoomEntryModal open={roomOpen} onClose={() => setRoomOpen(false)} />
     </div>
   );
 }

@@ -10,7 +10,8 @@ import { useContentModal } from './ContentModalContext';
 import { paths } from '@/routes/paths';
 import { posterUrl, year, runtime } from '@/utils/tmdb';
 import { isFuture } from '@/utils/date';
-import { youTubeEmbed } from '@/utils/video';
+import { youTubeEmbed, isPlayable } from '@/utils/video';
+import WatchTogetherButton from '@/features/watchRoom/WatchTogetherButton';
 import { cn } from '@/utils/cn';
 import { toast } from '@/store/uiStore';
 import type { GetFilmDto, GetSeriesDto, Guid } from '@/types/api';
@@ -474,6 +475,13 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
             >
               Play
             </ShinyButton>
+
+            {/* Sync watch party — show whenever there's ANY playable source. Most catalog films
+                (TMDB imports) have no full videoUrl, only a YouTube trailerUrl, so fall back to it
+                — the room plays the trailer in sync rather than the feature being unavailable. */}
+            {(isPlayable(film.videoUrl) || isPlayable(film.trailerUrl)) && (
+              <WatchTogetherButton filmId={film.id} contentTitle={film.title} />
+            )}
 
             {!upcoming && (
               <ActionButton active={watched} onClick={toggleWatched} disabled={watchPending} icon={<CheckIcon filled={watched} />}>

@@ -1169,3 +1169,76 @@ export interface SearchResultDto {
   groups: GroupSearchItemDto[];
   actors: ActorSearchItemDto[];
 }
+
+/* ----------------------------- Watch Together ----------------------------- */
+// Synchronized "watch room": a group watching the same film/episode in lock-step.
+// The playback-sync action verbs mirror the SignalR hub contract.
+export type WatchRoomAction = 'play' | 'pause' | 'seek';
+
+export interface CreateWatchRoomBody {
+  name: string;
+  filmId?: Guid | null;
+  episodeId?: Guid | null;
+  maxSeats: number;
+}
+
+export interface CreateWatchRoomResult {
+  watchRoomId: Guid;
+  roomCode: string;
+}
+
+export interface WatchRoomParticipantDto {
+  userId: Guid;
+  username: string;
+  avatarUrl?: string | null;
+  seatNumber: number;
+  joinedAt: IsoDate;
+}
+
+/** Returned by the hub's JoinRoom: the caller's seat + current shared state + roster. */
+export interface JoinWatchRoomResult {
+  watchRoomId: Guid;
+  roomCode: string;
+  seatNumber: number;
+  currentPlaybackPositionSeconds: number;
+  isPlaying: boolean;
+  self: WatchRoomParticipantDto;
+  participants: WatchRoomParticipantDto[];
+}
+
+/** "Before joining" preview (REST). Exactly one of film/episode is set. */
+export interface WatchRoomPreviewDto {
+  watchRoomId: Guid;
+  roomCode: string;
+  name: string;
+  isActive: boolean;
+  maxSeats: number;
+  occupiedSeats: number;
+  film?: GetFilmDto | null;
+  episode?: GetEpisodeDto | null;
+}
+
+/** Ephemeral in-room chat line (hub "ChatMessageReceived"). Never persisted server-side. */
+export interface WatchRoomChatMessageDto {
+  userId: Guid;
+  username: string;
+  avatarUrl?: string | null;
+  message: string;
+  sentAt: IsoDate;
+}
+
+/** Hub "PlaybackSynced": a peer drove playback. */
+export interface WatchRoomPlaybackSyncDto {
+  action: WatchRoomAction;
+  positionSeconds: number;
+  isPlaying: boolean;
+  triggeredByUserId: Guid;
+  triggeredByUsername: string;
+}
+
+/** Hub "UserLeft": which seat just freed up. */
+export interface WatchRoomUserLeftDto {
+  userId: Guid;
+  seatNumber: number;
+  roomDeactivated: boolean;
+}
