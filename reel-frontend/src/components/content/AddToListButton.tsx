@@ -8,6 +8,14 @@ import { cn } from '@/utils/cn';
 import { userListsService } from '@/api/services';
 import type { Guid, UserListSummaryDto } from '@/types/api';
 import { useMyLists, useAddListItem, useRemoveListItem, useCreateList } from '@/features/lists/hooks';
+import {
+  useFilmWatchlist,
+  useSeriesWatchlist,
+  useToggleFilmWatchlist,
+  useToggleSeriesWatchlist,
+  useWatchHistory,
+  findWatchRow,
+} from './hooks';
 
 const PANEL_W = 268;
 
@@ -22,6 +30,31 @@ export default function AddToListButton({ filmId, seriesId }: { filmId?: Guid; s
   const addItem = useAddListItem();
   const removeItem = useRemoveListItem();
   const createList = useCreateList();
+
+  // Watchlist is a pinned pseudo-list at the top of the popover. It's backed by
+  // the dedicated watchlist endpoints (not a custom list), so it keeps its own
+  // status + toggle logic — identical to the former standalone button.
+  const filmWl = useFilmWatchlist();
+  const seriesWl = useSeriesWatchlist();
+  const toggleFilmWl = useToggleFilmWatchlist();
+  const toggleSeriesWl = useToggleSeriesWatchlist();
+  const inWatchlist = filmId
+    ? !!filmWl.data?.some((w) => w.filmId === filmId)
+    : !!seriesWl.data?.some((w) => w.seriesId === seriesId);
+  const wlPending = toggleFilmWl.isPending || toggleSeriesWl.isPending;
+
+  // Match the old standalone button: hide the Watchlist row once a FILM is
+  // marked watched (no point watchlisting something already seen). Series never
+  // hid it, so this only applies when we have a filmId.
+  const history = useWatchHistory();
+  const filmWatched = !!filmId && !!findWatchRow(history.data, { filmId })?.isCompleted;
+  const showWatchlist = !filmWatched;
+
+  const toggleWatchlist = () => {
+    const onSuccess = () => toast.success(inWatchlist ? 'Removed from watchlist.' : 'Added to watchlist.');
+    if (filmId) toggleFilmWl.mutate({ filmId, inList: inWatchlist }, { onSuccess });
+    else if (seriesId) toggleSeriesWl.mutate({ seriesId, inList: inWatchlist }, { onSuccess });
+  };
 
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const [newMode, setNewMode] = useState(false);
@@ -144,6 +177,33 @@ export default function AddToListButton({ filmId, seriesId }: { filmId?: Guid; s
               </div>
 
               <div className="max-h-64 overflow-y-auto p-1.5">
+                {/* Pinned Watchlist — always first, above the divider. Hidden once a
+                    film is marked watched (series always show it). */}
+                {showWatchlist && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={wlPending}
+                      onClick={toggleWatchlist}
+                      className={cn(
+                        'group/row flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-white/10 disabled:opacity-60',
+                        inWatchlist ? 'text-white/90' : 'text-white/75',
+                      )}
+                    >
+                      <span className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors',
+                        inWatchlist ? 'border-reel-red bg-reel-red text-white' : 'border-white/25 group-hover/row:border-white/50')}>
+                        {inWatchlist && <svg width="11" height="11" viewBox="0 0 24 24" className="fill-current"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">Watchlist</span>
+                      <svg width="13" height="13" viewBox="0 0 24 24" className="shrink-0 text-white/30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M6 4h12v16l-6-4-6 4z" />
+                      </svg>
+                    </button>
+
+                    <div className="mx-1 my-1.5 border-t border-white/10" />
+                  </>
+                )}
+
                 {lists.isLoading ? (
                   <div className="space-y-1.5 p-1.5">
                     {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-white/5" />)}

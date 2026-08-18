@@ -20,10 +20,6 @@ import {
   findWatchRow,
   useRecordWatch,
   useUnwatch,
-  useFilmWatchlist,
-  useSeriesWatchlist,
-  useToggleFilmWatchlist,
-  useToggleSeriesWatchlist,
   useMyReview,
   useSaveReview,
   useSeriesWatchState,
@@ -75,13 +71,6 @@ const CheckIcon = ({ filled }: { filled?: boolean }) =>
     <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z" /></svg>
   ) : (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6 9 17l-5-5" /></svg>
-  );
-
-const PlusIcon = ({ added }: { added?: boolean }) =>
-  added ? (
-    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
-  ) : (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
   );
 
 /** Poster/trailer hero + meta shared by both film and series views. */
@@ -405,13 +394,10 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
   const history = useWatchHistory();
   const record = useRecordWatch();
   const unwatch = useUnwatch();
-  const filmWl = useFilmWatchlist();
-  const toggleWl = useToggleFilmWatchlist();
 
   const row = findWatchRow(history.data, { filmId: film.id });
   const watched = !!row?.isCompleted;
   const savedCount = row?.watchCount ?? 1;
-  const inWatchlist = !!filmWl.data?.some((w) => w.filmId === film.id);
   const watchPending = record.isPending || unwatch.isPending;
 
   const requireAuth = () => {
@@ -441,14 +427,6 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
   const setCount = (n: number) => {
     if (!requireAuth()) return;
     record.mutate({ filmId: film.id, durationMinutes: film.durationMinutes, watchCount: n });
-  };
-
-  const toggleWatchlist = () => {
-    if (!requireAuth()) return;
-    toggleWl.mutate(
-      { filmId: film.id, inList: inWatchlist },
-      { onSuccess: () => toast.success(inWatchlist ? 'Removed from watchlist.' : 'Added to watchlist.') },
-    );
   };
 
   const rating = film.imdbRating ?? film.reelRating;
@@ -489,13 +467,6 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
               </ActionButton>
             )}
 
-            {/* Hide watchlist once watched — no need to watchlist something already seen. */}
-            {!watched && (
-              <ActionButton active={inWatchlist} onClick={toggleWatchlist} disabled={toggleWl.isPending} icon={<PlusIcon added={inWatchlist} />}>
-                {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
-              </ActionButton>
-            )}
-
             <AddToListButton filmId={film.id} />
           </div>
 
@@ -514,9 +485,6 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
 
 function SeriesView({ series }: { series: GetSeriesDto }) {
   const userId = useCurrentUserId();
-  const seriesWl = useSeriesWatchlist();
-  const toggleWl = useToggleSeriesWatchlist();
-  const inWatchlist = !!seriesWl.data?.some((w) => w.seriesId === series.id);
 
   // Series-level watched is derived: ON only when every episode across all seasons is completed.
   const watchState = useSeriesWatchState(series.id);
@@ -530,14 +498,6 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
       return false;
     }
     return true;
-  };
-
-  const toggleWatchlist = () => {
-    if (!requireAuth()) return;
-    toggleWl.mutate(
-      { seriesId: series.id, inList: inWatchlist },
-      { onSuccess: () => toast.success(inWatchlist ? 'Removed from watchlist.' : 'Added to watchlist.') },
-    );
   };
 
   // Cascade: marking the series watched marks ALL episodes; un-marking unwatches ALL of them.
@@ -581,9 +541,6 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
               {watchedAll ? 'Watched' : 'Mark watched'}
             </ActionButton>
           )}
-          <ActionButton active={inWatchlist} onClick={toggleWatchlist} disabled={toggleWl.isPending} icon={<PlusIcon added={inWatchlist} />}>
-            {inWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
-          </ActionButton>
           <AddToListButton seriesId={series.id} />
         </div>
       }
