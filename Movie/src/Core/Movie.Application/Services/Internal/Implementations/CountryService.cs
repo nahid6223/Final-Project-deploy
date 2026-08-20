@@ -157,20 +157,41 @@ namespace Movie.Application.Services.Internal.Implementations
                                 .ThenInclude(s => s.Series)
                                     .ThenInclude(s => s.Country));
 
-                var countryNames = new List<string>();
+                // Count DISTINCT titles per country, not raw completed rows. A binge-watched
+                // series has one completed WatchHistory row per episode; counting rows lets a
+                // single long series outrank every film (e.g. 59 episodes of one anime beating
+                // 40+ distinct US films). Films are already one row per title; series are
+                // collapsed to their SeriesId so each counts once for its country.
+                var titlesByCountry = new Dictionary<string, HashSet<(bool IsSeries, Guid Id)>>();
 
                 foreach (var history in completedHistories)
                 {
+                    string? countryName;
+                    (bool IsSeries, Guid Id) title;
+
                     if (history.Film?.Country != null)
-                        countryNames.Add(history.Film.Country.Name);
+                    {
+                        countryName = history.Film.Country.Name;
+                        title = (false, history.Film.Id);
+                    }
                     else if (history.Episode?.Season?.Series?.Country != null)
-                        countryNames.Add(history.Episode.Season.Series.Country.Name);
+                    {
+                        countryName = history.Episode.Season.Series.Country.Name;
+                        title = (true, history.Episode.Season.Series.Id);
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    if (!titlesByCountry.TryGetValue(countryName, out var titles))
+                        titlesByCountry[countryName] = titles = new HashSet<(bool, Guid)>();
+                    titles.Add(title);
                 }
 
-                return countryNames
-                    .GroupBy(name => name)
-                    .OrderByDescending(g => g.Count())
-                    .Select(g => g.Key)
+                return titlesByCountry
+                    .OrderByDescending(kv => kv.Value.Count)
+                    .Select(kv => kv.Key)
                     .FirstOrDefault();
             }
 

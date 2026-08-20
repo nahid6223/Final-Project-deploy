@@ -18,6 +18,8 @@ namespace Movie.Application.Dtos.Statistics
         public TopActorDto? TopActor { get; set; }
         public MostWatchedCountryDto? MostWatchedCountry { get; set; }
         public RatingStyleDto? RatingStyle { get; set; }
+        public MostRewatchedDto? MostRewatched { get; set; }   // "On repeat" — most-replayed title
+        public MostActiveDayDto? MostActiveDay { get; set; }   // weekday the user watches most on
         public int LongestStreak { get; set; }
         public int PointsEarnedInPeriod { get; set; }
     }

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import Avatar from '@/components/common/Avatar';
 import { paths } from '@/routes/paths';
+import { posterUrl } from '@/utils/tmdb';
 import { cn } from '@/utils/cn';
 import type { WrappedStatsDto } from '@/types/api';
 
@@ -48,11 +49,30 @@ const GlobeIcon = () => (
   </div>
 );
 
+/** Small poster thumbnail (2:3) with a film-reel fallback — matches the "Top actor" avatar footprint. */
+const PosterThumb = ({ src, title }: { src?: string | null; title: string }) => {
+  const resolved = posterUrl(src, 'w342');
+  return (
+    <div className="h-16 w-[46px] shrink-0 overflow-hidden rounded-lg border border-white/10 bg-noir-300">
+      {resolved ? (
+        <img src={resolved} alt={title} className="h-full w-full object-cover" />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-white/20">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M3 8h18M3 16h18M8 3v18M16 3v18" />
+          </svg>
+        </div>
+      )}
+    </div>
+  );
+};
 
-/** Section 5 — top actor, most-watched country, rating style, and streak/points cards. */
+
+/** Section 5 — top actor, most-watched country, most-rewatched title, and most-active-day cards. */
 export default function HighlightsGrid({ stats }: { stats: WrappedStatsDto }) {
   const navigate = useNavigate();
-  const { topActor, mostWatchedCountry: country, ratingStyle: rating } = stats;
+  const { topActor, mostWatchedCountry: country, mostRewatched: rewatched, mostActiveDay: activeDay } = stats;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -95,38 +115,36 @@ export default function HighlightsGrid({ stats }: { stats: WrappedStatsDto }) {
         )}
       </Card>
 
-      {/* Rating style — the user's own average */}
-      <Card index={2} eyebrow="How you rate" title="Rating style">
-        {rating && rating.userAverageRating != null ? (
-          <div className="flex items-baseline gap-2">
+      {/* Most rewatched — the title you keep coming back to ("On repeat") */}
+      <Card index={2} eyebrow="On repeat" title="Most rewatched">
+        {rewatched ? (
+          <div className="flex items-center gap-4">
+            <PosterThumb src={rewatched.posterUrl} title={rewatched.title} />
+            <div className="min-w-0">
+              <p className="truncate text-base font-semibold text-white">{rewatched.title}</p>
+              <p className="text-sm text-white/50">Watched {rewatched.watchCount} times</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-white/40">No rewatches yet</p>
+        )}
+      </Card>
+
+      {/* Most active day — the weekday you watch on most */}
+      <Card index={3} eyebrow="Your rhythm" title="Most active day">
+        {activeDay ? (
+          <div>
             <span className="font-display text-4xl font-extrabold tracking-tightest text-white">
-              <span className="text-reel-red">★</span>
-              {rating.userAverageRating.toFixed(1)}
+              {activeDay.dayName}
             </span>
-            <span className="text-sm text-white/50">· Your average</span>
+            <p className="mt-1 text-sm text-white/50">
+              {Math.round(activeDay.percentage)}% of your watching · {activeDay.count}{' '}
+              {activeDay.count === 1 ? 'title' : 'titles'}
+            </p>
           </div>
         ) : (
           <Empty />
         )}
-      </Card>
-
-      {/* Streak + points */}
-      <Card index={3} eyebrow="Momentum" title="Streak & points">
-        <div className="flex items-center gap-6">
-          <div>
-            <span className="font-display text-3xl font-extrabold tracking-tightest text-white">
-              {stats.longestStreak}
-            </span>
-            <p className="text-sm text-white/50">Longest streak</p>
-          </div>
-          <div className="h-10 w-px bg-white/10" />
-          <div>
-            <span className="font-display text-3xl font-extrabold tracking-tightest text-white">
-              {stats.pointsEarnedInPeriod.toLocaleString()}
-            </span>
-            <p className="text-sm text-white/50">Points</p>
-          </div>
-        </div>
       </Card>
     </div>
   );

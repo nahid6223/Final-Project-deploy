@@ -649,6 +649,9 @@ export interface GetWatchHistoryDto {
   isCompleted: boolean;
   watchCount: number;
   positionSeconds: number;
+  /** Parent series of episodeId (null for film rows) — used to attribute a
+   *  completed episode to its series/country. */
+  seriesId?: Guid | null;
 }
 /** Result of toggling a single episode's watched state. */
 export interface EpisodeWatchStateDto {
@@ -700,6 +703,18 @@ export interface MostWatchedCountryDto {
 export interface RatingStyleDto {
   userAverageRating?: number | null;
 }
+export interface MostRewatchedDto {
+  contentType: string; // "Film" | "Series"
+  contentId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  watchCount: number;
+}
+export interface MostActiveDayDto {
+  dayName: string; // "Monday" … "Sunday"
+  count: number;
+  percentage: number; // 0–100
+}
 /** GET /Users/me/stats — scope-aware "Wrapped" style aggregates (userId from JWT). */
 export interface WrappedStatsDto {
   scope: StatsScope;
@@ -712,6 +727,8 @@ export interface WrappedStatsDto {
   topActor?: TopActorDto | null;
   mostWatchedCountry?: MostWatchedCountryDto | null;
   ratingStyle?: RatingStyleDto | null;
+  mostRewatched?: MostRewatchedDto | null;
+  mostActiveDay?: MostActiveDayDto | null;
   longestStreak: number;
   pointsEarnedInPeriod: number;
 }

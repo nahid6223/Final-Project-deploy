@@ -56,7 +56,7 @@ namespace Movie.Application.Services.Internal.Implementations
         {
             var histories = await _watchHistoryRepository.GetAllAsync(
                 predicate: w => w.UserId == userId,
-                include: q => q.Include(w => w.Film).Include(w => w.Episode));
+                include: q => q.Include(w => w.Film).Include(w => w.Episode).ThenInclude(e => e!.Season));
 
             return histories.Select(MapToDto).ToList();
         }
@@ -145,7 +145,7 @@ namespace Movie.Application.Services.Internal.Implementations
             // Film/Episode ilə birlikdə yenidən yükləyirik ki, MapToDto düzgün Title göstərsin
             var result = await _watchHistoryRepository.GetByIdAsync(
                 watchHistoryId,
-                include: q => q.Include(w => w.Film).Include(w => w.Episode));
+                include: q => q.Include(w => w.Film).Include(w => w.Episode).ThenInclude(e => e!.Season));
 
             return MapToDto(result!);
         }
@@ -541,7 +541,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 watchHistory.ProgressMinutes,
                 watchHistory.IsCompleted,
                 watchHistory.WatchCount,
-                watchHistory.PositionSeconds
+                watchHistory.PositionSeconds,
+                watchHistory.Episode?.Season?.SeriesId
             );
         }
     }

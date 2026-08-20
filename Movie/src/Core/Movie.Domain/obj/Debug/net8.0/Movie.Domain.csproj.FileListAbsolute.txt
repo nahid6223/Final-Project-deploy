@@ -260,3 +260,15 @@ C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\8fffe16f-108
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\474b13d2-e4de-4f78-9750-5b844fe02495\scratchpad\apibuild\Movie.Domain.deps.json
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\474b13d2-e4de-4f78-9750-5b844fe02495\scratchpad\apibuild\Movie.Domain.dll
 C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\474b13d2-e4de-4f78-9750-5b844fe02495\scratchpad\apibuild\Movie.Domain.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\24ad8a75-267b-4879-b702-31753b68e048\scratchpad\appbuild\Movie.Domain.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\24ad8a75-267b-4879-b702-31753b68e048\scratchpad\appbuild\Movie.Domain.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\24ad8a75-267b-4879-b702-31753b68e048\scratchpad\appbuild\Movie.Domain.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\24ad8a75-267b-4879-b702-31753b68e048\scratchpad\appbuild2\Movie.Domain.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\24ad8a75-267b-4879-b702-31753b68e048\scratchpad\appbuild2\Movie.Domain.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\24ad8a75-267b-4879-b702-31753b68e048\scratchpad\appbuild2\Movie.Domain.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\a1aa0182-2265-4549-a980-2b36c87c0243\scratchpad\bcheck\Movie.Domain.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\a1aa0182-2265-4549-a980-2b36c87c0243\scratchpad\bcheck\Movie.Domain.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\a1aa0182-2265-4549-a980-2b36c87c0243\scratchpad\bcheck\Movie.Domain.pdb
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\a1aa0182-2265-4549-a980-2b36c87c0243\scratchpad\apirun\Movie.Domain.deps.json
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\a1aa0182-2265-4549-a980-2b36c87c0243\scratchpad\apirun\Movie.Domain.dll
+C:\Users\user\AppData\Local\Temp\claude\C--Users-user-Desktop-Movie\a1aa0182-2265-4549-a980-2b36c87c0243\scratchpad\apirun\Movie.Domain.pdb

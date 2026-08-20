@@ -17,6 +17,9 @@ namespace Movie.Application.Dtos.WatchHistory
         int ProgressMinutes,
         bool IsCompleted,
         int WatchCount,
-        int PositionSeconds
+        int PositionSeconds,
+        // Parent series of EpisodeId (null for film rows). Lets clients attribute a
+        // completed episode to its series/country without a separate lookup.
+        Guid? SeriesId
     );
 }

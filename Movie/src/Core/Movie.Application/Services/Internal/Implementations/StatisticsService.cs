@@ -83,7 +83,13 @@ namespace Movie.Application.Services.Internal.Implementations
             // 8. RatingStyle = istifadəçinin orta reytinqi vs platforma orta reytinqi (eyni pəncərə)
             var ratingStyle = await CalculateRatingStyleAsync(userId, start, end);
 
-            // 9. LongestStreak / PointsEarnedInPeriod = mövcud AppUser sahələrindən
+            // 9. MostRewatched = ən çox təkrar baxılmış film/serial ("On repeat")
+            var mostRewatched = await CalculateMostRewatchedAsync(filmQuery, episodeQuery);
+
+            // 10. MostActiveDay = həftənin ən çox baxış olan günü
+            var mostActiveDay = await CalculateMostActiveDayAsync(baseQuery);
+
+            // 11. LongestStreak / PointsEarnedInPeriod = mövcud AppUser sahələrindən
             var user = await _userManager.FindByIdAsync(userId.ToString());
 
             return new WrappedStatsDto
@@ -98,6 +104,8 @@ namespace Movie.Application.Services.Internal.Implementations
                 TopActor = topActor,
                 MostWatchedCountry = mostWatchedCountry,
                 RatingStyle = ratingStyle,
+                MostRewatched = mostRewatched,
+                MostActiveDay = mostActiveDay,
                 LongestStreak = user?.LongestStreak ?? 0,
                 PointsEarnedInPeriod = user?.Points ?? 0
             };
@@ -434,6 +442,68 @@ namespace Movie.Application.Services.Internal.Implementations
                 return null;
 
             return new RatingStyleDto(Math.Round(userAverage.Value, 1));
+        }
+
+        // MostRewatched = ən çox təkrar baxılmış tək başlıq (film və ya serial), WatchCount ≥ 2.
+        // Film üçün: WatchCount (hər (user, film) üçün tək sətir). Serial üçün: həmin serialın baxılmış
+        // epizodları arasında ən yüksək WatchCount ("davamlı təkrar baxılan şou" proxy-si).
+        private async Task<MostRewatchedDto?> CalculateMostRewatchedAsync(
+            IQueryable<WatchHistory> filmQuery, IQueryable<WatchHistory> episodeQuery)
+        {
+            var topFilm = await filmQuery
+                .GroupBy(w => new { w.FilmId, w.Film!.Title, w.Film.PosterUrl })
+                .Select(g => new { g.Key.FilmId, g.Key.Title, g.Key.PosterUrl, WatchCount = g.Max(x => x.WatchCount) })
+                .OrderByDescending(x => x.WatchCount)
+                .FirstOrDefaultAsync();
+
+            var topSeries = await episodeQuery
+                .GroupBy(w => w.Episode!.Season.SeriesId)
+                .Select(g => new { SeriesId = g.Key, WatchCount = g.Max(x => x.WatchCount) })
+                .OrderByDescending(x => x.WatchCount)
+                .FirstOrDefaultAsync();
+
+            MostRewatchedDto? filmDto = topFilm?.FilmId != null
+                ? new MostRewatchedDto("Film", topFilm.FilmId.Value, topFilm.Title, topFilm.PosterUrl, topFilm.WatchCount)
+                : null;
+
+            MostRewatchedDto? seriesDto = null;
+            if (topSeries != null)
+            {
+                var series = await _seriesRepository
+                    .GetAll(s => s.Id == topSeries.SeriesId)
+                    .Select(s => new { s.Title, s.PosterUrl })
+                    .FirstOrDefaultAsync();
+                if (series != null)
+                    seriesDto = new MostRewatchedDto("Series", topSeries.SeriesId, series.Title, series.PosterUrl, topSeries.WatchCount);
+            }
+
+            // Yüksək WatchCount-lu başlığı seç; yalnız ≥ 2 dəfə baxılıbsa "rewatch" sayılır.
+            var best = new[] { filmDto, seriesDto }
+                .Where(d => d != null)
+                .OrderByDescending(d => d!.WatchCount)
+                .FirstOrDefault();
+
+            return best != null && best.WatchCount >= 2 ? best : null;
+        }
+
+        // MostActiveDay = scope pəncərəsi daxilində baxış tarixçəsi (bütün sətirlər) həftənin gününə görə
+        // qruplaşdırılır, ən çox olanı seçilir. WatchedAt UTC saxlanılır → DayOfWeek yaddaşda hesablanır
+        // (SQL DATEPART/DATEFIRST tərcümə tələlərindən qaçmaq üçün tarixləri çəkib C#-də qruplaşdırırıq).
+        private async Task<MostActiveDayDto?> CalculateMostActiveDayAsync(IQueryable<WatchHistory> baseQuery)
+        {
+            var watchedAt = await baseQuery.Select(w => w.WatchedAt).ToListAsync();
+            if (watchedAt.Count == 0)
+                return null;
+
+            var top = watchedAt
+                .GroupBy(d => d.DayOfWeek)
+                .Select(g => new { Day = g.Key, Count = g.Count() })
+                .OrderByDescending(x => x.Count)
+                .ThenBy(x => x.Day) // determinism on ties
+                .First();
+
+            var percentage = Math.Round((double)top.Count / watchedAt.Count * 100, 0);
+            return new MostActiveDayDto(top.Day.ToString(), top.Count, percentage);
         }
 
         // Maps a scope string to the [start, end) UTC window every period-scoped stat query filters by.

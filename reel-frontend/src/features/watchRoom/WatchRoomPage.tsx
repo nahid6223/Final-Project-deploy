@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/utils/cn';
 import { paths } from '@/routes/paths';
 import WatchRoomPlayer from './WatchRoomPlayer';
 import CinemaHall from './CinemaHall';
+// The 3D hall pulls in three.js — lazy so it (and the ~2.9 MB model) never touch the initial bundle,
+// and only desktop viewports mount it. While its chunk loads, the static CinemaHall stands in.
+const CinemaHall3D = lazy(() => import('./CinemaHall3D'));
 import WatchRoomChat from './WatchRoomChat';
 import RoomSettings from './RoomSettings';
 import { useRoomPreview } from './hooks';
@@ -40,6 +43,14 @@ export default function WatchRoomPage() {
 
   const fsRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Desktop (>640px) gets the real-time 3D cinema; narrow viewports keep the lighter static hall.
+  const [use3D, setUse3D] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 641px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 641px)');
+    const apply = () => setUse3D(mq.matches);
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
   // Local override for what plays in the room (via the settings popover). Local-only for now.
   const [videoOverride, setVideoOverride] = useState<string | null>(null);
 
@@ -183,19 +194,27 @@ export default function WatchRoomPage() {
             space (video is the dominant element) and the chat is a narrower fixed side panel. */}
         <div className={cn(isFullscreen ? 'flex min-h-0 flex-1 gap-3' : 'grid gap-4 lg:grid-cols-[1fr_360px]')}>
           <div className={cn(isFullscreen ? 'flex min-h-0 min-w-0 flex-1' : 'flex min-h-0 flex-col gap-4')}>
-            <CinemaHall
-              maxSeats={maxSeats}
-              participants={participants}
-              mySeatNumber={mySeatNumber}
-              fullscreen={isFullscreen}
-              onLeave={handleLeave}
-            >
-              {previewQ.isLoading ? (
+            {(() => {
+              const hallProps = {
+                maxSeats,
+                participants,
+                mySeatNumber,
+                fullscreen: isFullscreen,
+                onLeave: handleLeave,
+              };
+              const player = previewQ.isLoading ? (
                 <div className="aspect-video w-full animate-pulse rounded-lg bg-white/5" />
               ) : (
                 <WatchRoomPlayer url={videoOverride ?? videoUrl} title={title} onLocalAction={syncPlayback} />
-              )}
-            </CinemaHall>
+              );
+              return use3D ? (
+                <Suspense fallback={<CinemaHall {...hallProps}>{player}</CinemaHall>}>
+                  <CinemaHall3D {...hallProps}>{player}</CinemaHall3D>
+                </Suspense>
+              ) : (
+                <CinemaHall {...hallProps}>{player}</CinemaHall>
+              );
+            })()}
           </div>
 
           <div className={cn(isFullscreen ? 'w-[320px] shrink-0' : 'h-[440px] lg:h-full')}>

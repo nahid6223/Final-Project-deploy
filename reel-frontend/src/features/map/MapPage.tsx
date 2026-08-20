@@ -31,6 +31,8 @@ export default function MapPage() {
         <GlobeView
           countries={countries.data ?? []}
           completedByCountry={catalog.completedByCountry}
+          watchedByCountry={catalog.watchedByCountry}
+          inProgressByCountry={catalog.inProgressByCountry}
           onSelect={setSelected}
           onReady={() => setGlobeReady(true)}
         />

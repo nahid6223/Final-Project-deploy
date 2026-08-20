@@ -5,11 +5,15 @@ import EmptyState from '@/components/common/EmptyState';
 import { useContentModal } from '@/components/content/ContentModalContext';
 import { posterUrl } from '@/utils/tmdb';
 import { canonName } from './worldGeo';
-import { type CatalogItem } from './hooks';
+import { type CatalogItem, catalogItemStatus } from './hooks';
 import type { SelectedCountry } from './GlobeView';
 import type { GetFilmDto } from '@/types/api';
 
-type Filter = 'all' | 'watched' | 'unwatched';
+type Filter = 'all' | 'watched' | 'inprogress' | 'unwatched';
+
+// Bucketing (fully watched / in progress / unwatched) is shared with the globe tooltip
+// via catalogItemStatus() in ./hooks, so the tabs and tooltip can never disagree.
+const statusOf = catalogItemStatus;
 
 /** Slide-in panel showing a country's catalog with a watched/unwatched filter. */
 export default function CountryPanel({
@@ -41,11 +45,10 @@ export default function CountryPanel({
     () => (country ? byCountry.get(canonName(country.name)) ?? [] : []),
     [country, byCountry],
   );
-  const watchedCount = items.filter((i) => i.watched).length;
+  const watchedCount = items.filter((i) => statusOf(i) === 'watched').length;
+  const inProgressCount = items.filter((i) => statusOf(i) === 'inprogress').length;
   const pct = items.length ? Math.round((watchedCount / items.length) * 100) : 0;
-  const shown = items.filter((i) =>
-    filter === 'all' ? true : filter === 'watched' ? i.watched : !i.watched,
-  );
+  const shown = items.filter((i) => (filter === 'all' ? true : statusOf(i) === filter));
 
   return (
     <>
@@ -96,6 +99,7 @@ export default function CountryPanel({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-white/55">
                     {items.length} title{items.length === 1 ? '' : 's'} · {watchedCount} watched
+                    {inProgressCount > 0 ? ` · ${inProgressCount} in progress` : ''}
                   </span>
                   {items.length > 0 && <span className="font-semibold text-white/70">{pct}%</span>}
                 </div>
@@ -112,13 +116,22 @@ export default function CountryPanel({
               </div>
             </div>
 
-            {/* filter */}
-            <div className="flex gap-2 border-b border-white/10 px-6 py-4">
-              {(['all', 'watched', 'unwatched'] as Filter[]).map((f) => (
-                <FilterPill key={f} active={filter === f} onClick={() => setFilter(f)}>
-                  {f === 'all' ? 'All' : f === 'watched' ? 'Watched' : 'Unwatched'}
-                </FilterPill>
-              ))}
+            {/* filter — "In Progress" only appears when the country has partially-watched
+                series, so it's never an empty dead tab. */}
+            <div className="flex flex-wrap gap-2 border-b border-white/10 px-6 py-4">
+              {(['all', 'watched', 'inprogress', 'unwatched'] as Filter[])
+                .filter((f) => f !== 'inprogress' || inProgressCount > 0)
+                .map((f) => (
+                  <FilterPill key={f} active={filter === f} onClick={() => setFilter(f)}>
+                    {f === 'all'
+                      ? 'All'
+                      : f === 'watched'
+                        ? 'Watched'
+                        : f === 'inprogress'
+                          ? `In Progress${inProgressCount ? ` (${inProgressCount})` : ''}`
+                          : 'Unwatched'}
+                  </FilterPill>
+                ))}
             </div>
 
             {/* catalog */}
@@ -133,32 +146,48 @@ export default function CountryPanel({
                       ? 'This country has no films or series in the catalog.'
                       : filter === 'watched'
                         ? 'You haven’t watched anything from here yet.'
-                        : 'You’ve watched everything from here.'
+                        : filter === 'inprogress'
+                          ? 'No series in progress from here.'
+                          : 'You’ve watched everything from here.'
                   }
                 />
               ) : (
                 <div className="grid grid-cols-2 gap-4">
-                  {shown.map((item) => (
-                    <PosterCard
-                      key={item.id}
-                      title={item.title}
-                      posterUrl={posterUrl(item.posterUrl)}
-                      rating={item.rating}
-                      subtitle={item.type}
-                      fullWidth
-                      onClick={() => openItem(item)}
-                      badge={
-                        item.watched ? (
-                          <span className="flex items-center gap-1 rounded-full bg-reel-red/90 px-2 py-0.5 text-[10px] font-semibold text-white shadow-glow-sm">
-                            <svg width="10" height="10" viewBox="0 0 24 24" className="fill-white">
-                              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                            </svg>
-                            Watched
-                          </span>
-                        ) : undefined
-                      }
-                    />
-                  ))}
+                  {shown.map((item) => {
+                    const status = statusOf(item);
+                    const done = item.completedEpisodes ?? 0;
+                    const total = item.totalEpisodes ?? 0;
+                    const progressPct =
+                      status === 'inprogress' && total > 0 ? Math.round((done / total) * 100) : undefined;
+                    return (
+                      <PosterCard
+                        key={item.id}
+                        title={item.title}
+                        posterUrl={posterUrl(item.posterUrl)}
+                        rating={item.rating}
+                        subtitle={
+                          status === 'inprogress' ? `${item.type} · ${done}/${total} · ${progressPct}%` : item.type
+                        }
+                        fullWidth
+                        progress={progressPct}
+                        onClick={() => openItem(item)}
+                        badge={
+                          status === 'watched' ? (
+                            <span className="flex items-center gap-1 rounded-full bg-reel-red/90 px-2 py-0.5 text-[10px] font-semibold text-white shadow-glow-sm">
+                              <svg width="10" height="10" viewBox="0 0 24 24" className="fill-white">
+                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                              </svg>
+                              Watched
+                            </span>
+                          ) : status === 'inprogress' ? (
+                            <span className="rounded-full bg-amber-400/90 px-2 py-0.5 text-[10px] font-semibold text-black shadow-glow-sm">
+                              {done}/{total}
+                            </span>
+                          ) : undefined
+                        }
+                      />
+                    );
+                  })}
                 </div>
               )}
             </div>

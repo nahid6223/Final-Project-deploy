@@ -12,8 +12,15 @@ export interface SelectedCountry {
 
 interface GlobeViewProps {
   countries: GetCountryWithUnlockStatusDto[];
-  /** canonName(countryName) → completed-film count, drives heatmap intensity. */
+  /** canonName(countryName) → started-title count (>=1 completed episode for series),
+   *  drives heatmap intensity. */
   completedByCountry: Map<string, number>;
+  /** canonName(countryName) → FULLY-watched titles (series need every episode). Backs
+   *  the tooltip's "watched" count so it matches the panel's Watched tab. */
+  watchedByCountry: Map<string, number>;
+  /** canonName(countryName) → partially-watched series. Backs the tooltip's
+   *  "in progress" count so it matches the panel's In Progress tab. */
+  inProgressByCountry: Map<string, number>;
   onSelect: (c: SelectedCountry) => void;
   /** Fired once the WebGL globe has finished initialising and painted its first frame. */
   onReady?: () => void;
@@ -40,7 +47,7 @@ const TIER_HOVER = [
  * heavy chunk). Unlocked countries glow red, locked ones sit dim; hovering
  * raises + brightens a country, clicking opens its catalog panel.
  */
-export default function GlobeView({ countries, completedByCountry, onSelect, onReady }: GlobeViewProps) {
+export default function GlobeView({ countries, completedByCountry, watchedByCountry, inProgressByCountry, onSelect, onReady }: GlobeViewProps) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
   const [features, setFeatures] = useState<CountryFeature[]>([]);
@@ -107,8 +114,10 @@ export default function GlobeView({ countries, completedByCountry, onSelect, onR
   const tierOf = (d: object) => {
     const c = lookup(d);
     const key = canonName(c?.name ?? (d as CountryFeature).properties?.name);
-    const completed = completedByCountry.get(key) ?? 0;
-    return { tier: heatTier(completed, c?.isUnlocked ?? false), completed, country: c };
+    const completed = completedByCountry.get(key) ?? 0;   // any progress → heatmap intensity
+    const watched = watchedByCountry.get(key) ?? 0;       // fully-watched → tooltip "watched"
+    const inProgress = inProgressByCountry.get(key) ?? 0; // partial series → tooltip "in progress"
+    return { tier: heatTier(completed, c?.isUnlocked ?? false), completed, watched, inProgress, country: c };
   };
 
   // camera + controls
@@ -151,9 +160,16 @@ export default function GlobeView({ countries, completedByCountry, onSelect, onR
           polygonsTransitionDuration={200}
           polygonLabel={(d: object) => {
             const f = d as CountryFeature;
-            const { completed, country } = tierOf(d);
+            const { completed, watched, inProgress, country } = tierOf(d);
             const lit = completed > 0 || country?.isUnlocked;
-            const status = completed > 0 ? `${completed} completed` : country?.isUnlocked ? 'Unlocked' : 'Locked';
+            // Two absolute counts, matching the panel's Watched / In Progress tabs:
+            //  - watched   = FULLY-watched titles (films completed, series with every episode)
+            //  - inProgress = partially-watched series
+            // Omit a zero segment; fall back to Unlocked/Locked when both are zero.
+            const segments: string[] = [];
+            if (watched > 0) segments.push(`${watched} watched`);
+            if (inProgress > 0) segments.push(`${inProgress} in progress`);
+            const status = segments.length > 0 ? segments.join(' · ') : country?.isUnlocked ? 'Unlocked' : 'Locked';
             return `<div style="font-family:Inter,sans-serif;font-size:12px;color:#fff;background:rgba(10,10,11,0.85);border:1px solid rgba(239,35,60,0.4);padding:4px 8px;border-radius:8px">
               <strong>${f.properties?.name ?? ''}</strong>
               <span style="color:${lit ? '#ff4d63' : 'rgba(255,255,255,0.4)'}"> · ${status}</span>
