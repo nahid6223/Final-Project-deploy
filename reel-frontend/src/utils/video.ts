@@ -57,3 +57,25 @@ export function isDirectVideoFile(url?: string | null): boolean {
 export function isPlayable(url?: string | null): boolean {
   return !!youTubeId(url) || isDirectVideoFile(url);
 }
+
+/**
+ * True when the URL is a Telegram link (t.me / telegram.me). These can't be
+ * embedded in our in-app player, so the Play button opens them in a new tab.
+ */
+export function isTelegramUrl(url?: string | null): boolean {
+  return !!url && (url.includes('t.me/') || url.includes('telegram.me/'));
+}
+
+/**
+ * Central Play-button handler for the Telegram special-case. If `videoUrl` is a
+ * Telegram link, open it in a new browser tab and return `true` — the caller
+ * should then NOT open the in-app player. Otherwise return `false` so the normal
+ * player logic runs unchanged.
+ */
+export function handlePlayClick(videoUrl?: string | null): boolean {
+  if (isTelegramUrl(videoUrl)) {
+    window.open(videoUrl!, '_blank', 'noopener,noreferrer');
+    return true;
+  }
+  return false;
+}

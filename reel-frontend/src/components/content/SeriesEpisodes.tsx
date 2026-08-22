@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { seasonsService, episodesService } from '@/api/services';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { runtime } from '@/utils/tmdb';
-import { isPlayable } from '@/utils/video';
+import { isPlayable, isTelegramUrl } from '@/utils/video';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/utils/cn';
 import type { Guid } from '@/types/api';
@@ -138,7 +138,7 @@ function SeasonEpisodes({
                   <p className="text-xs text-white/35">{runtime(e.durationMinutes)}</p>
                 )}
               </div>
-              {isPlayable(e.videoUrl) && (
+              {(isPlayable(e.videoUrl) || isTelegramUrl(e.videoUrl)) && (
                 <>
                   <button
                     type="button"

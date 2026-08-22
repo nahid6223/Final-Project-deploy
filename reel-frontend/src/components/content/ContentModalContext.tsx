@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import FilmPlayer from '@/features/home/FilmPlayer';
 import VideoPlayerOverlay from '@/components/common/VideoPlayerOverlay';
 import { filmsService, episodesService, watchHistoryService } from '@/api/services';
-import { isPlayable } from '@/utils/video';
+import { isPlayable, handlePlayClick } from '@/utils/video';
 import { toast } from '@/store/uiStore';
 import type { GetFilmDto, GetSeriesDto, GetEpisodeDto, Guid } from '@/types/api';
 import ContentDetailModal, { type ContentTarget } from './ContentDetailModal';
@@ -55,6 +55,8 @@ export function ContentModalProvider({ children }: { children: ReactNode }) {
       return;
     }
     setTarget(null); // close the detail modal if Play came from there
+    // Telegram links can't be embedded — open in a new tab instead of the player.
+    if (handlePlayClick(film.videoUrl)) return;
     setStartAt(Math.max(0, Math.floor(startPositionSeconds)));
     setPlaying(film);
   }, []);
@@ -70,6 +72,8 @@ export function ContentModalProvider({ children }: { children: ReactNode }) {
   );
 
   const playEpisode = useCallback((episode: GetEpisodeDto, startPositionSeconds = 0) => {
+    // Telegram links can't be embedded — open in a new tab instead of the overlay player.
+    if (handlePlayClick(episode.videoUrl)) return;
     if (!isPlayable(episode.videoUrl)) {
       toast.info('This episode isn’t available to stream yet.');
       return;
