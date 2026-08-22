@@ -14,7 +14,7 @@ namespace Movie.Application.Dtos.Search
     List<ActorSearchItemDto> Actors
 );
 
-    public record FilmSearchItemDto(Guid Id, string Title, string? PosterUrl);
+    public record FilmSearchItemDto(Guid Id, string Title, string? PosterUrl, DateTime ReleaseDate);
     public record SeriesSearchItemDto(Guid Id, string Title, string? PosterUrl);
     public record UserSearchItemDto(Guid Id, string Username, string? ProfilePictureUrl);
     public record GroupSearchItemDto(Guid Id, string Name, string? IconUrl, int MemberCount);

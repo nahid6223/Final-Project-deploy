@@ -456,8 +456,9 @@ function FilmView({ film, onPlay }: { film: GetFilmDto; onPlay: (f: GetFilmDto) 
 
             {/* Sync watch party — show whenever there's ANY playable source. Most catalog films
                 (TMDB imports) have no full videoUrl, only a YouTube trailerUrl, so fall back to it
-                — the room plays the trailer in sync rather than the feature being unavailable. */}
-            {(isPlayable(film.videoUrl) || isPlayable(film.trailerUrl)) && (
+                — the room plays the trailer in sync rather than the feature being unavailable.
+                Hidden for unreleased ("Coming Soon") films, same as watched/review. */}
+            {!upcoming && (isPlayable(film.videoUrl) || isPlayable(film.trailerUrl)) && (
               <WatchTogetherButton filmId={film.id} contentTitle={film.title} />
             )}
 
@@ -547,7 +548,7 @@ function SeriesView({ series }: { series: GetSeriesDto }) {
       cast={<CastSection kind="series" id={series.id} />}
       review={
         <>
-          <SeriesEpisodes seriesId={series.id} />
+          <SeriesEpisodes seriesId={series.id} upcoming={upcoming} />
           {!upcoming && <YourReview target={{ seriesId: series.id }} />}
         </>
       }

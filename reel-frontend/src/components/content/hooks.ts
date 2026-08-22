@@ -72,6 +72,13 @@ function invalidateWatchDerived(qc: ReturnType<typeof useQueryClient>, userId: s
   qc.invalidateQueries({ queryKey: ['continue-watching'] });
   qc.invalidateQueries({ queryKey: ['in-progress-series'] });
   qc.invalidateQueries({ queryKey: ['completed'] });
+  // A completion is what advances the daily-watch streak server-side, so the navbar StreakBadge
+  // and the /streak page must refetch immediately instead of waiting out their 60s staleTime.
+  // Prefix-scoped to the user; ['watch-dates', userId] / ['watched-on', userId] partial-match every
+  // cached date range/day, so a freshly-watched day lights up on the /streak calendar right away.
+  qc.invalidateQueries({ queryKey: ['streak-status', userId] });
+  qc.invalidateQueries({ queryKey: ['watch-dates', userId] });
+  qc.invalidateQueries({ queryKey: ['watched-on', userId] });
   // Watching drives the FilmsWatched / SeriesCompleted / CountriesUnlocked / WeeklyWinnerWatch quests.
   invalidateQuests(qc);
   // Discover's "Unwatched only" filter is computed server-side, so its listing must refetch

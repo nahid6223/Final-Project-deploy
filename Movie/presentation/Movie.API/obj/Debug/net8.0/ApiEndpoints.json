@@ -3236,6 +3236,16 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "Movie.API.Controllers.UsersController",
+    "Method": "GetStreakStatus",
+    "RelativePath": "api/Users/me/streak-status",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "Movie.API.Controllers.WatchHistoriesController",
     "Method": "CreateOrUpdate",
     "RelativePath": "api/WatchHistories",
@@ -3295,6 +3305,48 @@
         "Name": "seriesId",
         "Type": "System.Guid",
         "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.WatchHistoriesController",
+    "Method": "GetMyWatchDates",
+    "RelativePath": "api/WatchHistories/me/watch-dates",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "days",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "from",
+        "Type": "System.Nullable\u00601[[System.DateTime, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+        "IsRequired": false
+      },
+      {
+        "Name": "to",
+        "Type": "System.Nullable\u00601[[System.DateTime, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Movie.API.Controllers.WatchHistoriesController",
+    "Method": "GetMyWatchedOn",
+    "RelativePath": "api/WatchHistories/me/watched-on",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "date",
+        "Type": "System.DateTime",
+        "IsRequired": false
       }
     ],
     "ReturnTypes": []

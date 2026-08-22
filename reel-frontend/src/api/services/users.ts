@@ -5,6 +5,7 @@ import type {
   UpdateProfileDto,
   NotificationPreferences,
   UpdateNotificationPreferencesDto,
+  StreakStatusDto,
   Guid,
   WrappedStatsDto,
   StatsScope,
@@ -48,6 +49,7 @@ export const usersService = {
   following: (userId: Guid, params: { page?: number; pageSize?: number } = {}) =>
     api.get<PagedResult<FollowUserDto>>(`/Users/${userId}/following`, { params }).then((r) => r.data),
   updateMe: (dto: UpdateProfileDto) => api.put<GetProfileDto>('/Users/me', dto).then((r) => r.data),
+  getStreakStatus: () => api.get<StreakStatusDto>('/Users/me/streak-status').then((r) => r.data),
   getNotificationPreferences: () =>
     api.get<NotificationPreferences>('/Users/me/notification-preferences').then((r) => r.data),
   updateNotificationPreferences: (dto: UpdateNotificationPreferencesDto) =>

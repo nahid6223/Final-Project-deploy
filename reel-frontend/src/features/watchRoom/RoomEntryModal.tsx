@@ -5,6 +5,7 @@ import { watchRoomsService } from '@/api/services';
 import { extractApiError } from '@/api/axiosConfig';
 import { useDebouncedValue, useCategorySearchInfinite } from '@/features/search/hooks';
 import { posterUrl } from '@/utils/tmdb';
+import { isFuture } from '@/utils/date';
 import { paths } from '@/routes/paths';
 import { cn } from '@/utils/cn';
 import type { FilmSearchItemDto, Guid } from '@/types/api';
@@ -42,7 +43,9 @@ export default function RoomEntryModal({ open, onClose }: { open: boolean; onClo
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 250);
   const filmsQuery = useCategorySearchInfinite<FilmSearchItemDto>('Film', debouncedQuery);
-  const results = filmsQuery.data?.pages.flatMap((p) => p.items) ?? [];
+  // Unreleased ("Coming Soon") films can't be watched, so they're not selectable for a room —
+  // same release-date guard (isFuture) used for the watched/review actions and the per-film button.
+  const results = (filmsQuery.data?.pages.flatMap((p) => p.items) ?? []).filter((f) => !isFuture(f.releaseDate));
 
   const resetAll = () => {
     setStep('choice');

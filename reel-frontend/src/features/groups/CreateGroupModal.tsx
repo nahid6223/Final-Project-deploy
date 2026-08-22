@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Modal, ShinyButton, TextField } from '@/components/ui';
+import MediaUploadField from '@/components/common/MediaUploadField';
+import { uploadsService } from '@/api/services';
 import { toast } from '@/store/uiStore';
 import { extractApiError } from '@/api/axiosConfig';
 import { paths } from '@/routes/paths';
 import { cn } from '@/utils/cn';
 import { GroupVisibility } from '@/types/enums';
+import type { FileUploadResult } from '@/types/api';
 import { useCreateGroup } from './hooks';
 
 /** Create a group. Name required; description + avatar optional; Public or Private. */
@@ -15,7 +18,7 @@ export default function CreateGroupModal({ open, onClose }: { open: boolean; onC
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatar, setAvatar] = useState<FileUploadResult | null>(null);
   const [visibility, setVisibility] = useState<GroupVisibility>(GroupVisibility.Public);
   const [error, setError] = useState<string>();
 
@@ -32,7 +35,7 @@ export default function CreateGroupModal({ open, onClose }: { open: boolean; onC
       return;
     }
     create.mutate(
-      { name: trimmed, description: description.trim() || null, avatarUrl: avatarUrl.trim() || null, visibility },
+      { name: trimmed, description: description.trim() || null, avatarUrl: avatar?.url ?? null, visibility },
       {
         onSuccess: (g) => {
           toast.success('Group created!');
@@ -78,7 +81,17 @@ export default function CreateGroupModal({ open, onClose }: { open: boolean; onC
             className="w-full resize-none rounded-xl border border-white/10 bg-noir-200/60 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 transition-colors focus:border-reel-red/60 focus:shadow-glow-sm focus:outline-none"
           />
         </div>
-        <TextField label="Avatar URL (optional)" placeholder="https://…" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} />
+        <div>
+          <label className="mb-1.5 block text-[13px] font-medium text-white/70">Group picture (optional)</label>
+          {/* Same S3 upload used for profile pictures / message attachments — uploads on select and
+              stores the returned public URL as the group avatar (image-only). */}
+          <MediaUploadField
+            upload={(file, onProgress) => uploadsService.avatar(file, onProgress)}
+            value={avatar}
+            onChange={setAvatar}
+            disabled={create.isPending}
+          />
+        </div>
 
         <div>
           <label className="mb-1.5 block text-[13px] font-medium text-white/70">Visibility</label>

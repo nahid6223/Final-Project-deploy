@@ -70,12 +70,15 @@ function SeasonEpisodes({
   completed,
   positions,
   requireAuth,
+  upcoming,
 }: {
   seasonId: Guid;
   completed: Set<Guid>;
   /** episodeId → saved playback position (seconds), for resume. */
   positions: Map<Guid, number>;
   requireAuth: () => boolean;
+  /** True when the parent series is unreleased ("Coming Soon") — gates Watch Together. */
+  upcoming: boolean;
 }) {
   const { data: episodes, isLoading } = useQuery({
     queryKey: ['season-episodes', seasonId],
@@ -146,7 +149,7 @@ function SeasonEpisodes({
                     <PlayGlyph />
                     Play
                   </button>
-                  <WatchTogetherButton episodeId={e.id} contentTitle={e.title} variant="compact" />
+                  {!upcoming && <WatchTogetherButton episodeId={e.id} contentTitle={e.title} variant="compact" />}
                 </>
               )}
               <WatchCheck
@@ -170,7 +173,7 @@ function SeasonEpisodes({
  * NOTE: the Episode entity stores only number/title/duration — no overview or still image exist
  * to display.
  */
-export default function SeriesEpisodes({ seriesId }: { seriesId: Guid }) {
+export default function SeriesEpisodes({ seriesId, upcoming = false }: { seriesId: Guid; upcoming?: boolean }) {
   const userId = useCurrentUserId();
   const history = useWatchHistory();
 
@@ -246,7 +249,7 @@ export default function SeriesEpisodes({ seriesId }: { seriesId: Guid }) {
           )}
 
           {selectedId && (
-            <SeasonEpisodes seasonId={selectedId} completed={completed} positions={positions} requireAuth={requireAuth} />
+            <SeasonEpisodes seasonId={selectedId} completed={completed} positions={positions} requireAuth={requireAuth} upcoming={upcoming} />
           )}
         </div>
       )}

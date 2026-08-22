@@ -29,7 +29,10 @@ export default function Bracket({
   const { leftColumns, rightColumns, finalMatch, rounds } = model;
   // fixed height so justify-around fans the earlier rounds out and converges later ones
   const widest = Math.max(1, ...leftColumns.concat(rightColumns).map((c) => c.list.length));
-  const height = Math.max(300, widest * 112);
+  // Floor is 360 (not 300) so the centre column — Grand Final card centred on the midline with
+  // the Champion card sitting fully below it — never spills past the strip on tiny (4/8-team)
+  // brackets where `widest` is 1–2 and wouldn't otherwise reserve enough vertical room.
+  const height = Math.max(360, widest * 112);
   // content signature — re-measure the scroll affordance when the bracket changes shape
   const contentKey = `${leftColumns.length}:${rightColumns.length}:${duels.length}`;
 
@@ -49,17 +52,25 @@ export default function Bracket({
               <Column key={`L${col.round}`} col={col} side="left" posterMap={posterMap} />
             ))}
 
-            {/* centre: grand final + champion */}
-            <div className="flex w-56 snap-center flex-col items-center justify-center gap-4">
-              <p className="eyebrow">Grand Final</p>
+            {/* centre: grand final + champion. The match card is the vertical pivot — two
+                equal flex-1 zones above/below sit it on the strip midline so it lines up with
+                the two semi-final cards feeding it. `items-stretch` (not items-center) keeps the
+                card at the column width, so a long film title truncates like every other card
+                instead of ballooning the card out over the neighbouring semi-final columns. */}
+            <div className="flex w-56 snap-center flex-col items-stretch">
+              <div className="flex flex-1 flex-col items-center justify-end pb-2">
+                <p className="eyebrow">Grand Final</p>
+              </div>
               {finalMatch ? (
                 <BracketMatch duel={finalMatch} posterMap={posterMap} side="center" large />
               ) : (
-                <div className="w-full rounded-xl border border-dashed border-white/15 bg-noir-200/40 p-4 text-center text-xs text-white/35">
+                <div className="rounded-xl border border-dashed border-white/15 bg-noir-200/40 p-4 text-center text-xs text-white/35">
                   Awaiting finalists
                 </div>
               )}
-              <ChampionCard title={championTitle} />
+              <div className="flex flex-1 flex-col items-center justify-start pt-4">
+                <ChampionCard title={championTitle} />
+              </div>
             </div>
 
             {/* right half: rounds descending away from centre (round 1 furthest out) */}

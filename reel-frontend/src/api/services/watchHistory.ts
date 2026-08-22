@@ -9,6 +9,7 @@ import type {
   UnwatchDto,
   EpisodeWatchStateDto,
   BulkWatchStateDto,
+  WatchedTitleDto,
   Guid,
 } from '@/types/api';
 
@@ -27,6 +28,14 @@ export const watchHistoryService = {
   // IDOR-safe (userId from JWT): position-based continue-watching for the current user.
   continueWatchingMe: (take = 20) =>
     api.get<ContinueWatchingDto[]>('/WatchHistories/me/continue-watching', { params: { take } }).then((r) => r.data),
+  // IDOR-safe (userId from JWT): distinct dates (yyyy-MM-dd, UTC) the current user completed something.
+  // Pass { from, to } (yyyy-MM-dd, both inclusive) for an explicit window (e.g. a calendar month), or
+  // { days } for the last-N-days window.
+  watchDatesMe: (params: { days?: number; from?: string; to?: string }) =>
+    api.get<string[]>('/WatchHistories/me/watch-dates', { params }).then((r) => r.data),
+  // Titles (films/episodes) the current user completed on a specific day (yyyy-MM-dd, UTC).
+  watchedOnMe: (date: string) =>
+    api.get<WatchedTitleDto[]>('/WatchHistories/me/watched-on', { params: { date } }).then((r) => r.data),
   // IDOR-safe: no userId in body — derived from the JWT
   record: (dto: CreateWatchHistoryDto) => api.post('/WatchHistories', dto).then((r) => r.data),
   // Silent playback-position save (PositionSeconds only; never IsCompleted/WatchCount).

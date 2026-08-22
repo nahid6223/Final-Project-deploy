@@ -265,10 +265,14 @@ namespace Movie.API
                     service => service.ProcessFinishedDuelsAsync(),
                     Cron.Hourly);
 
+                // Runs at 00:00 UTC daily. Pinned to UTC explicitly so the reset job's day boundary is
+                // the SAME UTC midnight the streak increment logic uses — the two can't drift apart even
+                // if the server's local timezone or a Hangfire default ever changes.
                 RecurringJob.AddOrUpdate<IStreakJobService>(
                     "check-streaks",
                     service => service.CheckStreaksAsync(),
-                    Cron.Daily);
+                    Cron.Daily,
+                    new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
 
                 RecurringJob.AddOrUpdate<IWeeklyMovieVoteJobService>(
                     "calculate-weekly-movie-result",

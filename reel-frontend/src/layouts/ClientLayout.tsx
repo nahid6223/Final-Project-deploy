@@ -10,6 +10,7 @@ import { ContentModalProvider } from '@/components/content/ContentModalContext';
 import NavSearch from '@/features/search/NavSearch';
 import NotificationBell from '@/features/notifications/NotificationBell';
 import TokenBadge from '@/features/store/TokenBadge';
+import StreakBadge from '@/features/streak/StreakBadge';
 import ChatWidget from '@/features/chat/ChatWidget';
 import { GlassNavbar, ShinyButton } from '@/components/ui';
 import type { NavItem } from '@/components/ui';
@@ -81,6 +82,7 @@ export default function ClientLayout() {
                   <TokenBadge />
                   <NotificationBell />
                   <UserMenu />
+                  <StreakBadge />
                 </>
               ) : (
                 <ShinyButton size="sm" onClick={() => navigate(paths.login)}>

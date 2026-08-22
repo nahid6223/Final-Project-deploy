@@ -72,6 +72,29 @@ namespace Movie.API.Controllers
             return Ok(result);
         }
 
+        // Distinct dates (yyyy-MM-dd, UTC) the caller completed something, over the last `days` days.
+        // Powers the /streak page day strip. IDOR-safe: userId from JWT.
+        [Authorize]
+        [HttpGet("me/watch-dates")]
+        public async Task<IActionResult> GetMyWatchDates(
+            [FromQuery] int days = 30, [FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var dates = await _watchHistoryService.GetWatchedDatesAsync(userId, days, from, to);
+            return Ok(dates);
+        }
+
+        // Titles the caller completed on a specific day (yyyy-MM-dd). Powers the /streak calendar's
+        // day-click popover. IDOR-safe: userId from JWT.
+        [Authorize]
+        [HttpGet("me/watched-on")]
+        public async Task<IActionResult> GetMyWatchedOn([FromQuery] DateTime date)
+        {
+            var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var items = await _watchHistoryService.GetWatchedOnAsync(userId, date);
+            return Ok(items);
+        }
+
         // Silent playback-position save. IDOR-safe: userId from JWT. Never touches IsCompleted/WatchCount.
         [Authorize]
         [HttpPost("progress")]

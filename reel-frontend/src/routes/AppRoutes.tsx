@@ -6,7 +6,6 @@ import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
 import AuthPage from '@/pages/auth/AuthPage';
-import Placeholder from '@/pages/Placeholder';
 import NotFound from '@/pages/NotFound';
 import HomePage from '@/features/home/HomePage';
 import MapPage from '@/features/map/MapPage';
@@ -26,6 +25,7 @@ import ListDetailPage from '@/features/lists/ListDetailPage';
 import PricingPage from '@/features/pricing/PricingPage';
 import SettingsPage from '@/features/settings/SettingsPage';
 import WatchRoomPage from '@/features/watchRoom/WatchRoomPage';
+import StreakPage from '@/features/streak/StreakPage';
 import WatchRoomPreviewPage from '@/features/watchRoom/WatchRoomPreviewPage';
 import AdminTournamentsPage from '@/features/admin/AdminTournamentsPage';
 import AdminFilmsPage from '@/features/admin/AdminFilmsPage';
@@ -73,7 +73,7 @@ export default function AppRoutes() {
           <Route path={paths.groups} element={<GroupsPage />} />
           <Route path={paths.groupInvite()} element={<JoinInvitePage />} />
           <Route path={paths.group()} element={<GroupDetailPage />} />
-          <Route path={paths.streak} element={<Placeholder title="Streak" />} />
+          <Route path={paths.streak} element={<StreakPage />} />
           <Route path={paths.store} element={<StorePage />} />
           <Route path={paths.tasks} element={<TasksPage />} />
           <Route path={paths.profile} element={<ProfilePage />} />

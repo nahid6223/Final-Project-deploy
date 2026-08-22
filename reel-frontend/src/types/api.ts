@@ -223,6 +223,23 @@ export interface CreateChannelPostDto {
   content: string;
   imageUrl?: string | null;
 }
+/** GET /Users/me/streak-status — the signed-in user's daily-watch streak state (for the /streak page). */
+export interface StreakStatusDto {
+  currentStreak: number;
+  longestStreak: number;
+  lastWatchDate?: string | null;
+  hasStreakFreeze: boolean;
+}
+/** One title completed on a given day (GET /WatchHistories/me/watched-on). */
+export interface WatchedTitleDto {
+  type: string; // "film" | "episode"
+  contentId: Guid;
+  title: string;
+  posterUrl?: string | null;
+  seriesTitle?: string | null;
+  seasonNumber?: number | null;
+  episodeNumber?: number | null;
+}
 export interface NotificationPreferences {
   notifyStreakReminder: boolean;
   notifyStreakLost: boolean;
@@ -1157,6 +1174,7 @@ export interface FilmSearchItemDto {
   id: Guid;
   title: string;
   posterUrl?: string | null;
+  releaseDate: string;
 }
 export interface SeriesSearchItemDto {
   id: Guid;

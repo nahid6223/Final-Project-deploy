@@ -205,6 +205,15 @@ namespace Movie.API.Controllers
             return Ok(url);
         }
 
+        [Authorize]
+        [HttpGet("me/streak-status")]
+        public async Task<IActionResult> GetStreakStatus()
+        {
+            var userId = GetCurrentUserId();
+            var status = await _userProfileService.GetStreakStatusAsync(userId);
+            return Ok(status);
+        }
+
         [HttpGet("me/notification-preferences")]
         public async Task<IActionResult> GetNotificationPreferences()
         {

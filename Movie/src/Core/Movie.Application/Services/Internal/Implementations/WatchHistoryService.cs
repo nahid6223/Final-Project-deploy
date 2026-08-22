@@ -1,13 +1,17 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Movie.Application.Common;
+using Movie.Application.Dtos.Notification;
 using Movie.Application.Dtos.WatchHistory;
 using Movie.Application.Services.External.Interfaces;
 using Movie.Application.Services.Internal.Interfaces;
 using Movie.Domain.Enums;
 using Movie.Domain.Interfaces.Repositories;
 using Movie.Domain.Models.Content;
+using Movie.Domain.Models.Identity;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,14 +25,18 @@ namespace Movie.Application.Services.Internal.Implementations
         private readonly IFilmRepository _filmRepository;
         private readonly ICacheService _cache;
         private readonly IQuestService _questService;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly INotificationService _notificationService;
 
-        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository, IFilmRepository filmRepository, ICacheService cache, IQuestService questService)
+        public WatchHistoryService(IWatchHistoryRepository watchHistoryRepository, IEpisodeRepository episodeRepository, IFilmRepository filmRepository, ICacheService cache, IQuestService questService, UserManager<AppUser> userManager, INotificationService notificationService)
         {
             _watchHistoryRepository = watchHistoryRepository;
             _episodeRepository = episodeRepository;
             _filmRepository = filmRepository;
             _cache = cache;
             _questService = questService;
+            _userManager = userManager;
+            _notificationService = notificationService;
         }
 
         // A completion may satisfy watch-derived quests (films watched, series completed, countries
@@ -40,6 +48,92 @@ namespace Movie.Application.Services.Internal.Implementations
             await _questService.EvaluateAsync(userId, QuestTriggerType.SeriesCompleted);
             await _questService.EvaluateAsync(userId, QuestTriggerType.CountriesUnlocked);
             await _questService.EvaluateAsync(userId, QuestTriggerType.WeeklyWinnerWatch);
+        }
+
+        // The daily-watch STREAK counter (earn side). Called on every "mark completed" event (film or
+        // episode). Idempotent per UTC day, so finishing multiple titles the same day counts once.
+        //
+        // Date convention is UTC-midnight (DateTime.UtcNow.Date), matching StreakJobService.CheckStreaksAsync
+        // exactly so the earn side and the reset side never disagree on what "today"/"yesterday" mean:
+        //   - last watch was TODAY      → no-op (already counted today; no double-increment)
+        //   - last watch was YESTERDAY  → consecutive day, CurrentStreak += 1
+        //   - otherwise (older / null)  → streak broken or first-ever, CurrentStreak = 1
+        // LongestStreak trails the running max. LastWatchDate is stored as the date (midnight UTC), same
+        // as the value the reset job writes. This method only ever RAISES a streak — the reset job owns
+        // dropping it, so the two don't fight.
+        private async Task RegisterStreakActivityAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null) return;
+
+            var today = DateTime.UtcNow.Date;
+            var yesterday = today.AddDays(-1);
+            var lastWatchDay = user.LastWatchDate?.Date;
+
+            if (lastWatchDay == today)
+                return; // already counted today
+
+            user.CurrentStreak = lastWatchDay == yesterday ? user.CurrentStreak + 1 : 1;
+            user.LastWatchDate = today;
+            if (user.CurrentStreak > user.LongestStreak)
+                user.LongestStreak = user.CurrentStreak;
+
+            await _userManager.UpdateAsync(user);
+        }
+
+        // "Country unlocked" notification (earn side). Call AFTER the completing write commits and ONLY
+        // when the write genuinely transitioned a row INTO completed (a brand-new completion) — not on a
+        // re-save of an already-completed row — otherwise the count below would re-fire for the same title.
+        //
+        // A country is "newly unlocked" the first time the user has ANY completed watch from it. We resolve
+        // the country from the just-completed content (Film.CountryId, or Episode→Season→Series.CountryId),
+        // then count the user's completed rows from that country: exactly 1 means the row we just committed
+        // is their first, so this completion unlocked the country. Every later completion from the same
+        // country sees count > 1 and stays silent, so the notification fires at most once per country.
+        //
+        // The DB notification is always written; IsNotificationAllowedAsync (NotifyCountryUnlocked) gates
+        // only the live SignalR push — no preference check is needed here.
+        private async Task NotifyCountryUnlockedAsync(Guid userId, Guid? filmId, Guid? episodeId)
+        {
+            Guid countryId;
+            string countryName;
+
+            if (filmId != null)
+            {
+                var film = await _filmRepository.GetByIdAsync(
+                    filmId.Value, include: q => q.Include(f => f.Country));
+                if (film?.Country == null) return;
+                countryId = film.CountryId;
+                countryName = film.Country.Name;
+            }
+            else if (episodeId != null)
+            {
+                var episode = await _episodeRepository.GetByIdAsync(
+                    episodeId.Value,
+                    include: q => q.Include(e => e.Season).ThenInclude(s => s.Series).ThenInclude(s => s.Country));
+                var series = episode?.Season?.Series;
+                if (series?.Country == null) return;
+                countryId = series.CountryId;
+                countryName = series.Country.Name;
+            }
+            else return;
+
+            // Count the user's completed watches whose content resolves to this country (films by
+            // Film.CountryId, episodes by their Series.CountryId). Includes the row we just committed.
+            var completedFromCountry = await _watchHistoryRepository.CountAsync(w =>
+                w.UserId == userId && w.IsCompleted &&
+                ((w.Film != null && w.Film.CountryId == countryId) ||
+                 (w.Episode != null && w.Episode.Season.Series.CountryId == countryId)));
+
+            if (completedFromCountry != 1) return; // not the first — already unlocked, stay silent
+
+            await _notificationService.CreateAsync(new CreateNotificationDto(
+                userId,
+                NotificationType.CountryUnlocked,
+                "New country unlocked!",
+                $"You've unlocked {countryName} on the map.",
+                "/map",
+                countryId));
         }
 
         // A film/series is marked (un)watched → the per-user "Unwatched only" Discover listings for
@@ -105,6 +199,11 @@ namespace Movie.Application.Services.Internal.Implementations
 
             Guid watchHistoryId;
 
+            // Capture the pre-write completed state so we can tell a brand-new completion (false→true,
+            // or a first-ever row) apart from a re-save of an already-completed row. Only a genuine
+            // transition into completed may unlock a country.
+            var wasCompleted = existing?.IsCompleted ?? false;
+
             if (existing != null)
             {
                 existing.ProgressMinutes = dto.ProgressMinutes;
@@ -140,7 +239,15 @@ namespace Movie.Application.Services.Internal.Implementations
             await InvalidateWatchedListingsAsync();
 
             if (dto.IsCompleted)
+            {
+                await RegisterStreakActivityAsync(userId);
                 await EvaluateWatchQuestsAsync(userId);
+
+                // Only a genuine false→true transition can unlock a country; a re-save of an
+                // already-completed title must not re-fire the notification.
+                if (!wasCompleted)
+                    await NotifyCountryUnlockedAsync(userId, dto.FilmId, dto.EpisodeId);
+            }
 
             // Film/Episode ilə birlikdə yenidən yükləyirik ki, MapToDto düzgün Title göstərsin
             var result = await _watchHistoryRepository.GetByIdAsync(
@@ -241,7 +348,12 @@ namespace Movie.Application.Services.Internal.Implementations
             await InvalidateWatchedListingsAsync();
 
             if (newState)
+            {
+                await RegisterStreakActivityAsync(userId);
                 await EvaluateWatchQuestsAsync(userId);
+                // A toggle to watched is always a false→true transition, so no extra guard is needed.
+                await NotifyCountryUnlockedAsync(userId, null, episodeId);
+            }
             return newState;
         }
 
@@ -293,7 +405,10 @@ namespace Movie.Application.Services.Internal.Implementations
             await InvalidateWatchedListingsAsync();
 
             if (watched)
+            {
+                await RegisterStreakActivityAsync(userId);
                 await EvaluateWatchQuestsAsync(userId);
+            }
 
             return new BulkWatchStateDto(epIds.Count, watched ? epIds.Count : 0);
         }
@@ -336,6 +451,69 @@ namespace Movie.Application.Services.Internal.Implementations
                 include: q => q.Include(w => w.Film).Include(w => w.Episode));
 
             return completedHistories.Sum(w => w.Film?.DurationMinutes ?? w.Episode?.DurationMinutes ?? 0);
+        }
+
+        // Distinct UTC calendar dates (yyyy-MM-dd) on which the user completed at least one film/episode.
+        // Powers the /streak page's calendar. Two modes:
+        //   - explicit [from, to] (both inclusive)  → an arbitrary window, e.g. a calendar month;
+        //   - otherwise                             → the last `days` days, inclusive of today.
+        // Same UTC-midnight convention as the streak counter (RegisterStreakActivityAsync) so a "lit" day
+        // lines up with a day that could have earned/kept the streak.
+        public async Task<List<string>> GetWatchedDatesAsync(Guid userId, int days, DateTime? from = null, DateTime? to = null)
+        {
+            DateTime sinceInclusive, untilInclusive;
+            if (from.HasValue && to.HasValue)
+            {
+                sinceInclusive = from.Value.Date;
+                untilInclusive = to.Value.Date;
+                if (untilInclusive < sinceInclusive) return new List<string>();
+                // Guard against an over-wide window (a month view never needs more than ~a year).
+                if ((untilInclusive - sinceInclusive).TotalDays > 366) sinceInclusive = untilInclusive.AddDays(-366);
+            }
+            else
+            {
+                if (days < 1) days = 1;
+                if (days > 366) days = 366;
+                untilInclusive = DateTime.UtcNow.Date;
+                sinceInclusive = untilInclusive.AddDays(-(days - 1));
+            }
+
+            var untilExclusive = untilInclusive.AddDays(1);
+            var rows = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.IsCompleted
+                                && w.WatchedAt >= sinceInclusive && w.WatchedAt < untilExclusive);
+
+            return rows
+                .Select(w => w.WatchedAt.Date)
+                .Distinct()
+                .OrderBy(d => d)
+                .Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                .ToList();
+        }
+
+        // Titles (films + episodes) the user completed on a specific UTC day. Fetched lazily when a lit
+        // day in the /streak calendar is clicked — most days are never clicked, so this stays off the
+        // month-range payload. Same UTC-midnight [dayStart, dayStart+1) window as the streak logic.
+        public async Task<List<WatchedTitleDto>> GetWatchedOnAsync(Guid userId, DateTime date)
+        {
+            var dayStart = date.Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            var rows = await _watchHistoryRepository.GetAllAsync(
+                predicate: w => w.UserId == userId && w.IsCompleted
+                                && w.WatchedAt >= dayStart && w.WatchedAt < dayEnd,
+                include: q => q
+                    .Include(w => w.Film)
+                    .Include(w => w.Episode).ThenInclude(e => e!.Season).ThenInclude(s => s.Series));
+
+            return rows
+                .OrderBy(w => w.WatchedAt)
+                .Select(w => w.FilmId != null
+                    ? new WatchedTitleDto("film", w.FilmId.Value, w.Film!.Title, w.Film.PosterUrl, null, null, null)
+                    : new WatchedTitleDto("episode", w.EpisodeId!.Value, w.Episode!.Title,
+                        w.Episode.Season.Series.PosterUrl, w.Episode.Season.Series.Title,
+                        w.Episode.Season.SeasonNumber, w.Episode.EpisodeNumber))
+                .ToList();
         }
 
         public async Task<WatchSummaryDto> GetWatchSummaryAsync(Guid userId)

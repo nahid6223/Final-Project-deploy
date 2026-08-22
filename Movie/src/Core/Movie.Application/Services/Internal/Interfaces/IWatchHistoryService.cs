@@ -12,6 +12,8 @@ namespace Movie.Application.Services.Internal.Interfaces
         Task<List<GetWatchHistoryDto>> GetUserHistoryAsync(Guid userId);
         Task<GetWatchHistoryDto> CreateOrUpdateAsync(Guid userId, CreateWatchHistoryDto dto);
         Task<int> GetTotalWatchedMinutesAsync(Guid userId);
+        Task<List<string>> GetWatchedDatesAsync(Guid userId, int days, DateTime? from = null, DateTime? to = null);
+        Task<List<WatchedTitleDto>> GetWatchedOnAsync(Guid userId, DateTime date);
         Task<List<GenreStatDto>> GetGenreStatsAsync(Guid userId);
         Task<WatchSummaryDto> GetWatchSummaryAsync(Guid userId);
         Task<List<ContinueWatchingDto>> GetContinueWatchingAsync(Guid userId, int take = 20);

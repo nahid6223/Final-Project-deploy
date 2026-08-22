@@ -65,7 +65,7 @@ namespace Movie.Application.Services.Internal.Implementations
             var matches = _filmRepository.GetAll(predicate: f => f.Title.Contains(query))
                 .OrderBy(f => f.Title.StartsWith(query) ? 0 : 1)
                 .ThenBy(f => f.Title)
-                .Select(f => new FilmSearchItemDto(f.Id, f.Title, f.PosterUrl));
+                .Select(f => new FilmSearchItemDto(f.Id, f.Title, f.PosterUrl, f.ReleaseDate));
 
             return await ToSqlPagedAsync(matches, page, pageSize);
         }

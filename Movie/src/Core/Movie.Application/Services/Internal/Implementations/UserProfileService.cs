@@ -154,6 +154,19 @@ namespace Movie.Application.Services.Internal.Implementations
         }
 
 
+        public async Task<StreakStatusDto> GetStreakStatusAsync(Guid userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null) throw new KeyNotFoundException("İstifadəçi tapılmadı");
+
+            return new StreakStatusDto(
+                user.CurrentStreak,
+                user.LongestStreak,
+                user.LastWatchDate,
+                user.HasStreakFreeze
+            );
+        }
+
         public async Task<GetNotificationPreferencesDto> GetNotificationPreferencesAsync(Guid userId)
         {
             var user = await _userManager.FindByIdAsync(userId.ToString());
