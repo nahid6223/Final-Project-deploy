@@ -1,0 +1,16 @@
+NOT FOUND — needs manual check (0):
+(none)
+
+SKIPPED per request (6):
+- Milyarderler sığınağı  =>  cannot confidently identify — skipped per request
+- Alatava  =>  cannot confidently identify — skipped per request
+- Jasmine  =>  too ambiguous — skipped per request
+- Vetendas A  =>  cannot confidently identify — skipped per request
+- Harry Potter  =>  film franchise, already imported as films — not a series
+- Surekli dizi  =>  stray phrase, not a title — skipped per request
+
+IMPORTED BUT VERIFY (2):
+- Young Sherlock  =>  resolved to "Young Sherlock" (2026, TMDB 255661) — verify this is the intended show
+- Spider-Man Noir  =>  resolved to "Spider-Noir" (2026, TMDB 220102) — verify this is the intended show
+
+Unmapped TV genres (no seeded Category; dropped): Reality
